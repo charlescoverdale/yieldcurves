@@ -1,5 +1,9 @@
 # yieldcurves (development version)
 
+* README: removed the link to the technical working paper, which was
+  withdrawn from charlescoverdale.github.io on 5 December 2026 and now
+  returns HTTP 404.
+
 * The fitted-curve print method showed the RMSE as a quoted string
   (`RMSE: "4.7" bps`); it prints as a number again.
 
