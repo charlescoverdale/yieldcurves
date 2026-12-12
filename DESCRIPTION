@@ -2,7 +2,8 @@ Package: yieldcurves
 Title: Yield Curve Fitting, Analysis, and Decomposition
 Version: 0.1.0.9000
 Authors@R:
-    person("Charles", "Coverdale", , "charlesfcoverdale@gmail.com", role = c("aut", "cre"))
+    person("Charles", "Coverdale", , "charlesfcoverdale@gmail.com", role = c("aut", "cre"),
+      comment = c(ORCID = "0009-0005-0405-6153"))
 Description: Fits yield curves using Nelson-Siegel (1987)
     <doi:10.1086/296409>, Svensson (1994) <doi:10.3386/w4871>, and cubic
     spline methods. Extracts forward rates, discount factors, and par rates
