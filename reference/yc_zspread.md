@@ -22,7 +22,10 @@ yc_zspread(price, coupon_rate, maturity, curve, face = 100, frequency = 2)
 
 - maturity:
 
-  Numeric. Time to maturity in years.
+  Numeric. Time to maturity in years. Need not be a whole number of
+  coupon periods: coupons fall every `1 / frequency` years counting back
+  from `maturity`, so the first remaining coupon may be less than one
+  period away.
 
 - curve:
 

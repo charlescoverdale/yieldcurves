@@ -3,7 +3,9 @@
 Compute key rate durations by bumping the yield curve at specific
 tenors. Each bump is triangular: the full shift is applied at the key
 rate tenor and linearly interpolated to zero at adjacent key rate
-tenors.
+tenors. The bump for the shortest key rate is flat below that tenor, and
+the bump for the longest is flat beyond it, so the key rate durations
+sum to the duration for a parallel shift of the whole curve.
 
 ## Usage
 
@@ -27,7 +29,10 @@ yc_key_rate_duration(
 
 - maturity:
 
-  Numeric. Time to maturity in years.
+  Numeric. Time to maturity in years. Need not be a whole number of
+  coupon periods: coupons fall every `1 / frequency` years counting back
+  from `maturity`, so the first remaining coupon may be less than one
+  period away.
 
 - curve:
 
@@ -63,7 +68,7 @@ curve <- yc_curve(c(1, 2, 5, 10, 30), c(0.03, 0.035, 0.04, 0.042, 0.045))
 yc_key_rate_duration(coupon_rate = 0.04, maturity = 10,
                      curve = curve, key_rates = c(1, 2, 5, 10, 30))
 #>   tenor key_rate_duration
-#> 1     1        0.03784189
+#> 1     1        0.04267076
 #> 2     2        0.18705915
 #> 3     5        0.69145153
 #> 4    10        7.05548982

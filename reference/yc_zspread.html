@@ -61,7 +61,10 @@ that makes the discounted cash flows equal the market price.</p>
 
 
 <dt id="arg-maturity">maturity<a class="anchor" aria-label="anchor" href="#arg-maturity"></a></dt>
-<dd><p>Numeric. Time to maturity in years.</p></dd>
+<dd><p>Numeric. Time to maturity in years. Need not be a whole
+number of coupon periods: coupons fall every <code>1 / frequency</code> years
+counting back from <code>maturity</code>, so the first remaining coupon may be
+less than one period away.</p></dd>
 
 
 <dt id="arg-curve">curve<a class="anchor" aria-label="anchor" href="#arg-curve"></a></dt>
