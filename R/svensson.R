@@ -5,12 +5,23 @@
 #' own decay parameter, providing greater flexibility for curves with two
 #' humps.
 #'
+#' Parameters minimise the (weighted) sum of squared rate errors. For given
+#' decay parameters the betas are linear and solved exactly by weighted
+#' least squares; the decay parameters are found by a dense grid search
+#' over 0.01 to 30 years followed by Nelder-Mead refinement. Decay
+#' parameters at which the factor loadings are nearly collinear (condition
+#' number above 1,000: \eqn{\tau_1} close to \eqn{\tau_2}, or a decay
+#' parameter far below the shortest maturity) are excluded, since there the
+#' betas explode in offsetting pairs.
+#'
 #' @param maturities Numeric vector of maturities in years.
 #' @param rates Numeric vector of observed yields as decimals.
-#' @param tau1_init Numeric. Initial value for the first decay parameter.
-#'   Default is 1.
-#' @param tau2_init Numeric. Initial value for the second decay parameter.
-#'   Default is 5.
+#' @param tau1_init Numeric. Starting value for the first decay parameter,
+#'   added to the search grid. Default is 1.
+#' @param tau2_init Numeric. Starting value for the second decay parameter,
+#'   added to the search grid. Default is 5. The fit searches the whole
+#'   admissible range of both decay parameters (0.01 to 30 years), so the
+#'   starting values rarely matter.
 #' @param weights Optional numeric vector of weights for each observation.
 #'   Must be the same length as `maturities`. If NULL (default), all
 #'   observations are equally weighted.
@@ -43,14 +54,7 @@ yc_svensson <- function(maturities, rates, tau1_init = 1, tau2_init = 5,
   validate_positive_scalar(tau1_init, "tau1_init")
   validate_positive_scalar(tau2_init, "tau2_init")
 
-  if (!is.null(weights)) {
-    if (!is.numeric(weights) || length(weights) != length(maturities)) {
-      cli_abort("{.arg weights} must be a numeric vector of length {length(maturities)}.")
-    }
-    if (any(weights < 0)) {
-      cli_abort("{.arg weights} must be non-negative.")
-    }
-  }
+  validate_weights(weights, length(maturities))
 
   if (length(maturities) < 6) {
     cli_warn("Svensson model has 6 parameters; fitting with fewer than 6 data points may be unreliable.")
@@ -69,67 +73,99 @@ yc_svensson <- function(maturities, rates, tau1_init = 1, tau2_init = 5,
   # Default weights
   w <- if (is.null(weights)) rep(1, length(maturities)) else weights
 
-  # Multi-start grid search over (tau1, tau2) pairs (BIS/ECB methodology)
-  # For each (tau1, tau2), the Svensson model is linear in
-  # (beta0, beta1, beta2, beta3), so solve via weighted OLS.
-  tau1_grid <- c(1, 2, 5, 8)
-  tau2_grid <- c(0.5, 1, 3, 5)
-  best_sse <- Inf
-  best_start <- NULL
+  # For given (tau1, tau2) the model is linear in the four betas, so the
+  # betas are solved exactly by weighted least squares and only the two
+  # decay parameters are searched: a dense log-spaced grid over the
+  # admissible range (plus the starting values), then Nelder-Mead from the
+  # best grid points. Searching the betas numerically instead stalls far
+  # from the optimum, because yield-curve sums of squares are tiny (~1e-7)
+  # relative to the optimiser's absolute convergence threshold.
+  # Decay parameters at which the loadings are near-collinear are excluded
+  # (see wls_betas()); if the maturities leave none admissible, fall back
+  # to an unrestricted search and warn.
+  max_cond <- max_loading_cond
+  profile_sse <- function(tau1, tau2) {
+    wls_betas(sv_loadings(maturities, tau1, tau2), rates, w, max_cond)$sse
+  }
+  profile_u <- function(u) profile_sse(u_to_tau(u[1]), u_to_tau(u[2]))
 
-  W <- diag(w)
+  clamp <- function(x) min(max(x, tau_bounds[1]), tau_bounds[2])
+  log_grid <- sort(unique(c(
+    seq(log(tau_bounds[1]), log(tau_bounds[2]), length.out = 41),
+    log(clamp(tau1_init)), log(clamp(tau2_init))
+  )))
+  grid <- expand.grid(lt1 = log_grid, lt2 = log_grid)
+  grid <- grid[grid$lt1 != grid$lt2, ]
+  eval_grid <- function() {
+    mapply(function(a, b) profile_sse(exp(a), exp(b)), grid$lt1, grid$lt2)
+  }
+  grid$sse <- eval_grid()
+  if (all(!is.finite(grid$sse))) {
+    max_cond <- Inf
+    grid$sse <- eval_grid()
+    if (all(!is.finite(grid$sse))) {
+      cli_abort("Svensson loadings are rank-deficient at every {.arg tau1}, {.arg tau2}; check {.arg maturities} and {.arg weights}.")
+    }
+    cli_warn("The maturities do not identify the Svensson decay parameters well; the betas may be unstable.")
+  }
 
-  for (tau1_try in tau1_grid) {
-    for (tau2_try in tau2_grid) {
-      if (abs(tau1_try - tau2_try) < 0.1) next
-      X <- sv_loadings(maturities, tau1_try, tau2_try)
-      XtWX <- crossprod(X, W %*% X)
-      XtWy <- crossprod(X, W %*% rates)
-      beta_ols <- tryCatch(
-        as.numeric(solve(XtWX, XtWy)),
-        error = function(e) NULL
-      )
-      if (is.null(beta_ols)) next
-      fitted_try <- as.numeric(X %*% beta_ols)
-      sse <- sum(w * (rates - fitted_try)^2)
-      if (sse < best_sse) {
-        best_sse <- sse
-        best_start <- c(beta_ols, tau1_try, tau2_try)
-      }
+  # Start Nelder-Mead from every distinct basin on the grid (its local
+  # minima), best first, plus the overall best points. Ties (an exact fit
+  # through 4 or fewer points fits almost everywhere) go to the grid point
+  # nearest the starting values.
+  n_g <- length(log_grid)
+  sse_mat <- matrix(Inf, n_g, n_g)
+  sse_mat[cbind(match(grid$lt1, log_grid), match(grid$lt2, log_grid))] <- grid$sse
+  is_local_min <- function(i, j) {
+    v <- sse_mat[i, j]
+    if (!is.finite(v)) return(FALSE)
+    nb <- sse_mat[max(i - 1, 1):min(i + 1, n_g), max(j - 1, 1):min(j + 1, n_g)]
+    v <= min(nb)
+  }
+  grid$local_min <- mapply(is_local_min, match(grid$lt1, log_grid),
+                           match(grid$lt2, log_grid))
+  dist_init <- (grid$lt1 - log(clamp(tau1_init)))^2 +
+    (grid$lt2 - log(clamp(tau2_init)))^2
+  min_sse <- min(grid$sse)
+  tie <- grid$sse <= min_sse * (1 + 1e-8) + 1e-30
+  grid <- grid[order(!tie, grid$sse, dist_init), ]
+  starts <- grid[is.finite(grid$sse) & (grid$local_min | seq_len(nrow(grid)) <= 3), ]
+  starts <- starts[seq_len(min(30, nrow(starts))), ]
+
+  best <- list(tau1 = exp(grid$lt1[1]), tau2 = exp(grid$lt2[1]),
+               sse = grid$sse[1], converged = TRUE)
+  run_nm <- function(u) {
+    res <- NULL
+    for (restart in 1:4) {
+      res <- stats::optim(u, profile_u, method = "Nelder-Mead",
+                          control = list(reltol = 1e-12, abstol = 0,
+                                         maxit = 4000))
+      if (res$convergence == 0) break
+      u <- res$par
+    }
+    res
+  }
+  for (k in seq_len(nrow(starts))) {
+    start_u <- c(tau_to_u(exp(starts$lt1[k])), tau_to_u(exp(starts$lt2[k])))
+    if (!is.finite(profile_u(start_u))) next
+    res <- run_nm(start_u)
+    if (is.finite(res$value) && res$value < best$sse) {
+      best <- list(tau1 = u_to_tau(res$par[1]), tau2 = u_to_tau(res$par[2]),
+                   sse = res$value, converged = res$convergence == 0)
     }
   }
-
-  # Fallback: use NS fit as starting point
-  if (is.null(best_start)) {
-    ns_fit <- yc_nelson_siegel(maturities, rates, tau_init = tau1_init,
-                                weights = weights, type = type, date = date)
-    best_start <- c(ns_fit$params$beta0, ns_fit$params$beta1,
-                    ns_fit$params$beta2, 0, ns_fit$params$tau, tau2_init)
+  if (!best$converged) {
+    cli_warn("Svensson optimisation reached its iteration limit. Results may be approximate.")
   }
 
-  obj <- function(par) {
-    fitted <- sv_rate(maturities, par[1], par[2], par[3], par[4], par[5], par[6])
-    sum(w * (rates - fitted)^2)
-  }
-
-  result <- optim(
-    par = best_start,
-    fn = obj,
-    method = "L-BFGS-B",
-    lower = c(-Inf, -Inf, -Inf, -Inf, 0.01, 0.01),
-    upper = c(Inf, Inf, Inf, Inf, 30, 30)
-  )
-
-  if (result$convergence != 0) {
-    cli_warn("Svensson optimisation did not fully converge (code {result$convergence}). Results may be approximate.")
-  }
-
-  beta0 <- result$par[1]
-  beta1 <- result$par[2]
-  beta2 <- result$par[3]
-  beta3 <- result$par[4]
-  tau1  <- result$par[5]
-  tau2  <- result$par[6]
+  tau1 <- best$tau1
+  tau2 <- best$tau2
+  betas <- wls_betas(sv_loadings(maturities, tau1, tau2), rates, w,
+                     max_cond)$beta
+  beta0 <- betas[1]
+  beta1 <- betas[2]
+  beta2 <- betas[3]
+  beta3 <- betas[4]
 
   fitted_rates <- sv_rate(maturities, beta0, beta1, beta2, beta3, tau1, tau2)
 

@@ -13,7 +13,7 @@ yc_cubic_spline(
 )
 }
 \arguments{
-\item{maturities}{Numeric vector of maturities in years.}
+\item{maturities}{Numeric vector of distinct maturities in years.}
 
 \item{rates}{Numeric vector of observed yields as decimals.}
 
@@ -31,7 +31,8 @@ A \code{yc_curve} object with \code{method = "cubic_spline"}.
 \description{
 Fit a yield curve using cubic spline interpolation. Provides an exact
 fit through all observed data points with smooth interpolation between
-them.
+them. Beyond the shortest and longest maturity the curve is held flat
+at the end rates rather than extrapolating the end cubic.
 }
 \examples{
 maturities <- c(0.25, 0.5, 1, 2, 5, 10, 30)

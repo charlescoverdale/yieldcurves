@@ -36,14 +36,14 @@ yc_bond_duration(
 
 - `face`: Numeric. Face (par) value of the bond. Default is 100.
 - `coupon_rate`: Numeric. Annual coupon rate as a decimal (e.g., 0.05 for 5 percent).
-- `maturity`: Numeric. Time to maturity in years.
+- `maturity`: Numeric. Time to maturity in years. Need not be a whole number of coupon periods.
 - `yield`: Numeric. Yield to maturity as a decimal.
-- `frequency`: Integer. Coupon frequency per year: 1 for annual or 2 for semi-annual (default).
-- `compounding`: Character. Compounding convention: `"semi_annual"` (default), `"annual"`, or `"continuous"`.
+- `frequency`: Integer. Coupon frequency per year: 1 for annual or 2 for semi-annual (default). Sets the cash-flow schedule.
+- `compounding`: Character. Compounding convention of `yield`: `"semi_annual"` (default), `"annual"`, or `"continuous"`. Sets how cash flows are discounted, independently of `frequency`.
 
 **Returns**
 
-A list with components `macaulay_duration`, `modified_duration`, `convexity`, and `price`.
+A list with components `macaulay_duration`, `modified_duration`, `convexity`, and `price` (dirty price).
 
 **Example**
 
@@ -51,6 +51,10 @@ A list with components `macaulay_duration`, `modified_duration`, `convexity`, an
 # 2-year 5% bond at 4% yield, semi-annual coupons
 yc_bond_duration(face = 100, coupon_rate = 0.05, maturity = 2,
                  yield = 0.04, frequency = 2)
+
+# Partway through a coupon period: 0.75 years left
+yc_bond_duration(face = 100, coupon_rate = 0.06, maturity = 0.75,
+                 yield = 0.04)
 ```
 
 ---
@@ -59,7 +63,7 @@ yc_bond_duration(face = 100, coupon_rate = 0.05, maturity = 2,
 
 **Carry and Roll-Down Analysis**
 
-Decompose expected return from holding a bond into carry (yield income minus financing cost) and roll-down (capital gain from sliding down the curve).
+Decompose the return from holding a zero-coupon bond over a horizon, if the curve does not move, into carry (yield income minus funding cost) and roll-down (the gain as the bond slides down the curve).
 
 **Usage**
 
@@ -70,13 +74,13 @@ yc_carry(curve, maturities = NULL, horizon = 1/12, funding_rate = NULL)
 **Arguments**
 
 - `curve`: A `yc_curve` object.
-- `maturities`: Numeric vector of bond maturities to analyse. If NULL, uses the curve's own maturities (excluding the shortest).
+- `maturities`: Numeric vector of bond maturities to analyse, each greater than `horizon`. If NULL, uses the curve's own maturities that exceed `horizon`.
 - `horizon`: Numeric. Holding period in years. Default is `1/12` (one month).
-- `funding_rate`: Optional numeric. Overnight funding rate as a decimal. If NULL, uses the shortest rate on the curve.
+- `funding_rate`: Optional numeric. Annualised funding rate for the holding period, as a decimal. If NULL, uses the curve's rate at `horizon` (the term rate for the holding period).
 
 **Returns**
 
-A data frame with columns `maturity`, `carry`, `rolldown`, and `total`.
+A data frame with columns `maturity`, `carry`, `rolldown`, and `total` (carry plus roll-down).
 
 **Example**
 
@@ -93,7 +97,7 @@ yc_carry(fit)
 
 **Fit Cubic Spline Yield Curve**
 
-Fit a yield curve using cubic spline interpolation. Provides an exact fit through all observed data points with smooth interpolation between them.
+Fit a yield curve using cubic spline interpolation. Provides an exact fit through all observed data points with smooth interpolation between them. Beyond the shortest and longest maturity the curve is held flat at the end rates rather than extrapolating the end cubic.
 
 **Usage**
 
@@ -109,7 +113,7 @@ yc_cubic_spline(
 
 **Arguments**
 
-- `maturities`: Numeric vector of maturities in years.
+- `maturities`: Numeric vector of distinct maturities in years.
 - `rates`: Numeric vector of observed yields as decimals.
 - `method`: Character. Spline method: `"natural"` (default) or `"fmm"` (Forsythe, Malcolm, and Moler).
 - `type`: Character. Rate type: `"zero"` (default), `"par"`, or `"forward"`.
@@ -144,7 +148,7 @@ yc_curve(maturities, rates, type = c("zero", "par", "forward"), date = NULL)
 
 **Arguments**
 
-- `maturities`: Numeric vector of maturities in years (e.g., 0.25 for 3 months, 2 for 2 years).
+- `maturities`: Numeric vector of distinct maturities in years (e.g., 0.25 for 3 months, 2 for 2 years).
 - `rates`: Numeric vector of yields as decimals (e.g., 0.05 for 5\%). Must be the same length as `maturities`.
 - `type`: Character. The type of rate: `"zero"` (default), `"par"`, or `"forward"`.
 - `date`: Optional Date for the curve observation.
@@ -179,7 +183,7 @@ curve
 
 **Compute Discount Factors**
 
-Calculate discount factors from a yield curve assuming continuous compounding.
+Calculate discount factors from a zero-rate curve, reading the rates with the chosen compounding convention: e^{-rm} (continuous), (1 + r)^{-m} (annual) or (1 + r/2)^{-2m} (semi-annual).
 
 **Usage**
 
@@ -276,7 +280,7 @@ yc_fit(
 - `method`: Character. Fitting method: `"nelson_siegel"` (default), `"svensson"`, or `"cubic_spline"`.
 - `type`: Character. Rate type: `"zero"` (default), `"par"`, or `"forward"`.
 - `date`: Optional Date for the curve.
-- `...`: Additional arguments passed to the fitting function.
+- `...`: Additional arguments passed to the fitting function. For `method = "cubic_spline"`, pass the spline type as `spline_method` (`"natural"` or `"fmm"`), since `method` here selects the model.
 
 **Returns**
 
@@ -343,7 +347,7 @@ yc_interpolate(curve, maturities, method = c("linear", "log_linear", "cubic"))
 
 - `curve`: A `yc_curve` object.
 - `maturities`: Numeric vector of maturities at which to interpolate.
-- `method`: Character. Interpolation method: `"linear"` (default), `"log_linear"`, or `"cubic"`.
+- `method`: Character. Interpolation method for observed curves: `"linear"` (default), `"log_linear"`, or `"cubic"`.
 
 **Returns**
 
@@ -364,7 +368,7 @@ yc_interpolate(curve, c(3, 7, 15, 20))
 
 **Key Rate Durations**
 
-Compute key rate durations by bumping the yield curve at specific tenors. Each bump is triangular: the full shift is applied at the key rate tenor and linearly interpolated to zero at adjacent key rate tenors.
+Compute key rate durations by bumping the yield curve at specific tenors. Each bump is triangular: the full shift is applied at the key rate tenor and linearly interpolated to zero at adjacent key rate tenors. The bump for the shortest key rate is flat below that tenor, and the bump for the longest is flat beyond it, so the key rate durations sum to the duration for a parallel shift of the whole curve.
 
 **Usage**
 
@@ -376,19 +380,21 @@ yc_key_rate_duration(
   key_rates = c(1, 2, 5, 10, 30),
   shift = 1e-04,
   face = 100,
-  frequency = 2
+  frequency = 2,
+  compounding = c("annual", "semi_annual", "continuous")
 )
 ```
 
 **Arguments**
 
 - `coupon_rate`: Numeric. Annual coupon rate as a decimal.
-- `maturity`: Numeric. Time to maturity in years.
-- `curve`: Either a `yc_curve` object or a list/data frame with components `maturities` and `rates`.
+- `maturity`: Numeric. Time to maturity in years. Need not be a whole number of coupon periods: coupons fall every `1 / frequency` years counting back from `maturity`, so the first remaining coupon may be less than one period away.
+- `curve`: Either a `yc_curve` of zero rates, evaluated with `yc_predict()` at each cash-flow time, or a list/data frame with components `maturities` and `rates`, interpolated linearly and held flat beyond its ends.
 - `key_rates`: Numeric vector of key rate tenors in years. Default is `c(1, 2, 5, 10, 30)`.
 - `shift`: Numeric. Size of the rate bump in decimal (default 0.0001, i.e. 1 basis point).
 - `face`: Numeric. Face value. Default is 100.
 - `frequency`: Integer. Coupon frequency: 1 (annual) or 2 (semi-annual, default).
+- `compounding`: Character. Compounding convention of the curve's zero rates, and of the bump: `"annual"` (default), `"semi_annual"`, or `"continuous"`.
 
 **Returns**
 
@@ -462,7 +468,7 @@ yc_nelson_siegel(
 
 - `maturities`: Numeric vector of maturities in years.
 - `rates`: Numeric vector of observed yields as decimals.
-- `tau_init`: Numeric. Initial value for the decay parameter tau. Default is 1.
+- `tau_init`: Numeric. Starting value for the decay parameter tau, added to the search grid. Default is 1. The fit searches the whole admissible range of tau (0.01 to 30 years), so this rarely matters.
 - `weights`: Optional numeric vector of weights for each observation. Must be the same length as `maturities`. Useful for emphasising liquid tenors. If NULL (default), all observations are equally weighted.
 - `type`: Character. Rate type: `"zero"` (default), `"par"`, or `"forward"`.
 - `date`: Optional Date for the curve.
@@ -487,7 +493,7 @@ fit
 
 **Convert Par Rates to Zero Rates**
 
-Bootstrap zero (spot) rates from par (coupon) rates using iterative stripping.
+Bootstrap zero (spot) rates from par (coupon) rates. Each par instrument is a bond issued today at par, paying coupons every `1 / frequency` years counting back from its maturity: when the maturity is not a whole number of coupon periods the first coupon accrues only over the short first period, and an instrument of one period or less pays a single coupon of `par_rate * maturity` with its principal (money-market convention). Zero rates are compounded `frequency` times a year and interpolated linearly between maturities (flat before the first), with each zero rate solved so that its par instrument prices exactly at par.
 
 **Usage**
 
@@ -497,9 +503,9 @@ yc_par_to_zero(maturities, par_rates, frequency = 1)
 
 **Arguments**
 
-- `maturities`: Numeric vector of maturities in years (must be positive integers or half-years).
+- `maturities`: Numeric vector of distinct maturities in years.
 - `par_rates`: Numeric vector of par rates as decimals.
-- `frequency`: Integer. Coupon frequency per year: 1 for annual (default) or 2 for semi-annual.
+- `frequency`: Integer. Coupon frequency per year: 1 for annual (default) or 2 for semi-annual. Also the compounding frequency of the zero rates.
 
 **Returns**
 
@@ -512,8 +518,9 @@ maturities <- c(1, 2, 3, 5, 10)
 par_rates <- c(0.040, 0.042, 0.043, 0.044, 0.045)
 yc_par_to_zero(maturities, par_rates)
 
-# Semi-annual coupons
-yc_par_to_zero(c(0.5, 1, 2), c(0.04, 0.042, 0.043), frequency = 2)
+# Semi-annual coupons, starting with a 3-month bill
+yc_par_to_zero(c(0.25, 0.5, 1, 2), c(0.04, 0.041, 0.042, 0.043),
+               frequency = 2)
 ```
 
 ---
@@ -532,7 +539,7 @@ yc_pca(curves_matrix, n_components = 3, scale = FALSE)
 
 **Arguments**
 
-- `curves_matrix`: Numeric matrix where each row is a yield curve observation (e.g., daily curves) and each column is a tenor. Column names should be maturity labels.
+- `curves_matrix`: Numeric matrix where each row is a yield curve observation (e.g., daily curves) and each column is a tenor, ordered from shortest to longest. Column names should be maturity labels. Litterman and Scheinkman work with changes in yields; pass `diff(curves)` to follow them, or levels to describe the curve's shape over the sample.
 - `n_components`: Integer. Number of principal components to retain. Default is 3 (level, slope, curvature).
 - `scale`: Logical. Whether to scale variables before PCA. Default is `FALSE` (use covariance matrix, standard in yield curve PCA).
 
@@ -540,12 +547,13 @@ yc_pca(curves_matrix, n_components = 3, scale = FALSE)
 
 A `yc_pca` object (S3 class) with components:
 
-- `loadings`: Matrix of factor loadings (tenors x components).
+- `loadings`: Matrix of factor loadings (tenors x components). Signs are normalised so that PC1 (level) loads positively on average, PC2 (slope) rises from the shortest to the longest tenor, and PC3 (curvature) is higher in the middle than at the ends.
 - `scores`: Matrix of factor scores (observations x components).
 - `variance_explained`: Numeric vector of proportion of variance explained by each component.
 - `cumulative_variance`: Numeric vector of cumulative variance explained.
 - `sdev`: Standard deviations of each component.
 - `n_components`: Number of components retained.
+- `center`: Column means removed before the decomposition.
 - `tenors`: Column names from the input matrix.
 
 **Example**
@@ -624,7 +632,7 @@ A named list with slope measures:
 - `spread_2s10s`: 10-year minus 2-year rate (the most common slope measure).
 - `spread_2s30s`: 30-year minus 2-year rate.
 - `spread_5s30s`: 30-year minus 5-year rate.
-- `spread_3m10y`: 10-year minus 3-month rate (term premium proxy).
+- `spread_3m10y`: 10-year minus 3-month rate (the term spread).
 - `butterfly_2s5s10s`: 2 * 5-year minus 2-year minus 10-year (curvature measure).
 
 Returns NA for any measure whose required tenors fall outside the curve range.
@@ -664,8 +672,8 @@ yc_svensson(
 
 - `maturities`: Numeric vector of maturities in years.
 - `rates`: Numeric vector of observed yields as decimals.
-- `tau1_init`: Numeric. Initial value for the first decay parameter. Default is 1.
-- `tau2_init`: Numeric. Initial value for the second decay parameter. Default is 5.
+- `tau1_init`: Numeric. Starting value for the first decay parameter, added to the search grid. Default is 1.
+- `tau2_init`: Numeric. Starting value for the second decay parameter, added to the search grid. Default is 5. The fit searches the whole admissible range of both decay parameters (0.01 to 30 years), so the starting values rarely matter.
 - `weights`: Optional numeric vector of weights for each observation. Must be the same length as `maturities`. If NULL (default), all observations are equally weighted.
 - `type`: Character. Rate type: `"zero"` (default), `"par"`, or `"forward"`.
 - `date`: Optional Date for the curve.
@@ -690,7 +698,7 @@ fit
 
 **Convert Zero Rates to Par Rates**
 
-Compute par (coupon) rates from zero (spot) rates. The par rate for maturity T is the coupon rate that makes a bond price equal to par.
+Compute par (coupon) rates from zero (spot) rates. The par rate for maturity T is the coupon rate at which a bond issued today prices at par. Coupons are paid every `1 / frequency` years counting back from T, so a maturity that is not a whole number of coupon periods has a short first coupon period, and a maturity of one period or less pays a single coupon of `par_rate * maturity` with its principal. Zero rates are read as compounded `frequency` times a year and interpolated linearly between maturities (flat before the first). This is the exact inverse of `yc_par_to_zero()`.
 
 **Usage**
 
@@ -700,8 +708,8 @@ yc_zero_to_par(maturities, zero_rates, frequency = 1)
 
 **Arguments**
 
-- `maturities`: Numeric vector of maturities in years.
-- `zero_rates`: Numeric vector of zero rates as decimals.
+- `maturities`: Numeric vector of distinct maturities in years.
+- `zero_rates`: Numeric vector of zero rates as decimals, compounded `frequency` times a year.
 - `frequency`: Integer. Coupon frequency per year: 1 for annual (default) or 2 for semi-annual.
 
 **Returns**
@@ -730,17 +738,26 @@ Compute the Z-spread (zero-volatility spread) for a bond. The Z-spread is the co
 **Usage**
 
 ```r
-yc_zspread(price, coupon_rate, maturity, curve, face = 100, frequency = 2)
+yc_zspread(
+  price,
+  coupon_rate,
+  maturity,
+  curve,
+  face = 100,
+  frequency = 2,
+  compounding = c("annual", "semi_annual", "continuous")
+)
 ```
 
 **Arguments**
 
 - `price`: Numeric. Market price of the bond.
 - `coupon_rate`: Numeric. Annual coupon rate as a decimal.
-- `maturity`: Numeric. Time to maturity in years.
-- `curve`: Either a `yc_curve` object or a list/data frame with components `maturities` and `rates`.
+- `maturity`: Numeric. Time to maturity in years. Need not be a whole number of coupon periods: coupons fall every `1 / frequency` years counting back from `maturity`, so the first remaining coupon may be less than one period away.
+- `curve`: Either a `yc_curve` of zero rates, evaluated with `yc_predict()` at each cash-flow time, or a list/data frame with components `maturities` and `rates`, interpolated linearly and held flat beyond its ends.
 - `face`: Numeric. Face value of the bond. Default is 100.
 - `frequency`: Integer. Coupon frequency per year: 1 for annual or 2 for semi-annual (default).
+- `compounding`: Character. Compounding convention of the curve's zero rates, and of the spread added to them: `"annual"` (default), `"semi_annual"`, or `"continuous"`.
 
 **Returns**
 

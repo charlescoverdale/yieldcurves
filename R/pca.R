@@ -5,8 +5,11 @@
 #' (1991).
 #'
 #' @param curves_matrix Numeric matrix where each row is a yield curve
-#'   observation (e.g., daily curves) and each column is a tenor.
-#'   Column names should be maturity labels.
+#'   observation (e.g., daily curves) and each column is a tenor, ordered
+#'   from shortest to longest. Column names should be maturity labels.
+#'   Litterman and Scheinkman work with changes in yields; pass
+#'   `diff(curves)` to follow them, or levels to describe the curve's
+#'   shape over the sample.
 #' @param n_components Integer. Number of principal components to retain.
 #'   Default is 3 (level, slope, curvature).
 #' @param scale Logical. Whether to scale variables before PCA. Default
@@ -14,7 +17,10 @@
 #'
 #' @return A `yc_pca` object (S3 class) with components:
 #'   \describe{
-#'     \item{loadings}{Matrix of factor loadings (tenors x components).}
+#'     \item{loadings}{Matrix of factor loadings (tenors x components).
+#'       Signs are normalised so that PC1 (level) loads positively on
+#'       average, PC2 (slope) rises from the shortest to the longest tenor,
+#'       and PC3 (curvature) is higher in the middle than at the ends.}
 #'     \item{scores}{Matrix of factor scores (observations x components).}
 #'     \item{variance_explained}{Numeric vector of proportion of variance
 #'       explained by each component.}
@@ -22,6 +28,7 @@
 #'       explained.}
 #'     \item{sdev}{Standard deviations of each component.}
 #'     \item{n_components}{Number of components retained.}
+#'     \item{center}{Column means removed before the decomposition.}
 #'     \item{tenors}{Column names from the input matrix.}
 #'   }
 #'
@@ -53,8 +60,26 @@ yc_pca <- function(curves_matrix, n_components = 3, scale = FALSE) {
 
   curves_matrix <- as.matrix(curves_matrix)
 
+  if (!is.numeric(curves_matrix)) {
+    cli_abort("{.arg curves_matrix} must contain only numeric columns.")
+  }
+
   if (any(is.na(curves_matrix))) {
     cli_abort("{.arg curves_matrix} must not contain NA values.")
+  }
+
+  if (any(!is.finite(curves_matrix))) {
+    cli_abort("{.arg curves_matrix} must contain only finite values.")
+  }
+
+  if (!is.numeric(n_components) || length(n_components) != 1 ||
+      is.na(n_components) || n_components < 1 ||
+      n_components != round(n_components)) {
+    cli_abort("{.arg n_components} must be a single positive whole number.")
+  }
+
+  if (!is.logical(scale) || length(scale) != 1 || is.na(scale)) {
+    cli_abort("{.arg scale} must be {.code TRUE} or {.code FALSE}.")
   }
 
   if (nrow(curves_matrix) < 3) {
@@ -68,6 +93,29 @@ yc_pca <- function(curves_matrix, n_components = 3, scale = FALSE) {
   n_components <- min(n_components, ncol(curves_matrix), nrow(curves_matrix) - 1)
 
   pca <- prcomp(curves_matrix, center = TRUE, scale. = scale)
+
+  # Eigenvector signs are arbitrary (they flip with the data order or the
+  # platform's LAPACK), so fix them by the usual reading of the factors:
+  # level loads positively on average, slope rises from the first to the
+  # last tenor, curvature is higher in the middle than at the ends. Further
+  # components put their largest loading positive.
+  rot <- pca$rotation
+  k <- nrow(rot)
+  mid <- ceiling(k / 2)
+  for (j in seq_len(ncol(rot))) {
+    v <- rot[, j]
+    stat <- switch(as.character(j),
+      "1" = sum(v),
+      "2" = v[k] - v[1],
+      "3" = v[mid] - (v[1] + v[k]) / 2,
+      v[which.max(abs(v))]
+    )
+    if (isTRUE(stat < 0)) {
+      rot[, j] <- -rot[, j]
+      pca$x[, j] <- -pca$x[, j]
+    }
+  }
+  pca$rotation <- rot
 
   var_explained <- pca$sdev^2 / sum(pca$sdev^2)
 

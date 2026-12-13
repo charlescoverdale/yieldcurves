@@ -8,8 +8,11 @@ yc_pca(curves_matrix, n_components = 3, scale = FALSE)
 }
 \arguments{
 \item{curves_matrix}{Numeric matrix where each row is a yield curve
-observation (e.g., daily curves) and each column is a tenor.
-Column names should be maturity labels.}
+observation (e.g., daily curves) and each column is a tenor, ordered
+from shortest to longest. Column names should be maturity labels.
+Litterman and Scheinkman work with changes in yields; pass
+\code{diff(curves)} to follow them, or levels to describe the curve's
+shape over the sample.}
 
 \item{n_components}{Integer. Number of principal components to retain.
 Default is 3 (level, slope, curvature).}
@@ -20,7 +23,10 @@ is \code{FALSE} (use covariance matrix, standard in yield curve PCA).}
 \value{
 A \code{yc_pca} object (S3 class) with components:
 \describe{
-\item{loadings}{Matrix of factor loadings (tenors x components).}
+\item{loadings}{Matrix of factor loadings (tenors x components).
+Signs are normalised so that PC1 (level) loads positively on
+average, PC2 (slope) rises from the shortest to the longest tenor,
+and PC3 (curvature) is higher in the middle than at the ends.}
 \item{scores}{Matrix of factor scores (observations x components).}
 \item{variance_explained}{Numeric vector of proportion of variance
 explained by each component.}
@@ -28,6 +34,7 @@ explained by each component.}
 explained.}
 \item{sdev}{Standard deviations of each component.}
 \item{n_components}{Number of components retained.}
+\item{center}{Column means removed before the decomposition.}
 \item{tenors}{Column names from the input matrix.}
 }
 }

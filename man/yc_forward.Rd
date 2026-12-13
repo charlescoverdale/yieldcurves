@@ -25,6 +25,16 @@ instantaneous forward rates or forward-forward rates between two tenors.
 \details{
 The instantaneous forward rate is derived as:
 \deqn{f(m) = r(m) + m \cdot r'(m)}
+and the forward-forward rate from \eqn{t} to \eqn{t + h} as
+\eqn{[r(t + h)(t + h) - r(t) t] / h}. Both treat the curve's rates as
+continuously compounded zero rates.
+
+For Nelson-Siegel and Svensson curves \eqn{r'(m)} is analytical, and for
+cubic splines it is the spline's derivative. An observed curve is linear
+between maturities, so its instantaneous forward rate jumps at each
+observed maturity: there the slope of the segment to the right is used
+(the left segment at the longest maturity). Beyond the observed range
+the curve is flat, so the forward rate equals the zero rate.
 }
 \examples{
 maturities <- c(0.25, 0.5, 1, 2, 5, 10, 30)

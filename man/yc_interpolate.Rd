@@ -11,8 +11,8 @@ yc_interpolate(curve, maturities, method = c("linear", "log_linear", "cubic"))
 
 \item{maturities}{Numeric vector of maturities at which to interpolate.}
 
-\item{method}{Character. Interpolation method: \code{"linear"} (default),
-\code{"log_linear"}, or \code{"cubic"}.}
+\item{method}{Character. Interpolation method for observed curves:
+\code{"linear"} (default), \code{"log_linear"}, or \code{"cubic"}.}
 }
 \value{
 A data frame with columns \code{maturity} and \code{rate}.
@@ -20,6 +20,23 @@ A data frame with columns \code{maturity} and \code{rate}.
 \description{
 Interpolate rates at arbitrary maturities from an observed or fitted
 yield curve.
+}
+\details{
+For an observed curve the methods are:
+\describe{
+\item{\code{"linear"}}{Linear in the rate, held flat beyond the shortest and
+longest maturity.}
+\item{\code{"log_linear"}}{Linear in the log discount factor
+\eqn{-r m}, which gives piecewise-flat forward rates. Treats the
+rates as continuously compounded zero rates. The first segment runs
+from \eqn{m = 0} (so rates below the shortest maturity equal the
+first rate) and the last forward rate is held flat beyond the
+longest maturity.}
+\item{\code{"cubic"}}{Natural cubic spline in the rate, held flat beyond
+the shortest and longest maturity.}
+}
+For a fitted curve (Nelson-Siegel, Svensson or cubic spline) the fitted
+model is evaluated directly and \code{method} is ignored.
 }
 \examples{
 maturities <- c(1, 2, 5, 10, 30)

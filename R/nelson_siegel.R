@@ -8,10 +8,20 @@
 #' \deqn{r(m) = \beta_0 + \beta_1 \frac{1 - e^{-m/\tau}}{m/\tau} +
 #' \beta_2 \left(\frac{1 - e^{-m/\tau}}{m/\tau} - e^{-m/\tau}\right)}
 #'
+#' Parameters minimise the (weighted) sum of squared rate errors. For a
+#' given \eqn{\tau} the betas are linear and solved exactly by weighted
+#' least squares; \eqn{\tau} is found by a dense grid search over 0.01 to
+#' 30 years followed by a one-dimensional refinement. Values of
+#' \eqn{\tau} at which the factor loadings are nearly collinear (condition
+#' number above 1,000, typically \eqn{\tau} far below the shortest
+#' maturity) are excluded, since there the betas explode in offsetting
+#' pairs.
+#'
 #' @param maturities Numeric vector of maturities in years.
 #' @param rates Numeric vector of observed yields as decimals.
-#' @param tau_init Numeric. Initial value for the decay parameter tau.
-#'   Default is 1.
+#' @param tau_init Numeric. Starting value for the decay parameter tau,
+#'   added to the search grid. Default is 1. The fit searches the whole
+#'   admissible range of tau (0.01 to 30 years), so this rarely matters.
 #' @param weights Optional numeric vector of weights for each observation.
 #'   Must be the same length as `maturities`. Useful for emphasising
 #'   liquid tenors. If NULL (default), all observations are equally weighted.
@@ -43,14 +53,7 @@ yc_nelson_siegel <- function(maturities, rates, tau_init = 1,
   validate_rates(rates, length(maturities))
   validate_positive_scalar(tau_init, "tau_init")
 
-  if (!is.null(weights)) {
-    if (!is.numeric(weights) || length(weights) != length(maturities)) {
-      cli_abort("{.arg weights} must be a numeric vector of length {length(maturities)}.")
-    }
-    if (any(weights < 0)) {
-      cli_abort("{.arg weights} must be non-negative.")
-    }
-  }
+  validate_weights(weights, length(maturities))
 
   if (length(maturities) < 4) {
     cli_warn("Nelson-Siegel model has 4 parameters; fitting with fewer than 4 data points may be unreliable.")
@@ -69,67 +72,58 @@ yc_nelson_siegel <- function(maturities, rates, tau_init = 1,
   # Default weights
   w <- if (is.null(weights)) rep(1, length(maturities)) else weights
 
-  # Multi-start grid search over tau (BIS/ECB methodology)
-  # For each tau, the NS model is linear in (beta0, beta1, beta2),
-  # so solve via weighted OLS to find the best starting point.
-  tau_grid <- c(0.5, 1, 2, 3, 5, 8, 12)
-  best_sse <- Inf
-  best_start <- NULL
+  # For a given tau the model is linear in (beta0, beta1, beta2), so the
+  # betas are solved exactly by weighted least squares and only tau is
+  # searched: a dense log-spaced grid over the admissible range (plus
+  # tau_init), then a one-dimensional refinement around the best point.
+  # Searching the betas numerically instead stalls far from the optimum,
+  # because yield-curve sums of squares are tiny (~1e-7) relative to the
+  # optimiser's absolute convergence threshold.
+  # Values of tau at which the loadings are near-collinear are excluded
+  # (see wls_betas()); if the maturities leave no admissible tau, fall back
+  # to an unrestricted search and warn.
+  max_cond <- max_loading_cond
+  profile_sse <- function(tau) {
+    wls_betas(ns_loadings(maturities, tau), rates, w, max_cond)$sse
+  }
 
-  W <- diag(w)
-
-  for (tau_try in tau_grid) {
-    X <- ns_loadings(maturities, tau_try)
-    XtWX <- crossprod(X, W %*% X)
-    XtWy <- crossprod(X, W %*% rates)
-    beta_ols <- tryCatch(
-      as.numeric(solve(XtWX, XtWy)),
-      error = function(e) NULL
-    )
-    if (is.null(beta_ols)) next
-    fitted_try <- as.numeric(X %*% beta_ols)
-    sse <- sum(w * (rates - fitted_try)^2)
-    if (sse < best_sse) {
-      best_sse <- sse
-      best_start <- c(beta_ols, tau_try)
+  log_grid <- sort(unique(c(
+    seq(log(tau_bounds[1]), log(tau_bounds[2]), length.out = 121),
+    log(min(max(tau_init, tau_bounds[1]), tau_bounds[2]))
+  )))
+  grid_sse <- vapply(exp(log_grid), profile_sse, numeric(1))
+  if (all(!is.finite(grid_sse))) {
+    max_cond <- Inf
+    grid_sse <- vapply(exp(log_grid), profile_sse, numeric(1))
+    if (all(!is.finite(grid_sse))) {
+      cli_abort("Nelson-Siegel loadings are rank-deficient at every {.arg tau}; check {.arg maturities} and {.arg weights}.")
     }
+    cli_warn("The maturities do not identify the Nelson-Siegel decay parameter well; the betas may be unstable.")
+  }
+  # Ties (an exact fit through 3 or fewer points fits at every tau) go to
+  # the grid point nearest tau_init
+  ties <- which(grid_sse <= min(grid_sse) * (1 + 1e-8) + 1e-30)
+  i <- ties[which.min(abs(log_grid[ties] - log(tau_init)))]
+  # Refine between the admissible neighbours of the best grid point
+  lo <- if (i > 1 && is.finite(grid_sse[i - 1])) log_grid[i - 1] else log_grid[i]
+  hi <- if (i < length(log_grid) && is.finite(grid_sse[i + 1])) {
+    log_grid[i + 1]
+  } else {
+    log_grid[i]
+  }
+  tau <- exp(log_grid[i])
+  if (hi > lo) {
+    opt <- stats::optimize(
+      function(lt) min(profile_sse(exp(lt)), .Machine$double.xmax),
+      c(lo, hi), tol = 1e-10
+    )
+    if (opt$objective <= grid_sse[i]) tau <- exp(opt$minimum)
   }
 
-  # Fallback if grid search fails
- if (is.null(best_start)) {
-    beta0_init <- rates[length(rates)]
-    beta1_init <- rates[1] - rates[length(rates)]
-    beta2_init <- 2 * mean(rates) - rates[1] - rates[length(rates)]
-    best_start <- c(beta0_init, beta1_init, beta2_init, tau_init)
-  }
-
-  # Objective function
-  obj <- function(par) {
-    beta0 <- par[1]
-    beta1 <- par[2]
-    beta2 <- par[3]
-    tau   <- par[4]
-    fitted <- ns_rate(maturities, beta0, beta1, beta2, tau)
-    sum(w * (rates - fitted)^2)
-  }
-
-  # Local optimisation from best grid point
-  result <- optim(
-    par = best_start,
-    fn = obj,
-    method = "L-BFGS-B",
-    lower = c(-Inf, -Inf, -Inf, 0.01),
-    upper = c(Inf, Inf, Inf, 30)
-  )
-
-  if (result$convergence != 0) {
-    cli_warn("Nelson-Siegel optimisation did not fully converge (code {result$convergence}). Results may be approximate.")
-  }
-
-  beta0 <- result$par[1]
-  beta1 <- result$par[2]
-  beta2 <- result$par[3]
-  tau   <- result$par[4]
+  betas <- wls_betas(ns_loadings(maturities, tau), rates, w, max_cond)$beta
+  beta0 <- betas[1]
+  beta1 <- betas[2]
+  beta2 <- betas[3]
 
   fitted_rates <- ns_rate(maturities, beta0, beta1, beta2, tau)
 

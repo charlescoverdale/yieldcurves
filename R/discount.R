@@ -1,7 +1,8 @@
 #' Compute Discount Factors
 #'
-#' Calculate discount factors from a yield curve assuming continuous
-#' compounding.
+#' Calculate discount factors from a zero-rate curve, reading the rates
+#' with the chosen compounding convention: \eqn{e^{-rm}} (continuous),
+#' \eqn{(1 + r)^{-m}} (annual) or \eqn{(1 + r/2)^{-2m}} (semi-annual).
 #'
 #' @param curve A `yc_curve` object.
 #' @param maturities Optional numeric vector of maturities. If NULL, uses
@@ -22,6 +23,7 @@ yc_discount <- function(curve, maturities = NULL,
                          compounding = c("continuous", "annual",
                                           "semi_annual")) {
   validate_yc_curve(curve)
+  warn_if_not_zero(curve, "yc_discount")
   compounding <- match.arg(compounding)
 
   if (is.null(maturities)) {

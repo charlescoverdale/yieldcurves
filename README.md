@@ -33,8 +33,8 @@ fit
 #> * Type: "zero"
 #> * Maturities: 7 (0.25Y to 30Y)
 #> * Rate range: 4% to 5.2%
-#> * RMSE: 4.7 bps
-#> * Parameters: beta0=0.04444, beta1=0.00837, beta2=-0.02454, tau=3
+#> * RMSE: 4.6 bps
+#> * Parameters: beta0=0.04481, beta1=0.00785, beta2=-0.02562, tau=3.228
 
 plot(fit)
 ```
@@ -44,9 +44,9 @@ plot(fit)
 
 Government bond yields are published daily at a handful of maturities: 1-month, 3-month, 1-year, 2-year, 5-year, 10-year, 30-year. But most questions in fixed income require yields at maturities that are not published, or require derived quantities (forward rates, discount factors, risk measures) that cannot be read off a table. If you need a discount factor at 7.5 years, or the implied rate for a 5-year loan starting in 5 years, you need a fitted model.
 
-The Nelson-Siegel (1987) and Svensson (1994) models are the standard solution. They fit the entire curve with 4 to 6 parameters that have economic meaning: level (long-run rate), slope (term premium), and curvature (medium-term humps). Over 20 central banks use these models for their official yield curve estimates. Once you have a fitted curve, you can extract forward rates, discount factors, carry and roll-down, duration and convexity, and Z-spreads.
+The Nelson-Siegel (1987) and Svensson (1994) models are the standard solution. They fit the entire curve with 4 to 6 parameters that have economic meaning: level (long-run rate), slope (short rate minus long rate), and curvature (medium-term humps). Most of the central banks that report zero-coupon curves to the BIS estimate them with one of these two models (BIS Papers No 25, 2005). Once you have a fitted curve, you can extract forward rates, discount factors, carry and roll-down, duration and convexity, and Z-spreads.
 
-There are two existing R packages in this space. `YieldCurve` (last updated 2022) fits Nelson-Siegel and Svensson models but requires xts/zoo objects as input, does not compute duration, convexity, Z-spreads, or PCA, and has no carry/roll-down analysis. `termstrc` was more comprehensive (cubic splines, forward rates) but was archived from CRAN in 2018 due to failing checks and is no longer maintained. Neither package covers the full workflow from curve fitting through to risk measures and portfolio analytics. `yieldcurves` fills this gap: it works with plain numeric vectors, has no heavy dependencies, and covers fitting, extraction, risk measures, and decomposition in one package.
+There are two existing R packages in this space. `YieldCurve` (last updated 2022) fits Nelson-Siegel and Svensson models but requires xts/zoo objects as input, does not compute duration, convexity, Z-spreads, or PCA, and has no carry/roll-down analysis. `termstrc` was more comprehensive (cubic splines, forward rates) but its last release was in 2013 and it was archived from CRAN in 2018 after check problems went uncorrected. Neither package covers the full workflow from curve fitting through to risk measures and portfolio analytics. `yieldcurves` fills this gap: it works with plain numeric vectors, has no heavy dependencies, and covers fitting, extraction, risk measures, and decomposition in one package.
 
 
 ## How does this compare to existing packages?
@@ -67,7 +67,7 @@ There are two existing R packages in this space. `YieldCurve` (last updated 2022
 | Carry and roll-down | Yes | No | No |
 | Slope measures | Yes | No | No |
 | Works with plain vectors | Yes | No (needs xts/zoo) | No |
-| Last updated | 2026 | 2022 | 2015 |
+| Last updated | 2026 | 2022 | 2013 |
 
 
 ## Examples
@@ -90,7 +90,7 @@ fit
 #> * Maturities: 10 (0.25Y to 30Y)
 #> * Rate range: 4% to 5.2%
 #> * RMSE: 4.2 bps
-#> * Parameters: beta0=0.04443, beta1=0.00832, beta2=-0.02424, tau=3
+#> * Parameters: beta0=0.04428, beta1=0.00852, beta2=-0.02382, tau=2.916
 
 plot(fit)
 ```
@@ -103,37 +103,37 @@ Forward rates tell you what the market implies about future interest rates. Disc
 # Forward rates at 1, 5, and 10 years
 yc_forward(fit, maturities = c(1, 5, 10))
 #>  maturity forward_rate
-#>         1   0.04459906
-#>         5   0.03836919
-#>        10   0.04184287
+#>         1   0.04453587
+#>         5   0.03846448
+#>        10   0.04191206
 
 # Discount factors
 yc_discount(fit, maturities = c(1, 5, 10, 30))
 #>  maturity discount_factor
-#>         1       0.9528889
-#>         5       0.8135966
-#>        10       0.6657296
-#>        30       0.2766157
+#>         1       0.9529055
+#>         5       0.8136025
+#>        10       0.6653830
+#>        30       0.2769468
 ```
 
 ### Compute carry and roll-down
 
-How much do you earn from holding a bond, assuming the curve does not move? Carry is the yield income minus the funding cost. Roll-down is the capital gain as the bond's remaining maturity shortens and it slides to a lower-rate part of the curve.
+How much do you earn from holding a zero-coupon bond, assuming the curve does not move? Carry is the yield income minus the funding cost (by default the curve's rate for the holding period). Roll-down is the capital gain as the bond's remaining maturity shortens and it slides along the curve. Both are returns over the horizon (one month by default), not annualised.
 
 ```r
 yc_carry(fit, maturities = c(2, 5, 10, 30))
 #>  maturity         carry      rolldown         total
-#>         2 -0.0005873884 -3.942174e-04 -0.0009816059
-#>         5 -0.0009202675 -2.424256e-04 -0.0011626930
-#>        10 -0.0009678477  9.430696e-05 -0.0008735407
-#>        30 -0.0007886508  1.316846e-04 -0.0006569663
+#>         2 -0.0005951662 -3.954360e-04 -0.0009906021
+#>         5 -0.0009247218 -2.344717e-04 -0.0011591935
+#>        10 -0.0009678402  9.582065e-05 -0.0008720196
+#>        30 -0.0007963053  1.231871e-04 -0.0006731182
 ```
 
 The example curve is inverted (the short rate is above the long rate), so carry is negative at every maturity: the bond yields less than the cost of funding it. Roll-down is negative at 2 and 5 years, where the bond rolls towards the higher short end, and slightly positive further out.
 
 ### Compute duration and convexity for a coupon bond
 
-Duration measures how sensitive a bond's price is to rate changes. A modified duration of 7.87 means a 1% rate rise causes roughly a 7.87% price drop.
+Duration measures how sensitive a bond's price is to rate changes. A modified duration of 7.86 means a 1% rate rise causes roughly a 7.86% price drop.
 
 ```r
 # 10-year bond with 5% coupon at 4.5% yield, semi-annual coupons
@@ -262,7 +262,7 @@ plot(fit)
 | Euro area | European Central Bank | [readecb](https://cran.r-project.org/package=readecb) | `ecb_yield_curve()` |
 | Japan | Ministry of Finance | Download CSV | mof.go.jp |
 | Australia | RBA | Download CSV | rba.gov.au |
-| Canada | Bank of Canada | [fred](https://cran.r-project.org/package=fred) | DGS series on FRED |
+| Canada | Bank of Canada | Download CSV | bankofcanada.ca |
 
 
 ## Functions
@@ -284,14 +284,14 @@ plot(fit)
 | `yc_predict()` | Evaluate a fitted curve at new maturities |
 | `yc_forward()` | Extract instantaneous or forward-forward rates |
 | `yc_discount()` | Compute discount factors (continuous, annual, or semi-annual) |
-| `yc_interpolate()` | Interpolate between observed rates (linear, log-linear, or cubic) |
+| `yc_interpolate()` | Interpolate between observed rates (linear, log-linear, or cubic), flat beyond the data |
 
 ### Rate conversions
 
 | Function | Description |
 |----------|-------------|
 | `yc_par_to_zero()` | Convert par rates to zero rates via bootstrap stripping |
-| `yc_zero_to_par()` | Convert zero rates to par rates |
+| `yc_zero_to_par()` | Convert zero rates to par rates (the exact inverse) |
 
 ### Risk measures
 

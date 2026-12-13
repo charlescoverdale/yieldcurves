@@ -1,5 +1,95 @@
 # yieldcurves (development version)
 
+This release fixes a series of correctness faults found in a full audit,
+several of which change results. Each fix is covered by tests against
+independent calculations (`tests/testthat/test-reference-values.R`).
+
+## Curve fitting
+
+* `yc_nelson_siegel()` and `yc_svensson()` stopped far short of the
+  least-squares optimum on realistic data. The optimiser judged
+  convergence against an absolute threshold, but yield-curve sums of
+  squares are around 1e-7, so it stopped after a step or two from the best
+  grid start. Across 500 simulated curves with 2bp noise, 442
+  Nelson-Siegel and 498 Svensson fits ended more than 1% above the
+  attainable minimum, the worst by a factor of 40 to 58; the README
+  example's `tau = 3` was simply the grid start. Both now solve the betas
+  exactly by weighted least squares for given decay parameters and search
+  only the decay parameters (a dense grid over 0.01 to 30 years, then
+  refinement), and reach the optimum on all 500 curves. Fitted parameters
+  change for almost every input.
+
+* Decay parameters at which the factor loadings are nearly collinear
+  (condition number above 1,000: Svensson with `tau1` close to `tau2`, or
+  a decay parameter far below the shortest maturity) are now excluded.
+  There the betas explode in offsetting pairs (for example +0.82 and -0.84
+  on a 4% curve) for a negligible fall in the sum of squares.
+
+* The "optimisation did not fully converge (code 52)" warnings no longer
+  appear on exact fits, where they were false alarms.
+
+* `tau_init`, `tau1_init` and `tau2_init` were ignored unless the grid
+  search failed. They are now added to the search grid and break ties when
+  the data fit exactly at many decay parameters.
+
+* `weights` containing `NA` or infinite values, or no positive value, now
+  give a clear error.
+
+* `yc_cubic_spline()` curves, and `yc_interpolate(method = "cubic")`, are
+  now held flat beyond the shortest and longest maturity. Extrapolating
+  the end cubic could run away quickly: an `"fmm"` spline through a 4.3%
+  30-year rate gave 18% at 60 years.
+
+* `yc_fit(method = "cubic_spline")` can now choose the spline type with
+  `spline_method`; `method` there selects the model, so the spline type
+  could not be passed before.
+
+## Interpolation and forward rates
+
+* `yc_interpolate(method = "log_linear")` held the log discount factor
+  flat outside the data, so rates exploded below the shortest maturity
+  (18% at 3 months on a curve starting at 4.5% for one year) and decayed
+  towards zero beyond the longest. It now anchors the log discount factor
+  at zero for maturity zero and holds the last forward rate flat beyond
+  the data.
+
+* `yc_forward()` on a cubic spline now uses the spline's own derivative,
+  and on an observed curve the slope of the data's segments (the left
+  segment at the longest maturity, where it used the flat extension and
+  returned the zero rate).
+
+* An observed curve with a single maturity is now a flat curve instead
+  of an error in `yc_predict()`, `yc_forward()`, `yc_carry()` and
+  `yc_interpolate()`.
+
+* `yc_forward()`, `yc_discount()`, `yc_duration()`, `yc_carry()`,
+  `yc_zspread()` and `yc_key_rate_duration()` treat a curve's rates as
+  zero rates, and now warn when given a curve of `type = "par"` or
+  `"forward"`.
+
+## Par and zero rates
+
+* `yc_par_to_zero()` interpolated against the not-yet-computed zero rate
+  (still 0) when solving the second maturity, so maturities 1 and 5 years
+  at par rates 4% and 4.5% gave a 5-year zero rate of 4.75% instead of
+  4.52%. Later maturities held the previous zero rate flat over their
+  coupon dates instead of interpolating towards their own, so
+  `yc_par_to_zero()` and `yc_zero_to_par()` did not invert each other
+  (errors up to 0.9bp). The bootstrap now solves each zero rate with the
+  interpolation running through it, and the two functions invert each
+  other to machine precision.
+
+* Both conversions failed with "wrong sign in 'by' argument" for a
+  maturity shorter than one coupon period after the first, and placed the
+  final payment of a fractional maturity at the last whole coupon date
+  (a 1.25-year semi-annual par rate equalled the 1-year one). Payment
+  dates now count back from maturity with a short first coupon period;
+  instruments of one period or less pay a single coupon of
+  `rate * maturity` (money-market convention). The non-integer maturity
+  warning is gone. Duplicate maturities are now an error.
+
+## Bond analytics
+
 * `yc_bond_duration()` now builds its cash flows on the bond's true
   remaining payment dates, counting back from `maturity` (#1). It used to
   round `maturity` to a whole number of coupon periods, so a 0.25-year
@@ -26,14 +116,46 @@
   parallel-shift duration. This changes results for every bond with cash
   flows before the first key rate or after the last.
 
+* `yc_zspread()` and `yc_key_rate_duration()` read a fitted curve by
+  linear interpolation between its fitted points (held flat beyond them)
+  instead of evaluating the fitted model; they now use `yc_predict()`.
+  Results change slightly for Nelson-Siegel, Svensson and spline curves.
+
+* `yc_zspread()` and `yc_key_rate_duration()` gain a `compounding`
+  argument for the convention of the curve's zero rates. The default,
+  `"annual"`, keeps the previous behaviour.
+
 * `yc_key_rate_duration()` now checks that `face` is a single positive
-  number and that `key_rates` are distinct positive tenors.
+  number and that `key_rates` are distinct positive tenors; a list
+  `curve` is now validated.
 
 * `yc_bond_duration()` with `compounding = "annual"` or `"semi_annual"`
   ignored `frequency` and took the coupon frequency from `compounding`.
   `frequency` now sets the coupon schedule and `compounding` sets the
   discounting, as documented. This changes results when the two differ,
   for example `frequency = 1` with the default semi-annual compounding.
+
+## Other
+
+* `yc_pca()` loadings and scores now have fixed signs (level loads
+  positively, slope rises with tenor, curvature peaks in the middle).
+  Eigenvector signs are otherwise arbitrary and flipped with the order of
+  the rows. `n_components` and `scale` are validated, and non-numeric or
+  non-finite input is an error.
+
+* `yc_carry()` documentation described the default funding rate as the
+  shortest rate on the curve and the default maturities as excluding the
+  shortest; the code uses the rate at the horizon and the maturities
+  beyond the horizon. The documentation now matches, and states that the
+  decomposition is the exact excess log return of a zero-coupon bond.
+
+* `yc_curve()` and `yc_cubic_spline()` now reject duplicate maturities,
+  which made interpolation collapse them silently; all functions reject
+  infinite rates and maturities.
+
+* README: the Canada row pointed to US Treasury (DGS) series on FRED; the
+  claim that over 20 central banks use these models, and the dates for
+  termstrc, are corrected; example output is regenerated.
 
 * README: removed the link to the technical working paper, which was
   withdrawn from charlescoverdale.github.io on 5 December 2026 and now

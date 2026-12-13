@@ -11,7 +11,9 @@
 #' @param type Character. Rate type: `"zero"` (default), `"par"`, or
 #'   `"forward"`.
 #' @param date Optional Date for the curve.
-#' @param ... Additional arguments passed to the fitting function.
+#' @param ... Additional arguments passed to the fitting function. For
+#'   `method = "cubic_spline"`, pass the spline type as `spline_method`
+#'   (`"natural"` or `"fmm"`), since `method` here selects the model.
 #'
 #' @return A `yc_curve` object.
 #'
@@ -33,7 +35,14 @@ yc_fit <- function(maturities, rates,
                                       date = date, ...),
     svensson      = yc_svensson(maturities, rates, type = type,
                                  date = date, ...),
-    cubic_spline  = yc_cubic_spline(maturities, rates, type = type,
-                                     date = date, ...)
+    cubic_spline  = {
+      args <- list(...)
+      if (!is.null(args$spline_method)) {
+        args$method <- args$spline_method
+        args$spline_method <- NULL
+      }
+      do.call(yc_cubic_spline, c(list(maturities, rates, type = type,
+                                      date = date), args))
+    }
   )
 }

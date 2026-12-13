@@ -5,6 +5,16 @@
 #'
 #' The instantaneous forward rate is derived as:
 #' \deqn{f(m) = r(m) + m \cdot r'(m)}
+#' and the forward-forward rate from \eqn{t} to \eqn{t + h} as
+#' \eqn{[r(t + h)(t + h) - r(t) t] / h}. Both treat the curve's rates as
+#' continuously compounded zero rates.
+#'
+#' For Nelson-Siegel and Svensson curves \eqn{r'(m)} is analytical, and for
+#' cubic splines it is the spline's derivative. An observed curve is linear
+#' between maturities, so its instantaneous forward rate jumps at each
+#' observed maturity: there the slope of the segment to the right is used
+#' (the left segment at the longest maturity). Beyond the observed range
+#' the curve is flat, so the forward rate equals the zero rate.
 #'
 #' @param curve A `yc_curve` object.
 #' @param maturities Optional numeric vector of maturities at which to
@@ -23,6 +33,7 @@
 #' yc_forward(fit, maturities = c(1, 5, 10), horizon = 1)
 yc_forward <- function(curve, maturities = NULL, horizon = NULL) {
   validate_yc_curve(curve)
+  warn_if_not_zero(curve, "yc_forward")
 
   if (is.null(maturities)) {
     maturities <- curve$maturities
@@ -41,13 +52,14 @@ yc_forward <- function(curve, maturities = NULL, horizon = NULL) {
     fwd <- switch(curve$method,
       nelson_siegel = ns_instantaneous_forward(maturities, curve$params),
       svensson = sv_instantaneous_forward(maturities, curve$params),
-      {
-        # Numerical derivative for spline/observed curves
+      cubic_spline = {
+        r <- curve$params$splinefun(maturities)
+        r + maturities * curve$params$splinefun(maturities, deriv = 1)
+      },
+      observed = {
         r <- yc_predict(curve, maturities)$rate
-        dm <- pmax(maturities * 1e-6, 1e-8)
-        r_plus <- yc_predict(curve, maturities + dm)$rate
-        dr <- (r_plus - r) / dm
-        r + maturities * dr
+        r + maturities * observed_slope(curve$maturities, curve$rates,
+                                        maturities)
       }
     )
   }
@@ -75,4 +87,22 @@ sv_instantaneous_forward <- function(m, params) {
   params$beta0 + params$beta1 * exp(-x1) +
     params$beta2 * x1 * exp(-x1) +
     params$beta3 * x2 * exp(-x2)
+}
+
+#' Slope of a linearly interpolated, flat-extrapolated curve
+#'
+#' Inside the observed range the slope of the segment to the right of each
+#' point (the left segment at the longest maturity, so the forward rate
+#' there reflects the data rather than the flat extension); zero outside
+#' the range.
+#' @noRd
+observed_slope <- function(m_obs, r_obs, m) {
+  n <- length(m_obs)
+  if (n < 2) return(rep(0, length(m)))
+  seg_slope <- diff(r_obs) / diff(m_obs)
+  seg <- findInterval(m, m_obs, rightmost.closed = TRUE)
+  out <- numeric(length(m))
+  inside <- seg >= 1 & seg <= n - 1 & m <= m_obs[n]
+  out[inside] <- seg_slope[seg[inside]]
+  out
 }

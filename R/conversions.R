@@ -1,13 +1,23 @@
 #' Convert Par Rates to Zero Rates
 #'
-#' Bootstrap zero (spot) rates from par (coupon) rates using iterative
-#' stripping.
+#' Bootstrap zero (spot) rates from par (coupon) rates. Each par instrument
+#' is a bond issued today at par, paying coupons every `1 / frequency`
+#' years counting back from its maturity: when the maturity is not a whole
+#' number of coupon periods the first coupon accrues only over the short
+#' first period, and an instrument of one period or less pays a single
+#' coupon of `par_rate * maturity` with its principal (money-market
+#' convention). Zero rates are compounded `frequency` times a year and
+#' interpolated linearly between maturities (flat before the first), with
+#' each zero rate solved so that its par instrument prices exactly at par.
 #'
-#' @param maturities Numeric vector of maturities in years (must be
-#'   positive integers or half-years).
+#' `yc_par_to_zero()` and [yc_zero_to_par()] use the same instruments and
+#' interpolation, so each inverts the other.
+#'
+#' @param maturities Numeric vector of distinct maturities in years.
 #' @param par_rates Numeric vector of par rates as decimals.
 #' @param frequency Integer. Coupon frequency per year: 1 for annual
-#'   (default) or 2 for semi-annual.
+#'   (default) or 2 for semi-annual. Also the compounding frequency of the
+#'   zero rates.
 #'
 #' @return A data frame with columns `maturity` and `zero_rate`.
 #'
@@ -17,69 +27,35 @@
 #' par_rates <- c(0.040, 0.042, 0.043, 0.044, 0.045)
 #' yc_par_to_zero(maturities, par_rates)
 #'
-#' # Semi-annual coupons
-#' yc_par_to_zero(c(0.5, 1, 2), c(0.04, 0.042, 0.043), frequency = 2)
+#' # Semi-annual coupons, starting with a 3-month bill
+#' yc_par_to_zero(c(0.25, 0.5, 1, 2), c(0.04, 0.041, 0.042, 0.043),
+#'                frequency = 2)
 yc_par_to_zero <- function(maturities, par_rates, frequency = 1) {
   validate_maturities(maturities)
+  validate_unique_maturities(maturities)
   validate_rates(par_rates, length(maturities), "par_rates")
+  validate_frequency(frequency)
 
-  if (!frequency %in% c(1, 2)) {
-    cli_abort("{.arg frequency} must be 1 (annual) or 2 (semi-annual).")
-  }
-
-  # Sort by maturity
   ord <- order(maturities)
   maturities <- maturities[ord]
   par_rates <- par_rates[ord]
 
-  step <- 1 / frequency
-
-  if (frequency == 1 && any(maturities != floor(maturities) & maturities > 1)) {
-    cli_warn("Non-integer maturities > 1 may produce inaccurate results. The bootstrap assumes annual coupon bonds with integer coupon dates.")
-  }
-
   n <- length(maturities)
   zero_rates <- numeric(n)
 
-  # First maturity: zero = par
-  zero_rates[1] <- par_rates[1]
-
-  for (i in seq_len(n)[-1]) {
-    m <- maturities[i]
-    c_rate <- par_rates[i]
-    coupon <- c_rate / frequency
-
-    # Generate coupon dates at intervals of step up to m
-    coupon_dates <- seq(step, m, by = step)
-    # Handle floating point: snap final date to m
-    if (length(coupon_dates) > 0 && abs(coupon_dates[length(coupon_dates)] - m) < 1e-10) {
-      coupon_dates[length(coupon_dates)] <- m
+  for (i in seq_len(n)) {
+    nodes <- maturities[seq_len(i)]
+    known <- zero_rates[seq_len(i - 1)]
+    # Price of the i-th par instrument, per unit face, minus par, as a
+    # function of its own zero rate (which also enters the interpolation
+    # of any coupon dates since the previous maturity)
+    excess_price <- function(z) {
+      par_bond_value(maturities[i], par_rates[i], nodes, c(known, z),
+                     frequency) - 1
     }
-
-    if (length(coupon_dates) <= 1) {
-      # Only one payment: zero = par
-      zero_rates[i] <- par_rates[i]
-      next
-    }
-
-    # Interpolate zero rates at intermediate coupon dates
-    intermediate <- coupon_dates[-length(coupon_dates)]
-    if (i == 2) {
-      z_interp <- approx(maturities[1:i], zero_rates[1:i],
-                          xout = intermediate, rule = 2)$y
-    } else {
-      z_interp <- approx(maturities[1:(i - 1)], zero_rates[1:(i - 1)],
-                          xout = intermediate, rule = 2)$y
-    }
-
-    # PV of intermediate coupons
-    pv_coupons <- sum(coupon / (1 + z_interp / frequency)^(intermediate * frequency))
-
-    # Solve for zero rate at final maturity
-    # 1 = pv_coupons + (coupon + 1) / (1 + z_m/freq)^(m*freq)
-    pv_final <- 1 - pv_coupons
-    periods <- m * frequency
-    zero_rates[i] <- frequency * (((1 + coupon) / pv_final)^(1 / periods) - 1)
+    root <- stats::uniroot(excess_price, interval = c(-0.5, 1),
+                           extendInt = "downX", tol = 1e-14)
+    zero_rates[i] <- root$root
   }
 
   data.frame(
@@ -92,10 +68,18 @@ yc_par_to_zero <- function(maturities, par_rates, frequency = 1) {
 #' Convert Zero Rates to Par Rates
 #'
 #' Compute par (coupon) rates from zero (spot) rates. The par rate for
-#' maturity T is the coupon rate that makes a bond price equal to par.
+#' maturity \eqn{T} is the coupon rate at which a bond issued today
+#' prices at par. Coupons are paid every `1 / frequency` years counting
+#' back from \eqn{T}, so a maturity that is not a whole number of coupon
+#' periods has a short first coupon period, and a maturity of one period
+#' or less pays a single coupon of `par_rate * maturity` with its
+#' principal. Zero rates are read as compounded `frequency` times a year
+#' and interpolated linearly between maturities (flat before the first).
+#' This is the exact inverse of [yc_par_to_zero()].
 #'
-#' @param maturities Numeric vector of maturities in years.
-#' @param zero_rates Numeric vector of zero rates as decimals.
+#' @param maturities Numeric vector of distinct maturities in years.
+#' @param zero_rates Numeric vector of zero rates as decimals, compounded
+#'   `frequency` times a year.
 #' @param frequency Integer. Coupon frequency per year: 1 for annual
 #'   (default) or 2 for semi-annual.
 #'
@@ -111,53 +95,64 @@ yc_par_to_zero <- function(maturities, par_rates, frequency = 1) {
 #' yc_zero_to_par(c(0.5, 1, 2), c(0.04, 0.042, 0.043), frequency = 2)
 yc_zero_to_par <- function(maturities, zero_rates, frequency = 1) {
   validate_maturities(maturities)
+  validate_unique_maturities(maturities)
   validate_rates(zero_rates, length(maturities), "zero_rates")
-
-  if (!frequency %in% c(1, 2)) {
-    cli_abort("{.arg frequency} must be 1 (annual) or 2 (semi-annual).")
-  }
+  validate_frequency(frequency)
 
   ord <- order(maturities)
   maturities <- maturities[ord]
   zero_rates <- zero_rates[ord]
 
-  step <- 1 / frequency
-
-  if (frequency == 1 && any(maturities != floor(maturities) & maturities > 1)) {
-    cli_warn("Non-integer maturities > 1 may produce inaccurate results. The par rate formula assumes annual coupon bonds with integer coupon dates.")
-  }
-
-  n <- length(maturities)
-  par_rates <- numeric(n)
-
-  for (i in seq_len(n)) {
-    m <- maturities[i]
-    coupon_dates <- seq(step, m, by = step)
-    # Snap final date
-    if (length(coupon_dates) > 0 && abs(coupon_dates[length(coupon_dates)] - m) < 1e-10) {
-      coupon_dates[length(coupon_dates)] <- m
-    }
-
-    if (length(coupon_dates) <= 1) {
-      # Single payment: par = zero
-      par_rates[i] <- zero_rates[i]
-      next
-    }
-
-    # Interpolate zero rates at all coupon dates
-    z_at_coupons <- approx(maturities[1:i], zero_rates[1:i],
-                            xout = coupon_dates, rule = 2)$y
-
-    # Discount factors at coupon dates
-    df <- (1 + z_at_coupons / frequency)^(-coupon_dates * frequency)
-
-    # Par rate = frequency * (1 - df_T) / sum(df)
-    par_rates[i] <- frequency * (1 - df[length(df)]) / sum(df)
-  }
+  par_rates <- vapply(maturities, function(m) {
+    sched <- par_schedule(m, frequency)
+    df <- periodic_df(maturities, zero_rates, sched$times, frequency)
+    (1 - df[length(df)]) / sum(sched$accrual * df)
+  }, numeric(1))
 
   data.frame(
     maturity = maturities,
     par_rate = par_rates,
     stringsAsFactors = FALSE
   )
+}
+
+#' Payment dates and coupon accrual fractions of a par instrument issued
+#' today: dates count back from maturity in steps of 1 / frequency; the
+#' first coupon accrues from today, so it covers a short period when the
+#' maturity is not a whole number of periods
+#' @noRd
+par_schedule <- function(maturity, frequency) {
+  times <- bond_cash_flows(1, 0, maturity, frequency)$times
+  accrual <- c(times[1], diff(times))
+  list(times = times, accrual = accrual)
+}
+
+#' Discount factors at `times` from zero rates compounded `frequency` times
+#' a year, interpolated linearly between `nodes` and flat outside them
+#' @noRd
+periodic_df <- function(nodes, zeros, times, frequency) {
+  z <- if (length(nodes) == 1) {
+    rep(zeros, length(times))
+  } else {
+    approx(nodes, zeros, xout = times, rule = 2)$y
+  }
+  (1 + z / frequency)^(-frequency * times)
+}
+
+#' Value per unit face of a par instrument with coupon `rate`
+#' @noRd
+par_bond_value <- function(maturity, rate, nodes, zeros, frequency) {
+  sched <- par_schedule(maturity, frequency)
+  df <- periodic_df(nodes, zeros, sched$times, frequency)
+  rate * sum(sched$accrual * df) + df[length(df)]
+}
+
+#' Validate a coupon frequency
+#' @noRd
+validate_frequency <- function(frequency) {
+  if (!is.numeric(frequency) || length(frequency) != 1 ||
+      !frequency %in% c(1, 2)) {
+    cli_abort("{.arg frequency} must be 1 (annual) or 2 (semi-annual).")
+  }
+  invisible(frequency)
 }

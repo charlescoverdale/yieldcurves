@@ -10,11 +10,16 @@
 #'   number of coupon periods: coupons fall every `1 / frequency` years
 #'   counting back from `maturity`, so the first remaining coupon may be
 #'   less than one period away.
-#' @param curve Either a `yc_curve` object or a list/data frame with
-#'   components `maturities` and `rates`.
+#' @param curve Either a `yc_curve` of zero rates, evaluated with
+#'   [yc_predict()] at each cash-flow time, or a list/data frame with
+#'   components `maturities` and `rates`, interpolated linearly and held
+#'   flat beyond its ends.
 #' @param face Numeric. Face value of the bond. Default is 100.
 #' @param frequency Integer. Coupon frequency per year: 1 for annual or
 #'   2 for semi-annual (default).
+#' @param compounding Character. Compounding convention of the curve's zero
+#'   rates, and of the spread added to them: `"annual"` (default),
+#'   `"semi_annual"`, or `"continuous"`.
 #'
 #' @return A list with components `zspread` (the Z-spread as a decimal),
 #'   `price` (the input price), and `model_price` (the price implied by the
@@ -29,7 +34,10 @@
 #' yc_zspread(price = 95, coupon_rate = 0.04, maturity = 5,
 #'            curve = curve, frequency = 2)
 yc_zspread <- function(price, coupon_rate, maturity, curve,
-                        face = 100, frequency = 2) {
+                        face = 100, frequency = 2,
+                        compounding = c("annual", "semi_annual",
+                                        "continuous")) {
+  compounding <- match.arg(compounding)
   if (!is.numeric(price) || length(price) != 1 || price <= 0) {
     cli_abort("{.arg price} must be a single positive number.")
   }
@@ -46,32 +54,17 @@ yc_zspread <- function(price, coupon_rate, maturity, curve,
     cli_abort("{.arg frequency} must be 1 (annual) or 2 (semi-annual).")
   }
 
-  # Extract maturities and rates from curve
-  if (inherits(curve, "yc_curve")) {
-    curve_m <- curve$maturities
-    curve_r <- if (!is.null(curve$fitted)) curve$fitted else curve$rates
-  } else if (is.list(curve) || is.data.frame(curve)) {
-    curve_m <- curve$maturities
-    curve_r <- curve$rates
-    if (is.null(curve_m) || is.null(curve_r)) {
-      cli_abort("{.arg curve} must have {.field maturities} and {.field rates} components.")
-    }
-  } else {
-    cli_abort("{.arg curve} must be a {.cls yc_curve} object or a list with {.field maturities} and {.field rates}.")
-  }
-
   # Cash flows on the true remaining payment dates
   sched <- bond_cash_flows(face, coupon_rate, maturity, frequency)
   cf_times <- sched$times
   cfs <- sched$cf
 
-  # Interpolate zero rates at cash flow times
-  z_rates <- approx(curve_m, curve_r, xout = cf_times, rule = 2)$y
+  # Benchmark zero rates at the cash-flow times
+  z_rates <- curve_zero_rates(curve, cf_times, "yc_zspread")
 
-  # Objective: find spread s such that sum(CF_i / (1+z_i+s)^t_i) = price
+  # Find spread s such that sum(CF_i * DF(z_i + s, t_i)) = price
   obj <- function(s) {
-    disc <- (1 + z_rates + s)^(-cf_times)
-    sum(cfs * disc) - price
+    sum(cfs * discount_factors(z_rates + s, cf_times, compounding)) - price
   }
 
   result <- uniroot(obj, interval = c(-0.05, 0.50), tol = 1e-12,
@@ -79,8 +72,8 @@ yc_zspread <- function(price, coupon_rate, maturity, curve,
   zs <- result$root
 
   # Verify model price
-  disc_final <- (1 + z_rates + zs)^(-cf_times)
-  model_price <- sum(cfs * disc_final)
+  model_price <- sum(cfs * discount_factors(z_rates + zs, cf_times,
+                                            compounding))
 
   list(
     zspread = zs,
@@ -103,8 +96,10 @@ yc_zspread <- function(price, coupon_rate, maturity, curve,
 #'   number of coupon periods: coupons fall every `1 / frequency` years
 #'   counting back from `maturity`, so the first remaining coupon may be
 #'   less than one period away.
-#' @param curve Either a `yc_curve` object or a list/data frame with
-#'   components `maturities` and `rates`.
+#' @param curve Either a `yc_curve` of zero rates, evaluated with
+#'   [yc_predict()] at each cash-flow time, or a list/data frame with
+#'   components `maturities` and `rates`, interpolated linearly and held
+#'   flat beyond its ends.
 #' @param key_rates Numeric vector of key rate tenors in years.
 #'   Default is `c(1, 2, 5, 10, 30)`.
 #' @param shift Numeric. Size of the rate bump in decimal (default 0.0001,
@@ -112,6 +107,9 @@ yc_zspread <- function(price, coupon_rate, maturity, curve,
 #' @param face Numeric. Face value. Default is 100.
 #' @param frequency Integer. Coupon frequency: 1 (annual) or 2
 #'   (semi-annual, default).
+#' @param compounding Character. Compounding convention of the curve's zero
+#'   rates, and of the bump: `"annual"` (default), `"semi_annual"`, or
+#'   `"continuous"`.
 #'
 #' @return A data frame with columns `tenor` and `key_rate_duration`.
 #'
@@ -123,7 +121,10 @@ yc_zspread <- function(price, coupon_rate, maturity, curve,
 yc_key_rate_duration <- function(coupon_rate, maturity, curve,
                                   key_rates = c(1, 2, 5, 10, 30),
                                   shift = 0.0001, face = 100,
-                                  frequency = 2) {
+                                  frequency = 2,
+                                  compounding = c("annual", "semi_annual",
+                                                  "continuous")) {
+  compounding <- match.arg(compounding)
   if (!is.numeric(coupon_rate) || length(coupon_rate) != 1) {
     cli_abort("{.arg coupon_rate} must be a single numeric value.")
   }
@@ -146,33 +147,18 @@ yc_key_rate_duration <- function(coupon_rate, maturity, curve,
 
   key_rates <- sort(key_rates)
 
-  # Extract maturities and rates from curve
-  if (inherits(curve, "yc_curve")) {
-    curve_m <- curve$maturities
-    curve_r <- if (!is.null(curve$fitted)) curve$fitted else curve$rates
-  } else if (is.list(curve) || is.data.frame(curve)) {
-    curve_m <- curve$maturities
-    curve_r <- curve$rates
-    if (is.null(curve_m) || is.null(curve_r)) {
-      cli_abort("{.arg curve} must have {.field maturities} and {.field rates} components.")
-    }
-  } else {
-    cli_abort("{.arg curve} must be a {.cls yc_curve} object or a list with {.field maturities} and {.field rates}.")
-  }
-
   # Cash flows on the true remaining payment dates
   sched <- bond_cash_flows(face, coupon_rate, maturity, frequency)
   cf_times <- sched$times
   cfs <- sched$cf
   n <- length(cf_times)
 
-  # Base zero rates at cash flow times
-  z_base <- approx(curve_m, curve_r, xout = cf_times, rule = 2)$y
+  # Base zero rates at the cash-flow times
+  z_base <- curve_zero_rates(curve, cf_times, "yc_key_rate_duration")
 
   # Helper: price bond given zero rates at cf_times
   price_bond <- function(z) {
-    disc <- (1 + z)^(-cf_times)
-    sum(cfs * disc)
+    sum(cfs * discount_factors(z, cf_times, compounding))
   }
 
   # Compute base price from the curve

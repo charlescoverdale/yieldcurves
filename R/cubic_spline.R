@@ -2,9 +2,10 @@
 #'
 #' Fit a yield curve using cubic spline interpolation. Provides an exact
 #' fit through all observed data points with smooth interpolation between
-#' them.
+#' them. Beyond the shortest and longest maturity the curve is held flat
+#' at the end rates rather than extrapolating the end cubic.
 #'
-#' @param maturities Numeric vector of maturities in years.
+#' @param maturities Numeric vector of distinct maturities in years.
 #' @param rates Numeric vector of observed yields as decimals.
 #' @param method Character. Spline method: `"natural"` (default) or
 #'   `"fmm"` (Forsythe, Malcolm, and Moler).
@@ -27,6 +28,7 @@ yc_cubic_spline <- function(maturities, rates,
   method_spline <- match.arg(method)
   type <- match.arg(type)
   validate_maturities(maturities)
+  validate_unique_maturities(maturities)
   validate_rates(rates, length(maturities))
 
   if (length(maturities) < 3) {
@@ -43,7 +45,7 @@ yc_cubic_spline <- function(maturities, rates,
   rates <- rates[ord]
 
   # Fit spline
-  sfun <- splinefun(maturities, rates, method = method_spline)
+  sfun <- flat_spline(maturities, rates, method_spline)
   fitted_rates <- sfun(maturities)
 
   new_yc_curve(

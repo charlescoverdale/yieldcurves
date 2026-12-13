@@ -12,10 +12,45 @@ validate_maturities <- function(m, arg = "maturities") {
   if (any(is.na(m))) {
     cli_abort("{.arg {arg}} must not contain NA values.")
   }
+  if (any(!is.finite(m))) {
+    cli_abort("{.arg {arg}} must contain only finite values.")
+  }
   if (any(m <= 0)) {
     cli_abort("{.arg {arg}} must contain only positive values.")
   }
   invisible(m)
+}
+
+#' Validate that maturities are distinct (needed wherever rates are
+#' interpolated through the observed points)
+#' @noRd
+validate_unique_maturities <- function(m, arg = "maturities") {
+  if (anyDuplicated(m)) {
+    cli_abort(c(
+      "{.arg {arg}} must not contain duplicates.",
+      "i" = "Duplicated: {.val {unique(m[duplicated(m)])}}."
+    ))
+  }
+  invisible(m)
+}
+
+#' Validate fitting weights
+#' @noRd
+validate_weights <- function(weights, n) {
+  if (is.null(weights)) return(invisible(NULL))
+  if (!is.numeric(weights) || length(weights) != n) {
+    cli_abort("{.arg weights} must be a numeric vector of length {n}.")
+  }
+  if (anyNA(weights) || any(!is.finite(weights))) {
+    cli_abort("{.arg weights} must not contain NA or infinite values.")
+  }
+  if (any(weights < 0)) {
+    cli_abort("{.arg weights} must be non-negative.")
+  }
+  if (!any(weights > 0)) {
+    cli_abort("{.arg weights} must have at least one positive value.")
+  }
+  invisible(weights)
 }
 
 #' Validate rates vector
@@ -31,6 +66,9 @@ validate_rates <- function(r, n, arg = "rates") {
   }
   if (any(is.na(r))) {
     cli_abort("{.arg {arg}} must not contain NA values.")
+  }
+  if (any(!is.finite(r))) {
+    cli_abort("{.arg {arg}} must contain only finite values.")
   }
   invisible(r)
 }
@@ -111,4 +149,128 @@ bond_cash_flows <- function(face, coupon_rate, maturity, frequency) {
   cf <- rep(face * coupon_rate / frequency, n)
   cf[n] <- cf[n] + face
   list(times = times, cf = cf)
+}
+
+#' Weighted least squares for the linear betas, given the decay parameters
+#'
+#' Nelson-Siegel and Svensson rates are linear in the betas once the decay
+#' parameters are fixed, so the betas have a closed form. Returns the betas
+#' and the weighted sum of squared errors, or `sse = Inf` when the loadings
+#' (on the positively weighted maturities) are rank-deficient or have a
+#' condition number above `max_cond`. Near-collinear loadings (Svensson with
+#' tau1 close to tau2, or a decay parameter far below the shortest maturity)
+#' let the betas explode in offsetting pairs for a negligible fall in the
+#' sum of squares, so those decay parameters are treated as inadmissible.
+#' @noRd
+wls_betas <- function(X, rates, w, max_cond = Inf) {
+  if (is.finite(max_cond)) {
+    d <- svd(X[w > 0, , drop = FALSE], nu = 0, nv = 0)$d
+    if (length(d) < ncol(X) || d[ncol(X)] <= d[1] / max_cond) {
+      return(list(beta = rep(NA_real_, ncol(X)), sse = Inf))
+    }
+  }
+  sw <- sqrt(w)
+  qx <- qr(X * sw)
+  if (qx$rank < ncol(X)) {
+    return(list(beta = rep(NA_real_, ncol(X)), sse = Inf))
+  }
+  beta <- as.numeric(qr.coef(qx, rates * sw))
+  list(beta = beta, sse = sum(w * (rates - as.numeric(X %*% beta))^2))
+}
+
+#' Bounds on the decay parameters, in years
+#' @noRd
+tau_bounds <- c(0.01, 30)
+
+#' Largest admissible condition number of the factor loadings
+#' @noRd
+max_loading_cond <- 1e3
+
+#' Map an unconstrained value to a decay parameter inside `tau_bounds`
+#' (log-scale logistic), and back
+#' @noRd
+u_to_tau <- function(u) {
+  exp(log(tau_bounds[1]) + diff(log(tau_bounds)) * stats::plogis(u))
+}
+tau_to_u <- function(tau) {
+  # Keep starting points off the bounds, where the logistic is saturated
+  # and a simplex cannot move
+  p <- (log(tau) - log(tau_bounds[1])) / diff(log(tau_bounds))
+  stats::qlogis(min(max(p, 0.01), 0.99))
+}
+
+#' Cubic spline through the observed points, held flat beyond them
+#'
+#' Returns a function of `(x, deriv = 0)` like [stats::splinefun()], but
+#' outside the observed maturity range it returns the end rate (and a zero
+#' derivative) instead of extrapolating the end cubic, which can run to
+#' implausible values within a few years of the last point.
+#' @noRd
+flat_spline <- function(m, r, method) {
+  sfun <- splinefun(m, r, method = method)
+  lo <- min(m)
+  hi <- max(m)
+  r_lo <- r[which.min(m)]
+  r_hi <- r[which.max(m)]
+  function(x, deriv = 0) {
+    out <- sfun(pmin(pmax(x, lo), hi), deriv = deriv)
+    if (deriv == 0) {
+      out[x < lo] <- r_lo
+      out[x > hi] <- r_hi
+    } else {
+      out[x < lo | x > hi] <- 0
+    }
+    out
+  }
+}
+
+#' Warn when a function that needs zero rates is given another rate type
+#' @noRd
+warn_if_not_zero <- function(curve, fn) {
+  if (!identical(curve$type, "zero")) {
+    cli_warn(c(
+      "{.fn {fn}} treats the curve's rates as zero rates, but this curve holds {curve$type} rates.",
+      "i" = "Convert par rates with {.fn yc_par_to_zero} first."
+    ))
+  }
+  invisible(curve)
+}
+
+#' Zero rates at cash-flow times from a curve argument
+#'
+#' A `yc_curve` is evaluated with [yc_predict()] (the fitted model, or
+#' linear interpolation held flat beyond the ends for an observed curve);
+#' a list or data frame of `maturities` and `rates` is interpolated
+#' linearly and held flat beyond its ends.
+#' @noRd
+curve_zero_rates <- function(curve, times, fn) {
+  if (inherits(curve, "yc_curve")) {
+    warn_if_not_zero(curve, fn)
+    return(yc_predict(curve, times)$rate)
+  }
+  if (!is.list(curve) || is.null(curve$maturities) || is.null(curve$rates)) {
+    cli_abort("{.arg curve} must be a {.cls yc_curve} object or a list with {.field maturities} and {.field rates}.")
+  }
+  validate_maturities(curve$maturities, "curve$maturities")
+  validate_unique_maturities(curve$maturities, "curve$maturities")
+  validate_rates(curve$rates, length(curve$maturities), "curve$rates")
+  interp_flat(curve$maturities, curve$rates, times)
+}
+
+#' Discount factors for zero rates under a compounding convention
+#' @noRd
+discount_factors <- function(z, t, compounding) {
+  switch(compounding,
+    annual      = (1 + z)^(-t),
+    semi_annual = (1 + z / 2)^(-2 * t),
+    continuous  = exp(-z * t)
+  )
+}
+
+#' Linear interpolation held flat beyond the ends (a single point is a flat
+#' curve)
+#' @noRd
+interp_flat <- function(m_obs, r_obs, x) {
+  if (length(m_obs) == 1) return(rep(r_obs, length(x)))
+  approx(m_obs, r_obs, xout = x, rule = 2)$y
 }

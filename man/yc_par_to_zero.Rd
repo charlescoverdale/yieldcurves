@@ -7,26 +7,38 @@
 yc_par_to_zero(maturities, par_rates, frequency = 1)
 }
 \arguments{
-\item{maturities}{Numeric vector of maturities in years (must be
-positive integers or half-years).}
+\item{maturities}{Numeric vector of distinct maturities in years.}
 
 \item{par_rates}{Numeric vector of par rates as decimals.}
 
 \item{frequency}{Integer. Coupon frequency per year: 1 for annual
-(default) or 2 for semi-annual.}
+(default) or 2 for semi-annual. Also the compounding frequency of the
+zero rates.}
 }
 \value{
 A data frame with columns \code{maturity} and \code{zero_rate}.
 }
 \description{
-Bootstrap zero (spot) rates from par (coupon) rates using iterative
-stripping.
+Bootstrap zero (spot) rates from par (coupon) rates. Each par instrument
+is a bond issued today at par, paying coupons every \code{1 / frequency}
+years counting back from its maturity: when the maturity is not a whole
+number of coupon periods the first coupon accrues only over the short
+first period, and an instrument of one period or less pays a single
+coupon of \code{par_rate * maturity} with its principal (money-market
+convention). Zero rates are compounded \code{frequency} times a year and
+interpolated linearly between maturities (flat before the first), with
+each zero rate solved so that its par instrument prices exactly at par.
+}
+\details{
+\code{yc_par_to_zero()} and \code{\link[=yc_zero_to_par]{yc_zero_to_par()}} use the same instruments and
+interpolation, so each inverts the other.
 }
 \examples{
 maturities <- c(1, 2, 3, 5, 10)
 par_rates <- c(0.040, 0.042, 0.043, 0.044, 0.045)
 yc_par_to_zero(maturities, par_rates)
 
-# Semi-annual coupons
-yc_par_to_zero(c(0.5, 1, 2), c(0.04, 0.042, 0.043), frequency = 2)
+# Semi-annual coupons, starting with a 3-month bill
+yc_par_to_zero(c(0.25, 0.5, 1, 2), c(0.04, 0.041, 0.042, 0.043),
+               frequency = 2)
 }

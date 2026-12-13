@@ -11,7 +11,8 @@ yc_key_rate_duration(
   key_rates = c(1, 2, 5, 10, 30),
   shift = 1e-04,
   face = 100,
-  frequency = 2
+  frequency = 2,
+  compounding = c("annual", "semi_annual", "continuous")
 )
 }
 \arguments{
@@ -22,8 +23,10 @@ number of coupon periods: coupons fall every \code{1 / frequency} years
 counting back from \code{maturity}, so the first remaining coupon may be
 less than one period away.}
 
-\item{curve}{Either a \code{yc_curve} object or a list/data frame with
-components \code{maturities} and \code{rates}.}
+\item{curve}{Either a \code{yc_curve} of zero rates, evaluated with
+\code{\link[=yc_predict]{yc_predict()}} at each cash-flow time, or a list/data frame with
+components \code{maturities} and \code{rates}, interpolated linearly and held
+flat beyond its ends.}
 
 \item{key_rates}{Numeric vector of key rate tenors in years.
 Default is \code{c(1, 2, 5, 10, 30)}.}
@@ -35,6 +38,10 @@ i.e. 1 basis point).}
 
 \item{frequency}{Integer. Coupon frequency: 1 (annual) or 2
 (semi-annual, default).}
+
+\item{compounding}{Character. Compounding convention of the curve's zero
+rates, and of the bump: \code{"annual"} (default), \code{"semi_annual"}, or
+\code{"continuous"}.}
 }
 \value{
 A data frame with columns \code{tenor} and \code{key_rate_duration}.

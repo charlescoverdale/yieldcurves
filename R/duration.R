@@ -22,6 +22,7 @@ yc_duration <- function(curve, maturities = NULL,
                          compounding = c("continuous", "annual",
                                          "semi_annual")) {
   validate_yc_curve(curve)
+  warn_if_not_zero(curve, "yc_duration")
   compounding <- match.arg(compounding)
 
   if (is.null(maturities)) {

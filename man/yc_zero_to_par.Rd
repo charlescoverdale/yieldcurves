@@ -7,9 +7,10 @@
 yc_zero_to_par(maturities, zero_rates, frequency = 1)
 }
 \arguments{
-\item{maturities}{Numeric vector of maturities in years.}
+\item{maturities}{Numeric vector of distinct maturities in years.}
 
-\item{zero_rates}{Numeric vector of zero rates as decimals.}
+\item{zero_rates}{Numeric vector of zero rates as decimals, compounded
+\code{frequency} times a year.}
 
 \item{frequency}{Integer. Coupon frequency per year: 1 for annual
 (default) or 2 for semi-annual.}
@@ -19,7 +20,14 @@ A data frame with columns \code{maturity} and \code{par_rate}.
 }
 \description{
 Compute par (coupon) rates from zero (spot) rates. The par rate for
-maturity T is the coupon rate that makes a bond price equal to par.
+maturity \eqn{T} is the coupon rate at which a bond issued today
+prices at par. Coupons are paid every \code{1 / frequency} years counting
+back from \eqn{T}, so a maturity that is not a whole number of coupon
+periods has a short first coupon period, and a maturity of one period
+or less pays a single coupon of \code{par_rate * maturity} with its
+principal. Zero rates are read as compounded \code{frequency} times a year
+and interpolated linearly between maturities (flat before the first).
+This is the exact inverse of \code{\link[=yc_par_to_zero]{yc_par_to_zero()}}.
 }
 \examples{
 maturities <- c(1, 2, 3, 5, 10)

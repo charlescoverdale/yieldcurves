@@ -16,7 +16,7 @@ A named list with slope measures:
 measure).}
 \item{spread_2s30s}{30-year minus 2-year rate.}
 \item{spread_5s30s}{30-year minus 5-year rate.}
-\item{spread_3m10y}{10-year minus 3-month rate (term premium proxy).}
+\item{spread_3m10y}{10-year minus 3-month rate (the term spread).}
 \item{butterfly_2s5s10s}{2 * 5-year minus 2-year minus 10-year
 (curvature measure).}
 }

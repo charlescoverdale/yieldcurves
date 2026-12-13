@@ -26,7 +26,9 @@ yc_fit(
 
 \item{date}{Optional Date for the curve.}
 
-\item{...}{Additional arguments passed to the fitting function.}
+\item{...}{Additional arguments passed to the fitting function. For
+\code{method = "cubic_spline"}, pass the spline type as \code{spline_method}
+(\code{"natural"} or \code{"fmm"}), since \code{method} here selects the model.}
 }
 \value{
 A \code{yc_curve} object.

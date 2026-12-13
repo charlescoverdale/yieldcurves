@@ -56,11 +56,18 @@ test_that("yc_par_to_zero hand-computed 2Y zero rate", {
   expect_equal(pv, 1, tolerance = 1e-8)
 })
 
-test_that("yc_par_to_zero warns for non-integer maturities", {
-  expect_warning(
-    yc_par_to_zero(c(1, 2.5), c(0.04, 0.042)),
-    "Non-integer"
-  )
+test_that("yc_par_to_zero prices a fractional-maturity par bond at par", {
+  # 2.5y annual par bond: short first coupon 0.042 * 0.5 at 0.5y, then
+  # 0.042 at 1.5y and 1.042 at 2.5y. Zero rates are linear between the
+  # 1y and 2.5y nodes and flat before 1y.
+  result <- yc_par_to_zero(c(1, 2.5), c(0.04, 0.042))
+  expect_silent(yc_par_to_zero(c(1, 2.5), c(0.04, 0.042)))
+  z1 <- result$zero_rate[1]
+  z25 <- result$zero_rate[2]
+  t <- c(0.5, 1.5, 2.5)
+  z <- approx(c(1, 2.5), c(z1, z25), xout = t, rule = 2)$y
+  cf <- c(0.042 * 0.5, 0.042, 1.042)
+  expect_equal(sum(cf / (1 + z)^t), 1, tolerance = 1e-12)
 })
 
 test_that("yc_par_to_zero rejects bad inputs", {

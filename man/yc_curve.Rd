@@ -7,8 +7,8 @@
 yc_curve(maturities, rates, type = c("zero", "par", "forward"), date = NULL)
 }
 \arguments{
-\item{maturities}{Numeric vector of maturities in years (e.g., 0.25 for
-3 months, 2 for 2 years).}
+\item{maturities}{Numeric vector of distinct maturities in years (e.g.,
+0.25 for 3 months, 2 for 2 years).}
 
 \item{rates}{Numeric vector of yields as decimals (e.g., 0.05 for 5\\%).
 Must be the same length as \code{maturities}.}
@@ -35,6 +35,13 @@ A \code{yc_curve} object (S3 class) with components:
 \description{
 Construct a \code{yc_curve} object from observed maturity-rate pairs. This is
 the core data structure used throughout the package.
+}
+\details{
+Rates on an observed curve are read between maturities by linear
+interpolation and held flat beyond the shortest and longest maturity
+(see \code{\link[=yc_predict]{yc_predict()}}). Functions that discount (for example
+\code{\link[=yc_discount]{yc_discount()}}, \code{\link[=yc_forward]{yc_forward()}} and \code{\link[=yc_carry]{yc_carry()}}) treat the rates as zero
+rates, so \code{type} should be \code{"zero"} for those.
 }
 \examples{
 # US Treasury yields (2Y, 5Y, 10Y, 30Y)

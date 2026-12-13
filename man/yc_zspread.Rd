@@ -4,7 +4,15 @@
 \alias{yc_zspread}
 \title{Z-Spread}
 \usage{
-yc_zspread(price, coupon_rate, maturity, curve, face = 100, frequency = 2)
+yc_zspread(
+  price,
+  coupon_rate,
+  maturity,
+  curve,
+  face = 100,
+  frequency = 2,
+  compounding = c("annual", "semi_annual", "continuous")
+)
 }
 \arguments{
 \item{price}{Numeric. Market price of the bond.}
@@ -16,13 +24,19 @@ number of coupon periods: coupons fall every \code{1 / frequency} years
 counting back from \code{maturity}, so the first remaining coupon may be
 less than one period away.}
 
-\item{curve}{Either a \code{yc_curve} object or a list/data frame with
-components \code{maturities} and \code{rates}.}
+\item{curve}{Either a \code{yc_curve} of zero rates, evaluated with
+\code{\link[=yc_predict]{yc_predict()}} at each cash-flow time, or a list/data frame with
+components \code{maturities} and \code{rates}, interpolated linearly and held
+flat beyond its ends.}
 
 \item{face}{Numeric. Face value of the bond. Default is 100.}
 
 \item{frequency}{Integer. Coupon frequency per year: 1 for annual or
 2 for semi-annual (default).}
+
+\item{compounding}{Character. Compounding convention of the curve's zero
+rates, and of the spread added to them: \code{"annual"} (default),
+\code{"semi_annual"}, or \code{"continuous"}.}
 }
 \value{
 A list with components \code{zspread} (the Z-spread as a decimal),

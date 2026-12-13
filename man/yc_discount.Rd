@@ -23,8 +23,9 @@ the curve's own maturities.}
 A data frame with columns \code{maturity} and \code{discount_factor}.
 }
 \description{
-Calculate discount factors from a yield curve assuming continuous
-compounding.
+Calculate discount factors from a zero-rate curve, reading the rates
+with the chosen compounding convention: \eqn{e^{-rm}} (continuous),
+\eqn{(1 + r)^{-m}} (annual) or \eqn{(1 + r/2)^{-2m}} (semi-annual).
 }
 \examples{
 maturities <- c(1, 2, 5, 10)

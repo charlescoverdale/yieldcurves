@@ -3,8 +3,14 @@
 #' Construct a `yc_curve` object from observed maturity-rate pairs. This is
 #' the core data structure used throughout the package.
 #'
-#' @param maturities Numeric vector of maturities in years (e.g., 0.25 for
-#'   3 months, 2 for 2 years).
+#' Rates on an observed curve are read between maturities by linear
+#' interpolation and held flat beyond the shortest and longest maturity
+#' (see [yc_predict()]). Functions that discount (for example
+#' [yc_discount()], [yc_forward()] and [yc_carry()]) treat the rates as zero
+#' rates, so `type` should be `"zero"` for those.
+#'
+#' @param maturities Numeric vector of distinct maturities in years (e.g.,
+#'   0.25 for 3 months, 2 for 2 years).
 #' @param rates Numeric vector of yields as decimals (e.g., 0.05 for 5\%).
 #'   Must be the same length as `maturities`.
 #' @param type Character. The type of rate: `"zero"` (default), `"par"`, or
@@ -35,6 +41,7 @@ yc_curve <- function(maturities, rates, type = c("zero", "par", "forward"),
                      date = NULL) {
   type <- match.arg(type)
   validate_maturities(maturities)
+  validate_unique_maturities(maturities)
   validate_rates(rates, length(maturities))
 
   if (!is.null(date) && !inherits(date, "Date")) {

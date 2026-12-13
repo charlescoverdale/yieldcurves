@@ -26,7 +26,7 @@ yc_predict <- function(curve, maturities) {
     cubic_spline = curve$params$splinefun(maturities),
     observed = {
       # Linear interpolation for observed curves
-      approx(curve$maturities, curve$rates, xout = maturities, rule = 2)$y
+      interp_flat(curve$maturities, curve$rates, maturities)
     }
   )
 

@@ -18,8 +18,9 @@ yc_nelson_siegel(
 
 \item{rates}{Numeric vector of observed yields as decimals.}
 
-\item{tau_init}{Numeric. Initial value for the decay parameter tau.
-Default is 1.}
+\item{tau_init}{Numeric. Starting value for the decay parameter tau,
+added to the search grid. Default is 1. The fit searches the whole
+admissible range of tau (0.01 to 30 years), so this rarely matters.}
 
 \item{weights}{Optional numeric vector of weights for each observation.
 Must be the same length as \code{maturities}. Useful for emphasising
@@ -43,6 +44,15 @@ factors: level, slope, and curvature.
 The Nelson-Siegel model is:
 \deqn{r(m) = \beta_0 + \beta_1 \frac{1 - e^{-m/\tau}}{m/\tau} +
 \beta_2 \left(\frac{1 - e^{-m/\tau}}{m/\tau} - e^{-m/\tau}\right)}
+
+Parameters minimise the (weighted) sum of squared rate errors. For a
+given \eqn{\tau} the betas are linear and solved exactly by weighted
+least squares; \eqn{\tau} is found by a dense grid search over 0.01 to
+30 years followed by a one-dimensional refinement. Values of
+\eqn{\tau} at which the factor loadings are nearly collinear (condition
+number above 1,000, typically \eqn{\tau} far below the shortest
+maturity) are excluded, since there the betas explode in offsetting
+pairs.
 }
 \examples{
 maturities <- c(0.25, 0.5, 1, 2, 3, 5, 7, 10, 20, 30)

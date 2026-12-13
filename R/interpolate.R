@@ -3,10 +3,26 @@
 #' Interpolate rates at arbitrary maturities from an observed or fitted
 #' yield curve.
 #'
+#' For an observed curve the methods are:
+#' \describe{
+#'   \item{`"linear"`}{Linear in the rate, held flat beyond the shortest and
+#'     longest maturity.}
+#'   \item{`"log_linear"`}{Linear in the log discount factor
+#'     \eqn{-r m}, which gives piecewise-flat forward rates. Treats the
+#'     rates as continuously compounded zero rates. The first segment runs
+#'     from \eqn{m = 0} (so rates below the shortest maturity equal the
+#'     first rate) and the last forward rate is held flat beyond the
+#'     longest maturity.}
+#'   \item{`"cubic"`}{Natural cubic spline in the rate, held flat beyond
+#'     the shortest and longest maturity.}
+#' }
+#' For a fitted curve (Nelson-Siegel, Svensson or cubic spline) the fitted
+#' model is evaluated directly and `method` is ignored.
+#'
 #' @param curve A `yc_curve` object.
 #' @param maturities Numeric vector of maturities at which to interpolate.
-#' @param method Character. Interpolation method: `"linear"` (default),
-#'   `"log_linear"`, or `"cubic"`.
+#' @param method Character. Interpolation method for observed curves:
+#'   `"linear"` (default), `"log_linear"`, or `"cubic"`.
 #'
 #' @return A data frame with columns `maturity` and `rate`.
 #'
@@ -33,17 +49,30 @@ yc_interpolate <- function(curve, maturities,
 
   interp_rates <- switch(method,
     linear = {
-      approx(obs_m, obs_r, xout = maturities, rule = 2)$y
+      interp_flat(obs_m, obs_r, maturities)
     },
     log_linear = {
-      # Interpolate in log-discount-factor space
-      log_df <- -obs_r * obs_m
-      log_df_interp <- approx(obs_m, log_df, xout = maturities, rule = 2)$y
-      -log_df_interp / maturities
+      # Linear in log discount factor (piecewise-flat forward rates),
+      # anchored at log DF(0) = 0 so the first segment has a flat forward
+      # equal to the first rate. Beyond the last maturity the last forward
+      # rate is held flat.
+      node_m <- c(0, obs_m)
+      node_ldf <- c(0, -obs_r * obs_m)
+      n <- length(node_m)
+      ldf <- approx(node_m, node_ldf, xout = maturities, rule = 2)$y
+      beyond <- maturities > node_m[n]
+      if (any(beyond)) {
+        f_last <- (node_ldf[n - 1] - node_ldf[n]) / (node_m[n] - node_m[n - 1])
+        ldf[beyond] <- node_ldf[n] - f_last * (maturities[beyond] - node_m[n])
+      }
+      -ldf / maturities
     },
     cubic = {
-      sfun <- splinefun(obs_m, obs_r, method = "natural")
-      sfun(maturities)
+      if (length(obs_m) < 2) {
+        interp_flat(obs_m, obs_r, maturities)
+      } else {
+        flat_spline(obs_m, obs_r, "natural")(maturities)
+      }
     }
   )
 

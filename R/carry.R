@@ -1,19 +1,29 @@
 #' Carry and Roll-Down Analysis
 #'
-#' Decompose expected return from holding a bond into carry (yield income
-#' minus financing cost) and roll-down (capital gain from sliding down the
-#' curve).
+#' Decompose the return from holding a zero-coupon bond over a horizon,
+#' if the curve does not move, into carry (yield income minus funding cost)
+#' and roll-down (the gain as the bond slides down the curve).
+#'
+#' Rates are treated as continuously compounded zero rates. For a bond
+#' with maturity \eqn{m} held for horizon \eqn{h}, the log return in excess
+#' of funding splits exactly into
+#' \deqn{\text{carry} = (r(m) - f) h, \quad
+#' \text{rolldown} = (r(m) - r(m - h)) (m - h)}
+#' where \eqn{f} is the funding rate. Both are returns over the horizon
+#' (not annualised), as decimals.
 #'
 #' @param curve A `yc_curve` object.
-#' @param maturities Numeric vector of bond maturities to analyse. If NULL,
-#'   uses the curve's own maturities (excluding the shortest).
+#' @param maturities Numeric vector of bond maturities to analyse, each
+#'   greater than `horizon`. If NULL, uses the curve's own maturities that
+#'   exceed `horizon`.
 #' @param horizon Numeric. Holding period in years. Default is `1/12`
 #'   (one month).
-#' @param funding_rate Optional numeric. Overnight funding rate as a
-#'   decimal. If NULL, uses the shortest rate on the curve.
+#' @param funding_rate Optional numeric. Annualised funding rate for the
+#'   holding period, as a decimal. If NULL, uses the curve's rate at
+#'   `horizon` (the term rate for the holding period).
 #'
 #' @return A data frame with columns `maturity`, `carry`, `rolldown`, and
-#'   `total`.
+#'   `total` (carry plus roll-down).
 #'
 #' @export
 #' @examples
@@ -24,6 +34,7 @@
 yc_carry <- function(curve, maturities = NULL, horizon = 1 / 12,
                       funding_rate = NULL) {
   validate_yc_curve(curve)
+  warn_if_not_zero(curve, "yc_carry")
   validate_positive_scalar(horizon, "horizon")
 
   if (is.null(maturities)) {
@@ -41,6 +52,9 @@ yc_carry <- function(curve, maturities = NULL, horizon = 1 / 12,
 
   if (is.null(funding_rate)) {
     funding_rate <- yc_predict(curve, horizon)$rate
+  } else if (!is.numeric(funding_rate) || length(funding_rate) != 1 ||
+             !is.finite(funding_rate)) {
+    cli_abort("{.arg funding_rate} must be a single finite number.")
   }
 
   # Current yields at each maturity
@@ -52,8 +66,9 @@ yc_carry <- function(curve, maturities = NULL, horizon = 1 / 12,
   # Carry = (yield - funding rate) * horizon
   carry <- (r_current - funding_rate) * horizon
 
-  # Roll-down = price gain from sliding down the curve
-  # For a zero-coupon bond: rolldown approx = (r_current - r_rolled) * remaining_duration
+  # Roll-down = log price gain from sliding down an unchanged curve:
+  # log P(m - h) - log P(m) - r(m) h = (r(m) - r(m - h)) (m - h), exact
+  # under continuous compounding
   rolldown <- (r_current - r_rolled) * (maturities - horizon)
 
   data.frame(

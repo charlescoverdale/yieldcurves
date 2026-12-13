@@ -9,23 +9,34 @@ yc_carry(curve, maturities = NULL, horizon = 1/12, funding_rate = NULL)
 \arguments{
 \item{curve}{A \code{yc_curve} object.}
 
-\item{maturities}{Numeric vector of bond maturities to analyse. If NULL,
-uses the curve's own maturities (excluding the shortest).}
+\item{maturities}{Numeric vector of bond maturities to analyse, each
+greater than \code{horizon}. If NULL, uses the curve's own maturities that
+exceed \code{horizon}.}
 
 \item{horizon}{Numeric. Holding period in years. Default is \code{1/12}
 (one month).}
 
-\item{funding_rate}{Optional numeric. Overnight funding rate as a
-decimal. If NULL, uses the shortest rate on the curve.}
+\item{funding_rate}{Optional numeric. Annualised funding rate for the
+holding period, as a decimal. If NULL, uses the curve's rate at
+\code{horizon} (the term rate for the holding period).}
 }
 \value{
 A data frame with columns \code{maturity}, \code{carry}, \code{rolldown}, and
-\code{total}.
+\code{total} (carry plus roll-down).
 }
 \description{
-Decompose expected return from holding a bond into carry (yield income
-minus financing cost) and roll-down (capital gain from sliding down the
-curve).
+Decompose the return from holding a zero-coupon bond over a horizon,
+if the curve does not move, into carry (yield income minus funding cost)
+and roll-down (the gain as the bond slides down the curve).
+}
+\details{
+Rates are treated as continuously compounded zero rates. For a bond
+with maturity \eqn{m} held for horizon \eqn{h}, the log return in excess
+of funding splits exactly into
+\deqn{\text{carry} = (r(m) - f) h, \quad
+\text{rolldown} = (r(m) - r(m - h)) (m - h)}
+where \eqn{f} is the funding rate. Both are returns over the horizon
+(not annualised), as decimals.
 }
 \examples{
 maturities <- c(0.25, 1, 2, 5, 10, 30)
