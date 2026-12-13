@@ -29,7 +29,9 @@ yc_nelson_siegel(
 
 - tau_init:
 
-  Numeric. Initial value for the decay parameter tau. Default is 1.
+  Numeric. Starting value for the decay parameter tau, added to the
+  search grid. Default is 1. The fit searches the whole admissible range
+  of tau (0.01 to 30 years), so this rarely matters.
 
 - weights:
 
@@ -56,6 +58,14 @@ The Nelson-Siegel model is: \$\$r(m) = \beta_0 + \beta_1 \frac{1 -
 e^{-m/\tau}}{m/\tau} + \beta_2 \left(\frac{1 - e^{-m/\tau}}{m/\tau} -
 e^{-m/\tau}\right)\$\$
 
+Parameters minimise the (weighted) sum of squared rate errors. For a
+given \\\tau\\ the betas are linear and solved exactly by weighted least
+squares; \\\tau\\ is found by a dense grid search over 0.01 to 30 years
+followed by a one-dimensional refinement. Values of \\\tau\\ at which
+the factor loadings are nearly collinear (condition number above 1,000,
+typically \\\tau\\ far below the shortest maturity) are excluded, since
+there the betas explode in offsetting pairs.
+
 ## References
 
 Nelson, C.R. and Siegel, A.F. (1987). Parsimonious Modeling of Yield
@@ -76,5 +86,5 @@ fit
 #> • Maturities: 10 (0.25Y to 30Y)
 #> • Rate range: 4% to 5.2%
 #> • RMSE: 4.2 bps
-#> • Parameters: beta0=0.04443, beta1=0.00832, beta2=-0.02424, tau=3
+#> • Parameters: beta0=0.04428, beta1=0.00852, beta2=-0.02382, tau=2.916
 ```

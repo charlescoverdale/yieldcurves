@@ -45,7 +45,15 @@ that makes the discounted cash flows equal the market price.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">yc_zspread</span><span class="op">(</span><span class="va">price</span>, <span class="va">coupon_rate</span>, <span class="va">maturity</span>, <span class="va">curve</span>, face <span class="op">=</span> <span class="fl">100</span>, frequency <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">yc_zspread</span><span class="op">(</span></span>
+<span>  <span class="va">price</span>,</span>
+<span>  <span class="va">coupon_rate</span>,</span>
+<span>  <span class="va">maturity</span>,</span>
+<span>  <span class="va">curve</span>,</span>
+<span>  face <span class="op">=</span> <span class="fl">100</span>,</span>
+<span>  frequency <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>  compounding <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"annual"</span>, <span class="st">"semi_annual"</span>, <span class="st">"continuous"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -68,8 +76,10 @@ less than one period away.</p></dd>
 
 
 <dt id="arg-curve">curve<a class="anchor" aria-label="anchor" href="#arg-curve"></a></dt>
-<dd><p>Either a <code>yc_curve</code> object or a list/data frame with
-components <code>maturities</code> and <code>rates</code>.</p></dd>
+<dd><p>Either a <code>yc_curve</code> of zero rates, evaluated with
+<code><a href="yc_predict.html">yc_predict()</a></code> at each cash-flow time, or a list/data frame with
+components <code>maturities</code> and <code>rates</code>, interpolated linearly and held
+flat beyond its ends.</p></dd>
 
 
 <dt id="arg-face">face<a class="anchor" aria-label="anchor" href="#arg-face"></a></dt>
@@ -79,6 +89,12 @@ components <code>maturities</code> and <code>rates</code>.</p></dd>
 <dt id="arg-frequency">frequency<a class="anchor" aria-label="anchor" href="#arg-frequency"></a></dt>
 <dd><p>Integer. Coupon frequency per year: 1 for annual or
 2 for semi-annual (default).</p></dd>
+
+
+<dt id="arg-compounding">compounding<a class="anchor" aria-label="anchor" href="#arg-compounding"></a></dt>
+<dd><p>Character. Compounding convention of the curve's zero
+rates, and of the spread added to them: <code>"annual"</code> (default),
+<code>"semi_annual"</code>, or <code>"continuous"</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

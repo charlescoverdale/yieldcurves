@@ -31,11 +31,15 @@ yc_svensson(
 
 - tau1_init:
 
-  Numeric. Initial value for the first decay parameter. Default is 1.
+  Numeric. Starting value for the first decay parameter, added to the
+  search grid. Default is 1.
 
 - tau2_init:
 
-  Numeric. Initial value for the second decay parameter. Default is 5.
+  Numeric. Starting value for the second decay parameter, added to the
+  search grid. Default is 5. The fit searches the whole admissible range
+  of both decay parameters (0.01 to 30 years), so the starting values
+  rarely matter.
 
 - weights:
 
@@ -55,6 +59,17 @@ yc_svensson(
 
 A `yc_curve` object with `method = "svensson"` and `params` containing
 `beta0`, `beta1`, `beta2`, `beta3`, `tau1`, and `tau2`.
+
+## Details
+
+Parameters minimise the (weighted) sum of squared rate errors. For given
+decay parameters the betas are linear and solved exactly by weighted
+least squares; the decay parameters are found by a dense grid search
+over 0.01 to 30 years followed by Nelder-Mead refinement. Decay
+parameters at which the factor loadings are nearly collinear (condition
+number above 1,000: \\\tau_1\\ close to \\\tau_2\\, or a decay parameter
+far below the shortest maturity) are excluded, since there the betas
+explode in offsetting pairs.
 
 ## References
 
@@ -76,6 +91,6 @@ fit
 #> • Maturities: 10 (0.25Y to 30Y)
 #> • Rate range: 4% to 5.2%
 #> • RMSE: 2.6 bps
-#> • Parameters: beta0=0.04703, beta1=0.00698, beta2=-0.02848, beta3=-0.01169,
-#>   tau1=5, tau2=1
+#> • Parameters: beta0=0.04679, beta1=0.00723, beta2=-0.02804, beta3=-0.01133,
+#>   tau1=4.848, tau2=0.98
 ```

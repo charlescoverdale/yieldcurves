@@ -7,7 +7,15 @@ that makes the discounted cash flows equal the market price.
 ## Usage
 
 ``` r
-yc_zspread(price, coupon_rate, maturity, curve, face = 100, frequency = 2)
+yc_zspread(
+  price,
+  coupon_rate,
+  maturity,
+  curve,
+  face = 100,
+  frequency = 2,
+  compounding = c("annual", "semi_annual", "continuous")
+)
 ```
 
 ## Arguments
@@ -29,8 +37,11 @@ yc_zspread(price, coupon_rate, maturity, curve, face = 100, frequency = 2)
 
 - curve:
 
-  Either a `yc_curve` object or a list/data frame with components
-  `maturities` and `rates`.
+  Either a `yc_curve` of zero rates, evaluated with
+  [`yc_predict()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_predict.md)
+  at each cash-flow time, or a list/data frame with components
+  `maturities` and `rates`, interpolated linearly and held flat beyond
+  its ends.
 
 - face:
 
@@ -40,6 +51,12 @@ yc_zspread(price, coupon_rate, maturity, curve, face = 100, frequency = 2)
 
   Integer. Coupon frequency per year: 1 for annual or 2 for semi-annual
   (default).
+
+- compounding:
+
+  Character. Compounding convention of the curve's zero rates, and of
+  the spread added to them: `"annual"` (default), `"semi_annual"`, or
+  `"continuous"`.
 
 ## Value
 

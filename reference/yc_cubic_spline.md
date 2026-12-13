@@ -2,7 +2,8 @@
 
 Fit a yield curve using cubic spline interpolation. Provides an exact
 fit through all observed data points with smooth interpolation between
-them.
+them. Beyond the shortest and longest maturity the curve is held flat at
+the end rates rather than extrapolating the end cubic.
 
 ## Usage
 
@@ -20,7 +21,7 @@ yc_cubic_spline(
 
 - maturities:
 
-  Numeric vector of maturities in years.
+  Numeric vector of distinct maturities in years.
 
 - rates:
 

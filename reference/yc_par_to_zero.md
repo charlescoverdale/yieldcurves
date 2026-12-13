@@ -1,7 +1,14 @@
 # Convert Par Rates to Zero Rates
 
-Bootstrap zero (spot) rates from par (coupon) rates using iterative
-stripping.
+Bootstrap zero (spot) rates from par (coupon) rates. Each par instrument
+is a bond issued today at par, paying coupons every `1 / frequency`
+years counting back from its maturity: when the maturity is not a whole
+number of coupon periods the first coupon accrues only over the short
+first period, and an instrument of one period or less pays a single
+coupon of `par_rate * maturity` with its principal (money-market
+convention). Zero rates are compounded `frequency` times a year and
+interpolated linearly between maturities (flat before the first), with
+each zero rate solved so that its par instrument prices exactly at par.
 
 ## Usage
 
@@ -13,8 +20,7 @@ yc_par_to_zero(maturities, par_rates, frequency = 1)
 
 - maturities:
 
-  Numeric vector of maturities in years (must be positive integers or
-  half-years).
+  Numeric vector of distinct maturities in years.
 
 - par_rates:
 
@@ -23,11 +29,17 @@ yc_par_to_zero(maturities, par_rates, frequency = 1)
 - frequency:
 
   Integer. Coupon frequency per year: 1 for annual (default) or 2 for
-  semi-annual.
+  semi-annual. Also the compounding frequency of the zero rates.
 
 ## Value
 
 A data frame with columns `maturity` and `zero_rate`.
+
+## Details
+
+`yc_par_to_zero()` and
+[`yc_zero_to_par()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_zero_to_par.md)
+use the same instruments and interpolation, so each inverts the other.
 
 ## Examples
 
@@ -39,13 +51,15 @@ yc_par_to_zero(maturities, par_rates)
 #> 1        1 0.04000000
 #> 2        2 0.04204208
 #> 3        3 0.04307249
-#> 4        5 0.04413626
-#> 5       10 0.04528185
+#> 4        5 0.04411779
+#> 5       10 0.04520334
 
-# Semi-annual coupons
-yc_par_to_zero(c(0.5, 1, 2), c(0.04, 0.042, 0.043), frequency = 2)
+# Semi-annual coupons, starting with a 3-month bill
+yc_par_to_zero(c(0.25, 0.5, 1, 2), c(0.04, 0.041, 0.042, 0.043),
+               frequency = 2)
 #>   maturity  zero_rate
-#> 1      0.5 0.04000000
-#> 2      1.0 0.04202102
-#> 3      2.0 0.04304341
+#> 1     0.25 0.04020000
+#> 2     0.50 0.04100000
+#> 3     1.00 0.04201051
+#> 4     2.00 0.04302984
 ```

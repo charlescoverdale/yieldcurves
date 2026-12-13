@@ -21,12 +21,37 @@ yc_interpolate(curve, maturities, method = c("linear", "log_linear", "cubic"))
 
 - method:
 
-  Character. Interpolation method: `"linear"` (default), `"log_linear"`,
-  or `"cubic"`.
+  Character. Interpolation method for observed curves: `"linear"`
+  (default), `"log_linear"`, or `"cubic"`.
 
 ## Value
 
 A data frame with columns `maturity` and `rate`.
+
+## Details
+
+For an observed curve the methods are:
+
+- `"linear"`:
+
+  Linear in the rate, held flat beyond the shortest and longest
+  maturity.
+
+- `"log_linear"`:
+
+  Linear in the log discount factor \\-r m\\, which gives piecewise-flat
+  forward rates. Treats the rates as continuously compounded zero rates.
+  The first segment runs from \\m = 0\\ (so rates below the shortest
+  maturity equal the first rate) and the last forward rate is held flat
+  beyond the longest maturity.
+
+- `"cubic"`:
+
+  Natural cubic spline in the rate, held flat beyond the shortest and
+  longest maturity.
+
+For a fitted curve (Nelson-Siegel, Svensson or cubic spline) the fitted
+model is evaluated directly and `method` is ignored.
 
 ## Examples
 

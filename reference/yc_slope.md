@@ -32,7 +32,7 @@ A named list with slope measures:
 
 - spread_3m10y:
 
-  10-year minus 3-month rate (term premium proxy).
+  10-year minus 3-month rate (the term spread).
 
 - butterfly_2s5s10s:
 
@@ -49,18 +49,18 @@ rates <- c(0.052, 0.050, 0.048, 0.045, 0.042, 0.040, 0.043)
 fit <- yc_nelson_siegel(maturities, rates)
 yc_slope(fit)
 #> $spread_2s10s
-#> [1] -0.004597924
+#> [1] -0.00486378
 #> 
 #> $spread_2s30s
-#> [1] -0.002410197
+#> [1] -0.002452867
 #> 
 #> $spread_5s30s
-#> [1] 0.001620633
+#> [1] 0.00168122
 #> 
 #> $spread_3m10y
-#> [1] -0.01086337
+#> [1] -0.01093335
 #> 
 #> $butterfly_2s5s10s
-#> [1] -0.003463737
+#> [1] -0.003404394
 #> 
 ```

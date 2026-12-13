@@ -61,7 +61,8 @@ for a parallel shift of the whole curve.</p>
 <span>  key_rates <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">5</span>, <span class="fl">10</span>, <span class="fl">30</span><span class="op">)</span>,</span>
 <span>  shift <span class="op">=</span> <span class="fl">1e-04</span>,</span>
 <span>  face <span class="op">=</span> <span class="fl">100</span>,</span>
-<span>  frequency <span class="op">=</span> <span class="fl">2</span></span>
+<span>  frequency <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>  compounding <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"annual"</span>, <span class="st">"semi_annual"</span>, <span class="st">"continuous"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -81,8 +82,10 @@ less than one period away.</p></dd>
 
 
 <dt id="arg-curve">curve<a class="anchor" aria-label="anchor" href="#arg-curve"></a></dt>
-<dd><p>Either a <code>yc_curve</code> object or a list/data frame with
-components <code>maturities</code> and <code>rates</code>.</p></dd>
+<dd><p>Either a <code>yc_curve</code> of zero rates, evaluated with
+<code><a href="yc_predict.html">yc_predict()</a></code> at each cash-flow time, or a list/data frame with
+components <code>maturities</code> and <code>rates</code>, interpolated linearly and held
+flat beyond its ends.</p></dd>
 
 
 <dt id="arg-key-rates">key_rates<a class="anchor" aria-label="anchor" href="#arg-key-rates"></a></dt>
@@ -102,6 +105,12 @@ i.e. 1 basis point).</p></dd>
 <dt id="arg-frequency">frequency<a class="anchor" aria-label="anchor" href="#arg-frequency"></a></dt>
 <dd><p>Integer. Coupon frequency: 1 (annual) or 2
 (semi-annual, default).</p></dd>
+
+
+<dt id="arg-compounding">compounding<a class="anchor" aria-label="anchor" href="#arg-compounding"></a></dt>
+<dd><p>Character. Compounding convention of the curve's zero
+rates, and of the bump: <code>"annual"</code> (default), <code>"semi_annual"</code>, or
+<code>"continuous"</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

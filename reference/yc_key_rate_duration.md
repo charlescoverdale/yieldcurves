@@ -17,7 +17,8 @@ yc_key_rate_duration(
   key_rates = c(1, 2, 5, 10, 30),
   shift = 1e-04,
   face = 100,
-  frequency = 2
+  frequency = 2,
+  compounding = c("annual", "semi_annual", "continuous")
 )
 ```
 
@@ -36,8 +37,11 @@ yc_key_rate_duration(
 
 - curve:
 
-  Either a `yc_curve` object or a list/data frame with components
-  `maturities` and `rates`.
+  Either a `yc_curve` of zero rates, evaluated with
+  [`yc_predict()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_predict.md)
+  at each cash-flow time, or a list/data frame with components
+  `maturities` and `rates`, interpolated linearly and held flat beyond
+  its ends.
 
 - key_rates:
 
@@ -56,6 +60,11 @@ yc_key_rate_duration(
 - frequency:
 
   Integer. Coupon frequency: 1 (annual) or 2 (semi-annual, default).
+
+- compounding:
+
+  Character. Compounding convention of the curve's zero rates, and of
+  the bump: `"annual"` (default), `"semi_annual"`, or `"continuous"`.
 
 ## Value
 

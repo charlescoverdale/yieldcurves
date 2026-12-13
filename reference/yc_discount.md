@@ -1,7 +1,8 @@
 # Compute Discount Factors
 
-Calculate discount factors from a yield curve assuming continuous
-compounding.
+Calculate discount factors from a zero-rate curve, reading the rates
+with the chosen compounding convention: \\e^{-rm}\\ (continuous), \\(1 +
+r)^{-m}\\ (annual) or \\(1 + r/2)^{-2m}\\ (semi-annual).
 
 ## Usage
 

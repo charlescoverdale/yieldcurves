@@ -50,8 +50,8 @@ the core data structure used throughout the package.</p>
 
 
 <dl><dt id="arg-maturities">maturities<a class="anchor" aria-label="anchor" href="#arg-maturities"></a></dt>
-<dd><p>Numeric vector of maturities in years (e.g., 0.25 for
-3 months, 2 for 2 years).</p></dd>
+<dd><p>Numeric vector of distinct maturities in years (e.g.,
+0.25 for 3 months, 2 for 2 years).</p></dd>
 
 
 <dt id="arg-rates">rates<a class="anchor" aria-label="anchor" href="#arg-rates"></a></dt>
@@ -99,6 +99,14 @@ Must be the same length as <code>maturities</code>.</p></dd>
 
 
 </dl></div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>Rates on an observed curve are read between maturities by linear
+interpolation and held flat beyond the shortest and longest maturity
+(see <code><a href="yc_predict.html">yc_predict()</a></code>). Functions that discount (for example
+<code><a href="yc_discount.html">yc_discount()</a></code>, <code><a href="yc_forward.html">yc_forward()</a></code> and <code><a href="yc_carry.html">yc_carry()</a></code>) treat the rates as zero
+rates, so <code>type</code> should be <code>"zero"</code> for those.</p>
+    </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>

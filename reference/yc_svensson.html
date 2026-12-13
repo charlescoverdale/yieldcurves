@@ -72,13 +72,15 @@ humps.</p>
 
 
 <dt id="arg-tau-init">tau1_init<a class="anchor" aria-label="anchor" href="#arg-tau-init"></a></dt>
-<dd><p>Numeric. Initial value for the first decay parameter.
-Default is 1.</p></dd>
+<dd><p>Numeric. Starting value for the first decay parameter,
+added to the search grid. Default is 1.</p></dd>
 
 
 <dt id="arg-tau-init">tau2_init<a class="anchor" aria-label="anchor" href="#arg-tau-init"></a></dt>
-<dd><p>Numeric. Initial value for the second decay parameter.
-Default is 5.</p></dd>
+<dd><p>Numeric. Starting value for the second decay parameter,
+added to the search grid. Default is 5. The fit searches the whole
+admissible range of both decay parameters (0.01 to 30 years), so the
+starting values rarely matter.</p></dd>
 
 
 <dt id="arg-weights">weights<a class="anchor" aria-label="anchor" href="#arg-weights"></a></dt>
@@ -102,6 +104,17 @@ observations are equally weighted.</p></dd>
 containing <code>beta0</code>, <code>beta1</code>, <code>beta2</code>, <code>beta3</code>, <code>tau1</code>, and <code>tau2</code>.</p>
     </div>
     <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>Parameters minimise the (weighted) sum of squared rate errors. For given
+decay parameters the betas are linear and solved exactly by weighted
+least squares; the decay parameters are found by a dense grid search
+over 0.01 to 30 years followed by Nelder-Mead refinement. Decay
+parameters at which the factor loadings are nearly collinear (condition
+number above 1,000: \(\tau_1\) close to \(\tau_2\), or a decay
+parameter far below the shortest maturity) are excluded, since there the
+betas explode in offsetting pairs.</p>
+    </div>
+    <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Svensson, L.E.O. (1994). Estimating and Interpreting Forward Interest
 Rates: Sweden 1992–1994. <em>NBER Working Paper</em>, 4871.
@@ -121,8 +134,8 @@ Rates: Sweden 1992–1994. <em>NBER Working Paper</em>, 4871.
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Maturities: <span style="color: #0000BB;">10</span> (0.25Y to 30Y)</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Rate range: <span style="color: #0000BB;">4</span>% to <span style="color: #0000BB;">5.2</span>%</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> RMSE: <span style="color: #0000BB;">2.6</span> bps</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Parameters: beta0=<span style="color: #0000BB;">0.04703</span>, beta1=<span style="color: #0000BB;">0.00698</span>, beta2=<span style="color: #0000BB;">-0.02848</span>, beta3=<span style="color: #0000BB;">-0.01169</span>,</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   tau1=<span style="color: #0000BB;">5</span>, tau2=<span style="color: #0000BB;">1</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Parameters: beta0=<span style="color: #0000BB;">0.04679</span>, beta1=<span style="color: #0000BB;">0.00723</span>, beta2=<span style="color: #0000BB;">-0.02804</span>, beta3=<span style="color: #0000BB;">-0.01133</span>,</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   tau1=<span style="color: #0000BB;">4.848</span>, tau2=<span style="color: #0000BB;">0.98</span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

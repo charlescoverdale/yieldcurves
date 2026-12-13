@@ -82,7 +82,9 @@ Dispatches to <code><a href="yc_nelson_siegel.html">yc_nelson_siegel()</a></code
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Additional arguments passed to the fitting function.</p></dd>
+<dd><p>Additional arguments passed to the fitting function. For
+<code>method = "cubic_spline"</code>, pass the spline type as <code>spline_method</code>
+(<code>"natural"</code> or <code>"fmm"</code>), since <code>method</code> here selects the model.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -101,8 +103,8 @@ Dispatches to <code><a href="yc_nelson_siegel.html">yc_nelson_siegel()</a></code
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Type: <span style="color: #0000BB;">"zero"</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Maturities: <span style="color: #0000BB;">7</span> (0.25Y to 30Y)</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Rate range: <span style="color: #0000BB;">4</span>% to <span style="color: #0000BB;">5.2</span>%</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> RMSE: <span style="color: #0000BB;">4.7</span> bps</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Parameters: beta0=<span style="color: #0000BB;">0.04444</span>, beta1=<span style="color: #0000BB;">0.00837</span>, beta2=<span style="color: #0000BB;">-0.02454</span>, tau=<span style="color: #0000BB;">3</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> RMSE: <span style="color: #0000BB;">4.6</span> bps</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Parameters: beta0=<span style="color: #0000BB;">0.04481</span>, beta1=<span style="color: #0000BB;">0.00785</span>, beta2=<span style="color: #0000BB;">-0.02562</span>, tau=<span style="color: #0000BB;">3.228</span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

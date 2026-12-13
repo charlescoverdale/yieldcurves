@@ -15,8 +15,10 @@ yc_pca(curves_matrix, n_components = 3, scale = FALSE)
 - curves_matrix:
 
   Numeric matrix where each row is a yield curve observation (e.g.,
-  daily curves) and each column is a tenor. Column names should be
-  maturity labels.
+  daily curves) and each column is a tenor, ordered from shortest to
+  longest. Column names should be maturity labels. Litterman and
+  Scheinkman work with changes in yields; pass `diff(curves)` to follow
+  them, or levels to describe the curve's shape over the sample.
 
 - n_components:
 
@@ -34,7 +36,10 @@ A `yc_pca` object (S3 class) with components:
 
 - loadings:
 
-  Matrix of factor loadings (tenors x components).
+  Matrix of factor loadings (tenors x components). Signs are normalised
+  so that PC1 (level) loads positively on average, PC2 (slope) rises
+  from the shortest to the longest tenor, and PC3 (curvature) is higher
+  in the middle than at the ends.
 
 - scores:
 
@@ -55,6 +60,10 @@ A `yc_pca` object (S3 class) with components:
 - n_components:
 
   Number of components retained.
+
+- center:
+
+  Column means removed before the decomposition.
 
 - tenors:
 

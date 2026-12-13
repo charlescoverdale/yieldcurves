@@ -63,7 +63,7 @@ measure).</p></dd>
 <dd><p>30-year minus 5-year rate.</p></dd>
 
 <dt>spread_3m10y</dt>
-<dd><p>10-year minus 3-month rate (term premium proxy).</p></dd>
+<dd><p>10-year minus 3-month rate (the term spread).</p></dd>
 
 <dt>butterfly_2s5s10s</dt>
 <dd><p>2 * 5-year minus 2-year minus 10-year
@@ -81,19 +81,19 @@ curve range.</p>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="yc_nelson_siegel.html">yc_nelson_siegel</a></span><span class="op">(</span><span class="va">maturities</span>, <span class="va">rates</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu">yc_slope</span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $spread_2s10s</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] -0.004597924</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] -0.00486378</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $spread_2s30s</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] -0.002410197</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] -0.002452867</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $spread_5s30s</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.001620633</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.00168122</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $spread_3m10y</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] -0.01086337</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] -0.01093335</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $butterfly_2s5s10s</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] -0.003463737</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] -0.003404394</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 </code></pre></div>
     </div>

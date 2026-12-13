@@ -9,8 +9,8 @@ Z-spread and key rate durations. Provides principal component
 decomposition following Litterman and Scheinkman (1991)
 [doi:10.3905/jfi.1991.692347](https://doi.org/10.3905/jfi.1991.692347) ,
 carry and roll-down analysis, and slope measures. All methods are pure
-computation with no external dependencies beyond base R; works with
-yield data from any source.
+computation with no network access, depending only on 'cli' beyond base
+R; works with yield data from any source.
 
 ## See also
 

@@ -68,8 +68,9 @@ factors: level, slope, and curvature.</p>
 
 
 <dt id="arg-tau-init">tau_init<a class="anchor" aria-label="anchor" href="#arg-tau-init"></a></dt>
-<dd><p>Numeric. Initial value for the decay parameter tau.
-Default is 1.</p></dd>
+<dd><p>Numeric. Starting value for the decay parameter tau,
+added to the search grid. Default is 1. The fit searches the whole
+admissible range of tau (0.01 to 30 years), so this rarely matters.</p></dd>
 
 
 <dt id="arg-weights">weights<a class="anchor" aria-label="anchor" href="#arg-weights"></a></dt>
@@ -97,6 +98,14 @@ liquid tenors. If NULL (default), all observations are equally weighted.</p></dd
     <p>The Nelson-Siegel model is:
 $$r(m) = \beta_0 + \beta_1 \frac{1 - e^{-m/\tau}}{m/\tau} +
 \beta_2 \left(\frac{1 - e^{-m/\tau}}{m/\tau} - e^{-m/\tau}\right)$$</p>
+<p>Parameters minimise the (weighted) sum of squared rate errors. For a
+given \(\tau\) the betas are linear and solved exactly by weighted
+least squares; \(\tau\) is found by a dense grid search over 0.01 to
+30 years followed by a one-dimensional refinement. Values of
+\(\tau\) at which the factor loadings are nearly collinear (condition
+number above 1,000, typically \(\tau\) far below the shortest
+maturity) are excluded, since there the betas explode in offsetting
+pairs.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -118,7 +127,7 @@ Curves. <em>The Journal of Business</em>, 60(4), 473–489.
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Maturities: <span style="color: #0000BB;">10</span> (0.25Y to 30Y)</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Rate range: <span style="color: #0000BB;">4</span>% to <span style="color: #0000BB;">5.2</span>%</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> RMSE: <span style="color: #0000BB;">4.2</span> bps</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Parameters: beta0=<span style="color: #0000BB;">0.04443</span>, beta1=<span style="color: #0000BB;">0.00832</span>, beta2=<span style="color: #0000BB;">-0.02424</span>, tau=<span style="color: #0000BB;">3</span></span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Parameters: beta0=<span style="color: #0000BB;">0.04428</span>, beta1=<span style="color: #0000BB;">0.00852</span>, beta2=<span style="color: #0000BB;">-0.02382</span>, tau=<span style="color: #0000BB;">2.916</span></span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

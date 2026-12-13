@@ -10,8 +10,8 @@
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Yield Curve Fitting, Analysis, and Decomposition">
-<meta name="description" content="Fits yield curves using Nelson-Siegel (1987) &lt;doi:10.1086/296409&gt;, Svensson (1994) &lt;doi:10.3386/w4871&gt;, and cubic spline methods. Extracts forward rates, discount factors, and par rates from fitted curves. Computes duration and convexity risk measures. Computes Z-spread and key rate durations. Provides principal component decomposition following Litterman and Scheinkman (1991) &lt;doi:10.3905/jfi.1991.692347&gt;, carry and roll-down analysis, and slope measures. All methods are pure computation with no external dependencies beyond base R; works with yield data from any source.">
-<meta property="og:description" content="Fits yield curves using Nelson-Siegel (1987) &lt;doi:10.1086/296409&gt;, Svensson (1994) &lt;doi:10.3386/w4871&gt;, and cubic spline methods. Extracts forward rates, discount factors, and par rates from fitted curves. Computes duration and convexity risk measures. Computes Z-spread and key rate durations. Provides principal component decomposition following Litterman and Scheinkman (1991) &lt;doi:10.3905/jfi.1991.692347&gt;, carry and roll-down analysis, and slope measures. All methods are pure computation with no external dependencies beyond base R; works with yield data from any source.">
+<meta name="description" content="Fits yield curves using Nelson-Siegel (1987) &lt;doi:10.1086/296409&gt;, Svensson (1994) &lt;doi:10.3386/w4871&gt;, and cubic spline methods. Extracts forward rates, discount factors, and par rates from fitted curves. Computes duration and convexity risk measures. Computes Z-spread and key rate durations. Provides principal component decomposition following Litterman and Scheinkman (1991) &lt;doi:10.3905/jfi.1991.692347&gt;, carry and roll-down analysis, and slope measures. All methods are pure computation with no network access, depending only on cli beyond base R; works with yield data from any source.">
+<meta property="og:description" content="Fits yield curves using Nelson-Siegel (1987) &lt;doi:10.1086/296409&gt;, Svensson (1994) &lt;doi:10.3386/w4871&gt;, and cubic spline methods. Extracts forward rates, discount factors, and par rates from fitted curves. Computes duration and convexity risk measures. Computes Z-spread and key rate durations. Provides principal component decomposition following Litterman and Scheinkman (1991) &lt;doi:10.3905/jfi.1991.692347&gt;, carry and roll-down analysis, and slope measures. All methods are pure computation with no network access, depending only on cli beyond base R; works with yield data from any source.">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -73,8 +73,8 @@
 <span><span class="co">#&gt; * Type: "zero"</span></span>
 <span><span class="co">#&gt; * Maturities: 7 (0.25Y to 30Y)</span></span>
 <span><span class="co">#&gt; * Rate range: 4% to 5.2%</span></span>
-<span><span class="co">#&gt; * RMSE: 4.7 bps</span></span>
-<span><span class="co">#&gt; * Parameters: beta0=0.04444, beta1=0.00837, beta2=-0.02454, tau=3</span></span>
+<span><span class="co">#&gt; * RMSE: 4.6 bps</span></span>
+<span><span class="co">#&gt; * Parameters: beta0=0.04481, beta1=0.00785, beta2=-0.02562, tau=3.228</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
 </div>
@@ -82,8 +82,8 @@
 <h2 id="why-yieldcurves">Why yieldcurves?<a class="anchor" aria-label="anchor" href="#why-yieldcurves"></a>
 </h2>
 <p>Government bond yields are published daily at a handful of maturities: 1-month, 3-month, 1-year, 2-year, 5-year, 10-year, 30-year. But most questions in fixed income require yields at maturities that are not published, or require derived quantities (forward rates, discount factors, risk measures) that cannot be read off a table. If you need a discount factor at 7.5 years, or the implied rate for a 5-year loan starting in 5 years, you need a fitted model.</p>
-<p>The Nelson-Siegel (1987) and Svensson (1994) models are the standard solution. They fit the entire curve with 4 to 6 parameters that have economic meaning: level (long-run rate), slope (term premium), and curvature (medium-term humps). Over 20 central banks use these models for their official yield curve estimates. Once you have a fitted curve, you can extract forward rates, discount factors, carry and roll-down, duration and convexity, and Z-spreads.</p>
-<p>There are two existing R packages in this space. <code>YieldCurve</code> (last updated 2022) fits Nelson-Siegel and Svensson models but requires xts/zoo objects as input, does not compute duration, convexity, Z-spreads, or PCA, and has no carry/roll-down analysis. <code>termstrc</code> was more comprehensive (cubic splines, forward rates) but was archived from CRAN in 2018 due to failing checks and is no longer maintained. Neither package covers the full workflow from curve fitting through to risk measures and portfolio analytics. <code>yieldcurves</code> fills this gap: it works with plain numeric vectors, has no heavy dependencies, and covers fitting, extraction, risk measures, and decomposition in one package.</p>
+<p>The Nelson-Siegel (1987) and Svensson (1994) models are the standard solution. They fit the entire curve with 4 to 6 parameters that have economic meaning: level (long-run rate), slope (short rate minus long rate), and curvature (medium-term humps). Most of the central banks that report zero-coupon curves to the BIS estimate them with one of these two models (BIS Papers No 25, 2005). Once you have a fitted curve, you can extract forward rates, discount factors, carry and roll-down, duration and convexity, and Z-spreads.</p>
+<p>There are two existing R packages in this space. <code>YieldCurve</code> (last updated 2022) fits Nelson-Siegel and Svensson models but requires xts/zoo objects as input, does not compute duration, convexity, Z-spreads, or PCA, and has no carry/roll-down analysis. <code>termstrc</code> was more comprehensive (cubic splines, forward rates) but its last release was in 2013 and it was archived from CRAN in 2018 after check problems went uncorrected. Neither package covers the full workflow from curve fitting through to risk measures and portfolio analytics. <code>yieldcurves</code> fills this gap: it works with plain numeric vectors, has no heavy dependencies, and covers fitting, extraction, risk measures, and decomposition in one package.</p>
 </div>
 <div class="section level2">
 <h2 id="how-does-this-compare-to-existing-packages">How does this compare to existing packages?<a class="anchor" aria-label="anchor" href="#how-does-this-compare-to-existing-packages"></a>
@@ -184,7 +184,7 @@
 <td>Last updated</td>
 <td>2026</td>
 <td>2022</td>
-<td>2015</td>
+<td>2013</td>
 </tr>
 </tbody>
 </table>
@@ -210,7 +210,7 @@
 <span><span class="co">#&gt; * Maturities: 10 (0.25Y to 30Y)</span></span>
 <span><span class="co">#&gt; * Rate range: 4% to 5.2%</span></span>
 <span><span class="co">#&gt; * RMSE: 4.2 bps</span></span>
-<span><span class="co">#&gt; * Parameters: beta0=0.04443, beta1=0.00832, beta2=-0.02424, tau=3</span></span>
+<span><span class="co">#&gt; * Parameters: beta0=0.04428, beta1=0.00852, beta2=-0.02382, tau=2.916</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
 </div>
@@ -222,35 +222,35 @@
 <code class="sourceCode R"><span><span class="co"># Forward rates at 1, 5, and 10 years</span></span>
 <span><span class="fu"><a href="reference/yc_forward.html">yc_forward</a></span><span class="op">(</span><span class="va">fit</span>, maturities <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">5</span>, <span class="fl">10</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;  maturity forward_rate</span></span>
-<span><span class="co">#&gt;         1   0.04459906</span></span>
-<span><span class="co">#&gt;         5   0.03836919</span></span>
-<span><span class="co">#&gt;        10   0.04184287</span></span>
+<span><span class="co">#&gt;         1   0.04453587</span></span>
+<span><span class="co">#&gt;         5   0.03846448</span></span>
+<span><span class="co">#&gt;        10   0.04191206</span></span>
 <span></span>
 <span><span class="co"># Discount factors</span></span>
 <span><span class="fu"><a href="reference/yc_discount.html">yc_discount</a></span><span class="op">(</span><span class="va">fit</span>, maturities <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">5</span>, <span class="fl">10</span>, <span class="fl">30</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;  maturity discount_factor</span></span>
-<span><span class="co">#&gt;         1       0.9528889</span></span>
-<span><span class="co">#&gt;         5       0.8135966</span></span>
-<span><span class="co">#&gt;        10       0.6657296</span></span>
-<span><span class="co">#&gt;        30       0.2766157</span></span></code></pre></div>
+<span><span class="co">#&gt;         1       0.9529055</span></span>
+<span><span class="co">#&gt;         5       0.8136025</span></span>
+<span><span class="co">#&gt;        10       0.6653830</span></span>
+<span><span class="co">#&gt;        30       0.2769468</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="compute-carry-and-roll-down">Compute carry and roll-down<a class="anchor" aria-label="anchor" href="#compute-carry-and-roll-down"></a>
 </h3>
-<p>How much do you earn from holding a bond, assuming the curve does not move? Carry is the yield income minus the funding cost. Roll-down is the capital gain as the bond’s remaining maturity shortens and it slides to a lower-rate part of the curve.</p>
+<p>How much do you earn from holding a zero-coupon bond, assuming the curve does not move? Carry is the yield income minus the funding cost (by default the curve’s rate for the holding period). Roll-down is the capital gain as the bond’s remaining maturity shortens and it slides along the curve. Both are returns over the horizon (one month by default), not annualised.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/yc_carry.html">yc_carry</a></span><span class="op">(</span><span class="va">fit</span>, maturities <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">5</span>, <span class="fl">10</span>, <span class="fl">30</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;  maturity         carry      rolldown         total</span></span>
-<span><span class="co">#&gt;         2 -0.0005873884 -3.942174e-04 -0.0009816059</span></span>
-<span><span class="co">#&gt;         5 -0.0009202675 -2.424256e-04 -0.0011626930</span></span>
-<span><span class="co">#&gt;        10 -0.0009678477  9.430696e-05 -0.0008735407</span></span>
-<span><span class="co">#&gt;        30 -0.0007886508  1.316846e-04 -0.0006569663</span></span></code></pre></div>
+<span><span class="co">#&gt;         2 -0.0005951662 -3.954360e-04 -0.0009906021</span></span>
+<span><span class="co">#&gt;         5 -0.0009247218 -2.344717e-04 -0.0011591935</span></span>
+<span><span class="co">#&gt;        10 -0.0009678402  9.582065e-05 -0.0008720196</span></span>
+<span><span class="co">#&gt;        30 -0.0007963053  1.231871e-04 -0.0006731182</span></span></code></pre></div>
 <p>The example curve is inverted (the short rate is above the long rate), so carry is negative at every maturity: the bond yields less than the cost of funding it. Roll-down is negative at 2 and 5 years, where the bond rolls towards the higher short end, and slightly positive further out.</p>
 </div>
 <div class="section level3">
 <h3 id="compute-duration-and-convexity-for-a-coupon-bond">Compute duration and convexity for a coupon bond<a class="anchor" aria-label="anchor" href="#compute-duration-and-convexity-for-a-coupon-bond"></a>
 </h3>
-<p>Duration measures how sensitive a bond’s price is to rate changes. A modified duration of 7.87 means a 1% rate rise causes roughly a 7.87% price drop.</p>
+<p>Duration measures how sensitive a bond’s price is to rate changes. A modified duration of 7.86 means a 1% rate rise causes roughly a 7.86% price drop.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># 10-year bond with 5% coupon at 4.5% yield, semi-annual coupons</span></span>
 <span><span class="fu"><a href="reference/yc_bond_duration.html">yc_bond_duration</a></span><span class="op">(</span>face <span class="op">=</span> <span class="fl">100</span>, coupon_rate <span class="op">=</span> <span class="fl">0.05</span>, maturity <span class="op">=</span> <span class="fl">10</span>,</span>
@@ -422,8 +422,8 @@
 <tr>
 <td>Canada</td>
 <td>Bank of Canada</td>
-<td><a href="https://cran.r-project.org/package=fred" class="external-link">fred</a></td>
-<td>DGS series on FRED</td>
+<td>Download CSV</td>
+<td>bankofcanada.ca</td>
 </tr>
 </tbody>
 </table>
@@ -491,7 +491,7 @@
 </tr>
 <tr>
 <td><code><a href="reference/yc_interpolate.html">yc_interpolate()</a></code></td>
-<td>Interpolate between observed rates (linear, log-linear, or cubic)</td>
+<td>Interpolate between observed rates (linear, log-linear, or cubic), flat beyond the data</td>
 </tr>
 </tbody>
 </table>
@@ -515,7 +515,7 @@
 </tr>
 <tr>
 <td><code><a href="reference/yc_zero_to_par.html">yc_zero_to_par()</a></code></td>
-<td>Convert zero rates to par rates</td>
+<td>Convert zero rates to par rates (the exact inverse)</td>
 </tr>
 </tbody>
 </table>

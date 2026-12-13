@@ -54,8 +54,11 @@ factors (level, slope, curvature) following Litterman and Scheinkman
 
 <dl><dt id="arg-curves-matrix">curves_matrix<a class="anchor" aria-label="anchor" href="#arg-curves-matrix"></a></dt>
 <dd><p>Numeric matrix where each row is a yield curve
-observation (e.g., daily curves) and each column is a tenor.
-Column names should be maturity labels.</p></dd>
+observation (e.g., daily curves) and each column is a tenor, ordered
+from shortest to longest. Column names should be maturity labels.
+Litterman and Scheinkman work with changes in yields; pass
+<code>diff(curves)</code> to follow them, or levels to describe the curve's
+shape over the sample.</p></dd>
 
 
 <dt id="arg-n-components">n_components<a class="anchor" aria-label="anchor" href="#arg-n-components"></a></dt>
@@ -71,7 +74,10 @@ is <code>FALSE</code> (use covariance matrix, standard in yield curve PCA).</p><
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A <code>yc_pca</code> object (S3 class) with components:</p><dl><dt>loadings</dt>
-<dd><p>Matrix of factor loadings (tenors x components).</p></dd>
+<dd><p>Matrix of factor loadings (tenors x components).
+Signs are normalised so that PC1 (level) loads positively on
+average, PC2 (slope) rises from the shortest to the longest tenor,
+and PC3 (curvature) is higher in the middle than at the ends.</p></dd>
 
 <dt>scores</dt>
 <dd><p>Matrix of factor scores (observations x components).</p></dd>
@@ -89,6 +95,9 @@ explained.</p></dd>
 
 <dt>n_components</dt>
 <dd><p>Number of components retained.</p></dd>
+
+<dt>center</dt>
+<dd><p>Column means removed before the decomposition.</p></dd>
 
 <dt>tenors</dt>
 <dd><p>Column names from the input matrix.</p></dd>

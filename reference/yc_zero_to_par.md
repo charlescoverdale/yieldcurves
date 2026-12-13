@@ -1,7 +1,15 @@
 # Convert Zero Rates to Par Rates
 
 Compute par (coupon) rates from zero (spot) rates. The par rate for
-maturity T is the coupon rate that makes a bond price equal to par.
+maturity \\T\\ is the coupon rate at which a bond issued today prices at
+par. Coupons are paid every `1 / frequency` years counting back from
+\\T\\, so a maturity that is not a whole number of coupon periods has a
+short first coupon period, and a maturity of one period or less pays a
+single coupon of `par_rate * maturity` with its principal. Zero rates
+are read as compounded `frequency` times a year and interpolated
+linearly between maturities (flat before the first). This is the exact
+inverse of
+[`yc_par_to_zero()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_par_to_zero.md).
 
 ## Usage
 
@@ -13,11 +21,12 @@ yc_zero_to_par(maturities, zero_rates, frequency = 1)
 
 - maturities:
 
-  Numeric vector of maturities in years.
+  Numeric vector of distinct maturities in years.
 
 - zero_rates:
 
-  Numeric vector of zero rates as decimals.
+  Numeric vector of zero rates as decimals, compounded `frequency` times
+  a year.
 
 - frequency:
 
