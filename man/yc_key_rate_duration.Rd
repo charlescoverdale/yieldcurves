@@ -17,7 +17,10 @@ yc_key_rate_duration(
 \arguments{
 \item{coupon_rate}{Numeric. Annual coupon rate as a decimal.}
 
-\item{maturity}{Numeric. Time to maturity in years.}
+\item{maturity}{Numeric. Time to maturity in years. Need not be a whole
+number of coupon periods: coupons fall every \code{1 / frequency} years
+counting back from \code{maturity}, so the first remaining coupon may be
+less than one period away.}
 
 \item{curve}{Either a \code{yc_curve} object or a list/data frame with
 components \code{maturities} and \code{rates}.}
@@ -39,7 +42,10 @@ A data frame with columns \code{tenor} and \code{key_rate_duration}.
 \description{
 Compute key rate durations by bumping the yield curve at specific tenors.
 Each bump is triangular: the full shift is applied at the key rate tenor
-and linearly interpolated to zero at adjacent key rate tenors.
+and linearly interpolated to zero at adjacent key rate tenors. The bump
+for the shortest key rate is flat below that tenor, and the bump for the
+longest is flat beyond it, so the key rate durations sum to the duration
+for a parallel shift of the whole curve.
 }
 \examples{
 curve <- yc_curve(c(1, 2, 5, 10, 30), c(0.03, 0.035, 0.04, 0.042, 0.045))

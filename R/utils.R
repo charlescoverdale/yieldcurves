@@ -90,3 +90,25 @@ sv_rate <- function(m, beta0, beta1, beta2, beta3, tau1, tau2) {
   L <- sv_loadings(m, tau1, tau2)
   as.numeric(beta0 * L[, 1] + beta1 * L[, 2] + beta2 * L[, 3] + beta3 * L[, 4])
 }
+
+#' Coupon bond cash-flow schedule
+#'
+#' Coupons fall every `1 / frequency` years counting back from `maturity`,
+#' so a bond partway through a coupon period keeps its true (short) first
+#' period instead of being rounded to a whole number of periods. The
+#' tolerance stops floating-point noise in `maturity * frequency` adding a
+#' spurious extra coupon at (almost) time zero.
+#' @param face Face value.
+#' @param coupon_rate Annual coupon rate as a decimal.
+#' @param maturity Time to maturity in years (positive).
+#' @param frequency Coupons per year.
+#' @return A list with `times` (years, ascending, last equal to `maturity`)
+#'   and `cf` (coupon, plus face on the final date).
+#' @noRd
+bond_cash_flows <- function(face, coupon_rate, maturity, frequency) {
+  n <- as.integer(ceiling(maturity * frequency - 1e-9))
+  times <- maturity - (rev(seq_len(n)) - 1) / frequency
+  cf <- rep(face * coupon_rate / frequency, n)
+  cf[n] <- cf[n] + face
+  list(times = times, cf = cf)
+}

@@ -121,15 +121,10 @@ yc_bond_duration <- function(face = 100, coupon_rate, maturity, yield,
     cli_abort("{.arg frequency} must be 1 (annual) or 2 (semi-annual).")
   }
 
-  # Cash-flow schedule: coupons fall every 1/frequency years counting back
-  # from maturity, so a maturity that is not a whole number of coupon
-  # periods keeps its true (short) first period rather than being rounded
-  # to the nearest coupon date. The tolerance stops floating-point noise in
-  # maturity * frequency (e.g. 0.3 * 10) adding a spurious extra coupon.
-  n_cf <- as.integer(ceiling(maturity * frequency - 1e-9))
-  times <- maturity - (rev(seq_len(n_cf)) - 1) / frequency
-  cf <- rep(face * coupon_rate / frequency, n_cf)
-  cf[n_cf] <- cf[n_cf] + face
+  # Cash flows on the true remaining payment dates (see bond_cash_flows())
+  sched <- bond_cash_flows(face, coupon_rate, maturity, frequency)
+  times <- sched$times
+  cf <- sched$cf
 
   if (compounding == "continuous") {
     # Price = sum CF_i * exp(-y * t_i)

@@ -6,7 +6,10 @@
 #'
 #' @param price Numeric. Market price of the bond.
 #' @param coupon_rate Numeric. Annual coupon rate as a decimal.
-#' @param maturity Numeric. Time to maturity in years.
+#' @param maturity Numeric. Time to maturity in years. Need not be a whole
+#'   number of coupon periods: coupons fall every `1 / frequency` years
+#'   counting back from `maturity`, so the first remaining coupon may be
+#'   less than one period away.
 #' @param curve Either a `yc_curve` object or a list/data frame with
 #'   components `maturities` and `rates`.
 #' @param face Numeric. Face value of the bond. Default is 100.
@@ -57,18 +60,10 @@ yc_zspread <- function(price, coupon_rate, maturity, curve,
     cli_abort("{.arg curve} must be a {.cls yc_curve} object or a list with {.field maturities} and {.field rates}.")
   }
 
-  # Generate cash flow times
-  step <- 1 / frequency
-  cf_times <- seq(step, maturity, by = step)
-  if (length(cf_times) > 0 && abs(cf_times[length(cf_times)] - maturity) < 1e-10) {
-    cf_times[length(cf_times)] <- maturity
-  }
-  n <- length(cf_times)
-
-  # Cash flows
-  coupon <- face * coupon_rate / frequency
-  cfs <- rep(coupon, n)
-  cfs[n] <- cfs[n] + face
+  # Cash flows on the true remaining payment dates
+  sched <- bond_cash_flows(face, coupon_rate, maturity, frequency)
+  cf_times <- sched$times
+  cfs <- sched$cf
 
   # Interpolate zero rates at cash flow times
   z_rates <- approx(curve_m, curve_r, xout = cf_times, rule = 2)$y
@@ -98,10 +93,16 @@ yc_zspread <- function(price, coupon_rate, maturity, curve,
 #'
 #' Compute key rate durations by bumping the yield curve at specific tenors.
 #' Each bump is triangular: the full shift is applied at the key rate tenor
-#' and linearly interpolated to zero at adjacent key rate tenors.
+#' and linearly interpolated to zero at adjacent key rate tenors. The bump
+#' for the shortest key rate is flat below that tenor, and the bump for the
+#' longest is flat beyond it, so the key rate durations sum to the duration
+#' for a parallel shift of the whole curve.
 #'
 #' @param coupon_rate Numeric. Annual coupon rate as a decimal.
-#' @param maturity Numeric. Time to maturity in years.
+#' @param maturity Numeric. Time to maturity in years. Need not be a whole
+#'   number of coupon periods: coupons fall every `1 / frequency` years
+#'   counting back from `maturity`, so the first remaining coupon may be
+#'   less than one period away.
 #' @param curve Either a `yc_curve` object or a list/data frame with
 #'   components `maturities` and `rates`.
 #' @param key_rates Numeric vector of key rate tenors in years.
@@ -129,11 +130,15 @@ yc_key_rate_duration <- function(coupon_rate, maturity, curve,
   if (!is.numeric(maturity) || length(maturity) != 1 || maturity <= 0) {
     cli_abort("{.arg maturity} must be a single positive number.")
   }
-  if (!is.numeric(key_rates) || length(key_rates) < 1) {
-    cli_abort("{.arg key_rates} must be a numeric vector.")
+  if (!is.numeric(key_rates) || length(key_rates) < 1 ||
+      anyNA(key_rates) || any(key_rates <= 0) || anyDuplicated(key_rates)) {
+    cli_abort("{.arg key_rates} must be a vector of distinct positive tenors.")
   }
   if (!is.numeric(shift) || length(shift) != 1 || shift <= 0) {
     cli_abort("{.arg shift} must be a single positive number.")
+  }
+  if (!is.numeric(face) || length(face) != 1 || face <= 0) {
+    cli_abort("{.arg face} must be a single positive number.")
   }
   if (!frequency %in% c(1, 2)) {
     cli_abort("{.arg frequency} must be 1 (annual) or 2 (semi-annual).")
@@ -155,18 +160,11 @@ yc_key_rate_duration <- function(coupon_rate, maturity, curve,
     cli_abort("{.arg curve} must be a {.cls yc_curve} object or a list with {.field maturities} and {.field rates}.")
   }
 
-  # Generate cash flow times
-  step <- 1 / frequency
-  cf_times <- seq(step, maturity, by = step)
-  if (length(cf_times) > 0 && abs(cf_times[length(cf_times)] - maturity) < 1e-10) {
-    cf_times[length(cf_times)] <- maturity
-  }
+  # Cash flows on the true remaining payment dates
+  sched <- bond_cash_flows(face, coupon_rate, maturity, frequency)
+  cf_times <- sched$times
+  cfs <- sched$cf
   n <- length(cf_times)
-
-  # Cash flows
-  coupon <- face * coupon_rate / frequency
-  cfs <- rep(coupon, n)
-  cfs[n] <- cfs[n] + face
 
   # Base zero rates at cash flow times
   z_base <- approx(curve_m, curve_r, xout = cf_times, rule = 2)$y
@@ -182,32 +180,28 @@ yc_key_rate_duration <- function(coupon_rate, maturity, curve,
 
   krd <- numeric(length(key_rates))
 
+  n_kr <- length(key_rates)
   for (k in seq_along(key_rates)) {
-    # Create triangular bump at key_rates[k]
     kr <- key_rates[k]
-    # Find adjacent key rates
-    kr_left <- if (k > 1) key_rates[k - 1] else 0
-    kr_right <- if (k < length(key_rates)) key_rates[k + 1] else kr + (kr - kr_left)
 
-    # Bump weights for each cash flow time
+    # Triangular bump: 1 at this key rate, falling linearly to 0 at the
+    # adjacent key rates. Below the first key rate and above the last the
+    # bump is flat at 1, so the bumps sum to 1 at every cash-flow time and
+    # the key rate durations add up to the parallel-shift duration.
     bump <- numeric(n)
-    for (j in seq_len(n)) {
-      t_j <- cf_times[j]
-      if (t_j >= kr_left && t_j <= kr) {
-        # Left side of triangle
-        if (kr > kr_left) {
-          bump[j] <- (t_j - kr_left) / (kr - kr_left)
-        } else {
-          bump[j] <- 1
-        }
-      } else if (t_j > kr && t_j <= kr_right) {
-        # Right side of triangle
-        if (kr_right > kr) {
-          bump[j] <- (kr_right - t_j) / (kr_right - kr)
-        } else {
-          bump[j] <- 1
-        }
-      }
+    if (k == 1) {
+      bump[cf_times <= kr] <- 1
+    } else {
+      kr_left <- key_rates[k - 1]
+      left <- cf_times > kr_left & cf_times <= kr
+      bump[left] <- (cf_times[left] - kr_left) / (kr - kr_left)
+    }
+    if (k == n_kr) {
+      bump[cf_times > kr] <- 1
+    } else {
+      kr_right <- key_rates[k + 1]
+      right <- cf_times > kr & cf_times < kr_right
+      bump[right] <- (kr_right - cf_times[right]) / (kr_right - kr)
     }
 
     # Compute bumped price

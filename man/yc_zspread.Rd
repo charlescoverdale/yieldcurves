@@ -11,7 +11,10 @@ yc_zspread(price, coupon_rate, maturity, curve, face = 100, frequency = 2)
 
 \item{coupon_rate}{Numeric. Annual coupon rate as a decimal.}
 
-\item{maturity}{Numeric. Time to maturity in years.}
+\item{maturity}{Numeric. Time to maturity in years. Need not be a whole
+number of coupon periods: coupons fall every \code{1 / frequency} years
+counting back from \code{maturity}, so the first remaining coupon may be
+less than one period away.}
 
 \item{curve}{Either a \code{yc_curve} object or a list/data frame with
 components \code{maturities} and \code{rates}.}

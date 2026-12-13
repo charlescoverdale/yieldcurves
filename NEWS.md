@@ -8,6 +8,27 @@
   ran to the nearest coupon date. Results for whole-period maturities are
   unchanged.
 
+* `yc_zspread()` and `yc_key_rate_duration()` had the same fault with
+  maturities that are not a whole number of coupon periods. Their payment
+  dates counted forward from the first coupon, so a maturity shorter than
+  one period (e.g. 0.25 years, semi-annual) failed with "wrong sign in
+  'by' argument", and a maturity such as 0.75 or 2.3 years repaid the
+  principal at the last whole coupon date (0.5 or 2.0 years). All three
+  bond functions now share one cash-flow schedule. Results for
+  whole-period maturities are unchanged.
+
+* `yc_key_rate_duration()` gave cash flows before the first key rate only
+  part of that key rate's bump (a 0.5-year coupon got half), so the key
+  rate durations summed to less than the bond's duration: about 0.06
+  instead of 0.24 for a 0.25-year bond. The first key rate's bump is now
+  flat below its tenor and the last key rate's bump flat beyond its
+  tenor, the standard convention, so the key rate durations sum to the
+  parallel-shift duration. This changes results for every bond with cash
+  flows before the first key rate or after the last.
+
+* `yc_key_rate_duration()` now checks that `face` is a single positive
+  number and that `key_rates` are distinct positive tenors.
+
 * `yc_bond_duration()` with `compounding = "annual"` or `"semi_annual"`
   ignored `frequency` and took the coupon frequency from `compounding`.
   `frequency` now sets the coupon schedule and `compounding` sets the
