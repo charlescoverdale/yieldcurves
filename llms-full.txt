@@ -1,8 +1,8 @@
-# yieldcurves — full API reference
+# yieldcurves: full API reference
 
 > Fits yield curves using Nelson-Siegel (1987) <doi:10.
 
-- Version: 0.1.0
+- Version: 0.1.0.9000
 - Install: `install.packages("yieldcurves")`
 - CRAN: https://CRAN.R-project.org/package=yieldcurves
 - GitHub: https://github.com/charlescoverdale/yieldcurves
@@ -34,12 +34,12 @@ yc_bond_duration(
 
 **Arguments**
 
-- `face` — Numeric. Face (par) value of the bond. Default is 100.
-- `coupon_rate` — Numeric. Annual coupon rate as a decimal (e.g., 0.05 for 5 percent).
-- `maturity` — Numeric. Time to maturity in years.
-- `yield` — Numeric. Yield to maturity as a decimal.
-- `frequency` — Integer. Coupon frequency per year: 1 for annual or 2 for semi-annual (default).
-- `compounding` — Character. Compounding convention: `"semi_annual"` (default), `"annual"`, or `"continuous"`.
+- `face`: Numeric. Face (par) value of the bond. Default is 100.
+- `coupon_rate`: Numeric. Annual coupon rate as a decimal (e.g., 0.05 for 5 percent).
+- `maturity`: Numeric. Time to maturity in years.
+- `yield`: Numeric. Yield to maturity as a decimal.
+- `frequency`: Integer. Coupon frequency per year: 1 for annual or 2 for semi-annual (default).
+- `compounding`: Character. Compounding convention: `"semi_annual"` (default), `"annual"`, or `"continuous"`.
 
 **Returns**
 
@@ -69,10 +69,10 @@ yc_carry(curve, maturities = NULL, horizon = 1/12, funding_rate = NULL)
 
 **Arguments**
 
-- `curve` — A `yc_curve` object.
-- `maturities` — Numeric vector of bond maturities to analyse. If NULL, uses the curve's own maturities (excluding the shortest).
-- `horizon` — Numeric. Holding period in years. Default is `1/12` (one month).
-- `funding_rate` — Optional numeric. Overnight funding rate as a decimal. If NULL, uses the shortest rate on the curve.
+- `curve`: A `yc_curve` object.
+- `maturities`: Numeric vector of bond maturities to analyse. If NULL, uses the curve's own maturities (excluding the shortest).
+- `horizon`: Numeric. Holding period in years. Default is `1/12` (one month).
+- `funding_rate`: Optional numeric. Overnight funding rate as a decimal. If NULL, uses the shortest rate on the curve.
 
 **Returns**
 
@@ -109,11 +109,11 @@ yc_cubic_spline(
 
 **Arguments**
 
-- `maturities` — Numeric vector of maturities in years.
-- `rates` — Numeric vector of observed yields as decimals.
-- `method` — Character. Spline method: `"natural"` (default) or `"fmm"` (Forsythe, Malcolm, and Moler).
-- `type` — Character. Rate type: `"zero"` (default), `"par"`, or `"forward"`.
-- `date` — Optional Date for the curve.
+- `maturities`: Numeric vector of maturities in years.
+- `rates`: Numeric vector of observed yields as decimals.
+- `method`: Character. Spline method: `"natural"` (default) or `"fmm"` (Forsythe, Malcolm, and Moler).
+- `type`: Character. Rate type: `"zero"` (default), `"par"`, or `"forward"`.
+- `date`: Optional Date for the curve.
 
 **Returns**
 
@@ -144,14 +144,24 @@ yc_curve(maturities, rates, type = c("zero", "par", "forward"), date = NULL)
 
 **Arguments**
 
-- `maturities` — Numeric vector of maturities in years (e.g., 0.25 for 3 months, 2 for 2 years).
-- `rates` — Numeric vector of yields as decimals (e.g., 0.05 for 5\%). Must be the same length as `maturities`.
-- `type` — Character. The type of rate: `"zero"` (default), `"par"`, or `"forward"`.
-- `date` — Optional Date for the curve observation.
+- `maturities`: Numeric vector of maturities in years (e.g., 0.25 for 3 months, 2 for 2 years).
+- `rates`: Numeric vector of yields as decimals (e.g., 0.05 for 5\%). Must be the same length as `maturities`.
+- `type`: Character. The type of rate: `"zero"` (default), `"par"`, or `"forward"`.
+- `date`: Optional Date for the curve observation.
 
 **Returns**
 
-A `yc_curve` object (S3 class) with components: maturitiesNumeric vector of maturities in years. ratesNumeric vector of rates as decimals. typeCharacter string indicating rate type. methodCharacter string indicating fitting method. paramsList of model parameters (empty for observed curves). fittedNumeric vector of fitted rates (NULL for observed curves). residualsNumeric vector of residuals (NULL for observed curves). dateDate of the curve observation. n_obsInteger count of maturity points.
+A `yc_curve` object (S3 class) with components:
+
+- `maturities`: Numeric vector of maturities in years.
+- `rates`: Numeric vector of rates as decimals.
+- `type`: Character string indicating rate type.
+- `method`: Character string indicating fitting method.
+- `params`: List of model parameters (empty for observed curves).
+- `fitted`: Numeric vector of fitted rates (NULL for observed curves).
+- `residuals`: Numeric vector of residuals (NULL for observed curves).
+- `date`: Date of the curve observation.
+- `n_obs`: Integer count of maturity points.
 
 **Example**
 
@@ -183,9 +193,9 @@ yc_discount(
 
 **Arguments**
 
-- `curve` — A `yc_curve` object.
-- `maturities` — Optional numeric vector of maturities. If NULL, uses the curve's own maturities.
-- `compounding` — Character. Compounding convention: `"continuous"` (default), `"annual"`, or `"semi_annual"`.
+- `curve`: A `yc_curve` object.
+- `maturities`: Optional numeric vector of maturities. If NULL, uses the curve's own maturities.
+- `compounding`: Character. Compounding convention: `"continuous"` (default), `"annual"`, or `"semi_annual"`.
 
 **Returns**
 
@@ -221,9 +231,9 @@ yc_duration(
 
 **Arguments**
 
-- `curve` — A `yc_curve` object.
-- `maturities` — Optional numeric vector of maturities. If NULL, uses the curve's own maturities.
-- `compounding` — Character. Compounding convention: `"continuous"` (default), `"annual"`, or `"semi_annual"`.
+- `curve`: A `yc_curve` object.
+- `maturities`: Optional numeric vector of maturities. If NULL, uses the curve's own maturities.
+- `compounding`: Character. Compounding convention: `"continuous"` (default), `"annual"`, or `"semi_annual"`.
 
 **Returns**
 
@@ -261,12 +271,12 @@ yc_fit(
 
 **Arguments**
 
-- `maturities` — Numeric vector of maturities in years.
-- `rates` — Numeric vector of observed yields as decimals.
-- `method` — Character. Fitting method: `"nelson_siegel"` (default), `"svensson"`, or `"cubic_spline"`.
-- `type` — Character. Rate type: `"zero"` (default), `"par"`, or `"forward"`.
-- `date` — Optional Date for the curve.
-- `...` — Additional arguments passed to the fitting function.
+- `maturities`: Numeric vector of maturities in years.
+- `rates`: Numeric vector of observed yields as decimals.
+- `method`: Character. Fitting method: `"nelson_siegel"` (default), `"svensson"`, or `"cubic_spline"`.
+- `type`: Character. Rate type: `"zero"` (default), `"par"`, or `"forward"`.
+- `date`: Optional Date for the curve.
+- `...`: Additional arguments passed to the fitting function.
 
 **Returns**
 
@@ -297,9 +307,9 @@ yc_forward(curve, maturities = NULL, horizon = NULL)
 
 **Arguments**
 
-- `curve` — A `yc_curve` object.
-- `maturities` — Optional numeric vector of maturities at which to compute forward rates. If NULL, uses the curve's own maturities.
-- `horizon` — Optional numeric. If provided, computes the forward rate from each maturity to maturity + horizon (forward-forward rate).
+- `curve`: A `yc_curve` object.
+- `maturities`: Optional numeric vector of maturities at which to compute forward rates. If NULL, uses the curve's own maturities.
+- `horizon`: Optional numeric. If provided, computes the forward rate from each maturity to maturity + horizon (forward-forward rate).
 
 **Returns**
 
@@ -331,9 +341,9 @@ yc_interpolate(curve, maturities, method = c("linear", "log_linear", "cubic"))
 
 **Arguments**
 
-- `curve` — A `yc_curve` object.
-- `maturities` — Numeric vector of maturities at which to interpolate.
-- `method` — Character. Interpolation method: `"linear"` (default), `"log_linear"`, or `"cubic"`.
+- `curve`: A `yc_curve` object.
+- `maturities`: Numeric vector of maturities at which to interpolate.
+- `method`: Character. Interpolation method: `"linear"` (default), `"log_linear"`, or `"cubic"`.
 
 **Returns**
 
@@ -372,13 +382,13 @@ yc_key_rate_duration(
 
 **Arguments**
 
-- `coupon_rate` — Numeric. Annual coupon rate as a decimal.
-- `maturity` — Numeric. Time to maturity in years.
-- `curve` — Either a `yc_curve` object or a list/data frame with components `maturities` and `rates`.
-- `key_rates` — Numeric vector of key rate tenors in years. Default is `c(1, 2, 5, 10, 30)`.
-- `shift` — Numeric. Size of the rate bump in decimal (default 0.0001, i.e. 1 basis point).
-- `face` — Numeric. Face value. Default is 100.
-- `frequency` — Integer. Coupon frequency: 1 (annual) or 2 (semi-annual, default).
+- `coupon_rate`: Numeric. Annual coupon rate as a decimal.
+- `maturity`: Numeric. Time to maturity in years.
+- `curve`: Either a `yc_curve` object or a list/data frame with components `maturities` and `rates`.
+- `key_rates`: Numeric vector of key rate tenors in years. Default is `c(1, 2, 5, 10, 30)`.
+- `shift`: Numeric. Size of the rate bump in decimal (default 0.0001, i.e. 1 basis point).
+- `face`: Numeric. Face value. Default is 100.
+- `frequency`: Integer. Coupon frequency: 1 (annual) or 2 (semi-annual, default).
 
 **Returns**
 
@@ -408,11 +418,15 @@ yc_level_slope_curvature(curve)
 
 **Arguments**
 
-- `curve` — A `yc_curve` object.
+- `curve`: A `yc_curve` object.
 
 **Returns**
 
-A named list with: levelLong-run level (beta0 for NS/Svensson, or mean rate). slopeSlope factor (beta1 for NS/Svensson, or short - long rate). curvatureCurvature factor (beta2 for NS/Svensson, or 2*mid - short - long rate).
+A named list with:
+
+- `level`: Long-run level (beta0 for NS/Svensson, or mean rate).
+- `slope`: Slope factor (beta1 for NS/Svensson, or short - long rate).
+- `curvature`: Curvature factor (beta2 for NS/Svensson, or 2*mid - short - long rate).
 
 **Example**
 
@@ -446,12 +460,12 @@ yc_nelson_siegel(
 
 **Arguments**
 
-- `maturities` — Numeric vector of maturities in years.
-- `rates` — Numeric vector of observed yields as decimals.
-- `tau_init` — Numeric. Initial value for the decay parameter tau. Default is 1.
-- `weights` — Optional numeric vector of weights for each observation. Must be the same length as `maturities`. Useful for emphasising liquid tenors. If NULL (default), all observations are equally weighted.
-- `type` — Character. Rate type: `"zero"` (default), `"par"`, or `"forward"`.
-- `date` — Optional Date for the curve.
+- `maturities`: Numeric vector of maturities in years.
+- `rates`: Numeric vector of observed yields as decimals.
+- `tau_init`: Numeric. Initial value for the decay parameter tau. Default is 1.
+- `weights`: Optional numeric vector of weights for each observation. Must be the same length as `maturities`. Useful for emphasising liquid tenors. If NULL (default), all observations are equally weighted.
+- `type`: Character. Rate type: `"zero"` (default), `"par"`, or `"forward"`.
+- `date`: Optional Date for the curve.
 
 **Returns**
 
@@ -483,9 +497,9 @@ yc_par_to_zero(maturities, par_rates, frequency = 1)
 
 **Arguments**
 
-- `maturities` — Numeric vector of maturities in years (must be positive integers or half-years).
-- `par_rates` — Numeric vector of par rates as decimals.
-- `frequency` — Integer. Coupon frequency per year: 1 for annual (default) or 2 for semi-annual.
+- `maturities`: Numeric vector of maturities in years (must be positive integers or half-years).
+- `par_rates`: Numeric vector of par rates as decimals.
+- `frequency`: Integer. Coupon frequency per year: 1 for annual (default) or 2 for semi-annual.
 
 **Returns**
 
@@ -518,13 +532,21 @@ yc_pca(curves_matrix, n_components = 3, scale = FALSE)
 
 **Arguments**
 
-- `curves_matrix` — Numeric matrix where each row is a yield curve observation (e.g., daily curves) and each column is a tenor. Column names should be maturity labels.
-- `n_components` — Integer. Number of principal components to retain. Default is 3 (level, slope, curvature).
-- `scale` — Logical. Whether to scale variables before PCA. Default is `FALSE` (use covariance matrix, standard in yield curve PCA).
+- `curves_matrix`: Numeric matrix where each row is a yield curve observation (e.g., daily curves) and each column is a tenor. Column names should be maturity labels.
+- `n_components`: Integer. Number of principal components to retain. Default is 3 (level, slope, curvature).
+- `scale`: Logical. Whether to scale variables before PCA. Default is `FALSE` (use covariance matrix, standard in yield curve PCA).
 
 **Returns**
 
-A `yc_pca` object (S3 class) with components: loadingsMatrix of factor loadings (tenors x components). scoresMatrix of factor scores (observations x components). variance_explainedNumeric vector of proportion of variance explained by each component. cumulative_varianceNumeric vector of cumulative variance explained. sdevStandard deviations of each component. n_componentsNumber of components retained. tenorsColumn names from the input matrix.
+A `yc_pca` object (S3 class) with components:
+
+- `loadings`: Matrix of factor loadings (tenors x components).
+- `scores`: Matrix of factor scores (observations x components).
+- `variance_explained`: Numeric vector of proportion of variance explained by each component.
+- `cumulative_variance`: Numeric vector of cumulative variance explained.
+- `sdev`: Standard deviations of each component.
+- `n_components`: Number of components retained.
+- `tenors`: Column names from the input matrix.
 
 **Example**
 
@@ -561,8 +583,8 @@ yc_predict(curve, maturities)
 
 **Arguments**
 
-- `curve` — A `yc_curve` object from a fitting function.
-- `maturities` — Numeric vector of maturities at which to predict rates.
+- `curve`: A `yc_curve` object from a fitting function.
+- `maturities`: Numeric vector of maturities at which to predict rates.
 
 **Returns**
 
@@ -593,11 +615,19 @@ yc_slope(curve)
 
 **Arguments**
 
-- `curve` — A `yc_curve` object.
+- `curve`: A `yc_curve` object.
 
 **Returns**
 
-A named list with slope measures: spread_2s10s10-year minus 2-year rate (the most common slope measure). spread_2s30s30-year minus 2-year rate. spread_5s30s30-year minus 5-year rate. spread_3m10y10-year minus 3-month rate (term premium proxy). butterfly_2s5s10s2 * 5-year minus 2-year minus 10-year (curvature measure). Returns NA for any measure whose required tenors fall outside the curve range.
+A named list with slope measures:
+
+- `spread_2s10s`: 10-year minus 2-year rate (the most common slope measure).
+- `spread_2s30s`: 30-year minus 2-year rate.
+- `spread_5s30s`: 30-year minus 5-year rate.
+- `spread_3m10y`: 10-year minus 3-month rate (term premium proxy).
+- `butterfly_2s5s10s`: 2 * 5-year minus 2-year minus 10-year (curvature measure).
+
+Returns NA for any measure whose required tenors fall outside the curve range.
 
 **Example**
 
@@ -632,13 +662,13 @@ yc_svensson(
 
 **Arguments**
 
-- `maturities` — Numeric vector of maturities in years.
-- `rates` — Numeric vector of observed yields as decimals.
-- `tau1_init` — Numeric. Initial value for the first decay parameter. Default is 1.
-- `tau2_init` — Numeric. Initial value for the second decay parameter. Default is 5.
-- `weights` — Optional numeric vector of weights for each observation. Must be the same length as `maturities`. If NULL (default), all observations are equally weighted.
-- `type` — Character. Rate type: `"zero"` (default), `"par"`, or `"forward"`.
-- `date` — Optional Date for the curve.
+- `maturities`: Numeric vector of maturities in years.
+- `rates`: Numeric vector of observed yields as decimals.
+- `tau1_init`: Numeric. Initial value for the first decay parameter. Default is 1.
+- `tau2_init`: Numeric. Initial value for the second decay parameter. Default is 5.
+- `weights`: Optional numeric vector of weights for each observation. Must be the same length as `maturities`. If NULL (default), all observations are equally weighted.
+- `type`: Character. Rate type: `"zero"` (default), `"par"`, or `"forward"`.
+- `date`: Optional Date for the curve.
 
 **Returns**
 
@@ -670,9 +700,9 @@ yc_zero_to_par(maturities, zero_rates, frequency = 1)
 
 **Arguments**
 
-- `maturities` — Numeric vector of maturities in years.
-- `zero_rates` — Numeric vector of zero rates as decimals.
-- `frequency` — Integer. Coupon frequency per year: 1 for annual (default) or 2 for semi-annual.
+- `maturities`: Numeric vector of maturities in years.
+- `zero_rates`: Numeric vector of zero rates as decimals.
+- `frequency`: Integer. Coupon frequency per year: 1 for annual (default) or 2 for semi-annual.
 
 **Returns**
 
@@ -705,12 +735,12 @@ yc_zspread(price, coupon_rate, maturity, curve, face = 100, frequency = 2)
 
 **Arguments**
 
-- `price` — Numeric. Market price of the bond.
-- `coupon_rate` — Numeric. Annual coupon rate as a decimal.
-- `maturity` — Numeric. Time to maturity in years.
-- `curve` — Either a `yc_curve` object or a list/data frame with components `maturities` and `rates`.
-- `face` — Numeric. Face value of the bond. Default is 100.
-- `frequency` — Integer. Coupon frequency per year: 1 for annual or 2 for semi-annual (default).
+- `price`: Numeric. Market price of the bond.
+- `coupon_rate`: Numeric. Annual coupon rate as a decimal.
+- `maturity`: Numeric. Time to maturity in years.
+- `curve`: Either a `yc_curve` object or a list/data frame with components `maturities` and `rates`.
+- `face`: Numeric. Face value of the bond. Default is 100.
+- `frequency`: Integer. Coupon frequency per year: 1 for annual or 2 for semi-annual (default).
 
 **Returns**
 
