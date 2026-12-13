@@ -19,26 +19,40 @@ yc_bond_duration(
 \item{coupon_rate}{Numeric. Annual coupon rate as a decimal (e.g., 0.05
 for 5 percent).}
 
-\item{maturity}{Numeric. Time to maturity in years.}
+\item{maturity}{Numeric. Time to maturity in years. Need not be a whole
+number of coupon periods.}
 
 \item{yield}{Numeric. Yield to maturity as a decimal.}
 
 \item{frequency}{Integer. Coupon frequency per year: 1 for annual or
-2 for semi-annual (default).}
+2 for semi-annual (default). Sets the cash-flow schedule.}
 
-\item{compounding}{Character. Compounding convention: \code{"semi_annual"}
-(default), \code{"annual"}, or \code{"continuous"}.}
+\item{compounding}{Character. Compounding convention of \code{yield}:
+\code{"semi_annual"} (default), \code{"annual"}, or \code{"continuous"}. Sets how
+cash flows are discounted, independently of \code{frequency}.}
 }
 \value{
 A list with components \code{macaulay_duration}, \code{modified_duration},
-\code{convexity}, and \code{price}.
+\code{convexity}, and \code{price} (dirty price).
 }
 \description{
 Compute Macaulay duration, modified duration, and convexity for a
 coupon-bearing bond.
 }
+\details{
+Coupons are paid every \code{1 / frequency} years, counting back from
+\code{maturity}. When \code{maturity} is not a whole number of coupon periods the
+first remaining coupon falls less than one period away (for example, a
+0.75-year bond with semi-annual coupons pays at 0.25 and 0.75 years).
+Each cash flow is discounted at its exact time, so \code{price} is the dirty
+(full) price: no accrued interest is deducted.
+}
 \examples{
 # 2-year 5\% bond at 4\% yield, semi-annual coupons
 yc_bond_duration(face = 100, coupon_rate = 0.05, maturity = 2,
                  yield = 0.04, frequency = 2)
+
+# Partway through a coupon period: 0.75 years left
+yc_bond_duration(face = 100, coupon_rate = 0.06, maturity = 0.75,
+                 yield = 0.04)
 }

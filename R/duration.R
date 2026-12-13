@@ -68,24 +68,37 @@ yc_duration <- function(curve, maturities = NULL,
 #' Compute Macaulay duration, modified duration, and convexity for a
 #' coupon-bearing bond.
 #'
+#' Coupons are paid every `1 / frequency` years, counting back from
+#' `maturity`. When `maturity` is not a whole number of coupon periods the
+#' first remaining coupon falls less than one period away (for example, a
+#' 0.75-year bond with semi-annual coupons pays at 0.25 and 0.75 years).
+#' Each cash flow is discounted at its exact time, so `price` is the dirty
+#' (full) price: no accrued interest is deducted.
+#'
 #' @param face Numeric. Face (par) value of the bond. Default is 100.
 #' @param coupon_rate Numeric. Annual coupon rate as a decimal (e.g., 0.05
 #'   for 5 percent).
-#' @param maturity Numeric. Time to maturity in years.
+#' @param maturity Numeric. Time to maturity in years. Need not be a whole
+#'   number of coupon periods.
 #' @param yield Numeric. Yield to maturity as a decimal.
 #' @param frequency Integer. Coupon frequency per year: 1 for annual or
-#'   2 for semi-annual (default).
-#' @param compounding Character. Compounding convention: `"semi_annual"`
-#'   (default), `"annual"`, or `"continuous"`.
+#'   2 for semi-annual (default). Sets the cash-flow schedule.
+#' @param compounding Character. Compounding convention of `yield`:
+#'   `"semi_annual"` (default), `"annual"`, or `"continuous"`. Sets how
+#'   cash flows are discounted, independently of `frequency`.
 #'
 #' @return A list with components `macaulay_duration`, `modified_duration`,
-#'   `convexity`, and `price`.
+#'   `convexity`, and `price` (dirty price).
 #'
 #' @export
 #' @examples
 #' # 2-year 5% bond at 4% yield, semi-annual coupons
 #' yc_bond_duration(face = 100, coupon_rate = 0.05, maturity = 2,
 #'                  yield = 0.04, frequency = 2)
+#'
+#' # Partway through a coupon period: 0.75 years left
+#' yc_bond_duration(face = 100, coupon_rate = 0.06, maturity = 0.75,
+#'                  yield = 0.04)
 yc_bond_duration <- function(face = 100, coupon_rate, maturity, yield,
                               frequency = 2,
                               compounding = c("semi_annual", "annual",
@@ -108,48 +121,47 @@ yc_bond_duration <- function(face = 100, coupon_rate, maturity, yield,
     cli_abort("{.arg frequency} must be 1 (annual) or 2 (semi-annual).")
   }
 
-  if (compounding == "continuous") {
-    # Continuous compounding
-    n_periods <- maturity * frequency
-    periods <- seq_len(n_periods)
-    times <- periods / frequency
-    coupon_cf <- rep(face * coupon_rate / frequency, n_periods)
-    coupon_cf[n_periods] <- coupon_cf[n_periods] + face
+  # Cash-flow schedule: coupons fall every 1/frequency years counting back
+  # from maturity, so a maturity that is not a whole number of coupon
+  # periods keeps its true (short) first period rather than being rounded
+  # to the nearest coupon date. The tolerance stops floating-point noise in
+  # maturity * frequency (e.g. 0.3 * 10) adding a spurious extra coupon.
+  n_cf <- as.integer(ceiling(maturity * frequency - 1e-9))
+  times <- maturity - (rev(seq_len(n_cf)) - 1) / frequency
+  cf <- rep(face * coupon_rate / frequency, n_cf)
+  cf[n_cf] <- cf[n_cf] + face
 
+  if (compounding == "continuous") {
     # Price = sum CF_i * exp(-y * t_i)
     disc <- exp(-yield * times)
-    price <- sum(coupon_cf * disc)
+    price <- sum(cf * disc)
 
-    # Macaulay = (1/P) * sum(t_i * CF_i * exp(-y*t_i))
-    mac_dur <- sum(times * coupon_cf * disc) / price
+    # Macaulay = (1/P) * sum(t_i * CF_i * exp(-y * t_i))
+    mac_dur <- sum(times * cf * disc) / price
 
     # Modified = Macaulay for continuous compounding
     mod_dur <- mac_dur
 
-    # Convexity = (1/P) * sum(t_i^2 * CF_i * exp(-y*t_i))
-    convexity <- sum(times^2 * coupon_cf * disc) / price
+    # Convexity = (1/P) * sum(t_i^2 * CF_i * exp(-y * t_i))
+    convexity <- sum(times^2 * cf * disc) / price
   } else {
-    # Discrete compounding (annual or semi-annual)
-    freq <- if (compounding == "annual") 1 else 2
-    n_periods <- as.integer(round(maturity * freq))
-    periods <- seq_len(n_periods)
-    times <- periods / freq
+    # Discrete compounding at m times a year, discounting each cash flow
+    # at its exact time: DF_i = (1 + y/m)^(-m * t_i)
+    m <- if (compounding == "annual") 1 else 2
+    y_per <- yield / m
+    disc <- (1 + y_per)^(-m * times)
+    price <- sum(cf * disc)
 
-    coupon_cf <- rep(face * coupon_rate / freq, n_periods)
-    coupon_cf[n_periods] <- coupon_cf[n_periods] + face
+    # Macaulay = (1/P) * sum(t_i * CF_i * DF_i)
+    mac_dur <- sum(times * cf * disc) / price
 
-    y_per <- yield / freq
-    disc <- (1 + y_per)^(-periods)
-    price <- sum(coupon_cf * disc)
-
-    # Macaulay = (1/P) * sum(t_i * CF_i / (1+y/freq)^i)
-    mac_dur <- sum(times * coupon_cf * disc) / price
-
-    # Modified = Macaulay / (1 + y/freq)
+    # Modified = Macaulay / (1 + y/m)
     mod_dur <- mac_dur / (1 + y_per)
 
-    # Convexity = (1/P) * sum(t_i * (t_i + 1/freq) * CF_i / (1+y/freq)^i) / (1+y/freq)^2
-    convexity <- sum(times * (times + 1 / freq) * coupon_cf * disc) / (price * (1 + y_per)^2)
+    # Convexity = (1/P) * d2P/dy2
+    #           = sum(t_i * (t_i + 1/m) * CF_i * DF_i) / (P * (1 + y/m)^2)
+    convexity <- sum(times * (times + 1 / m) * cf * disc) /
+      (price * (1 + y_per)^2)
   }
 
   list(
