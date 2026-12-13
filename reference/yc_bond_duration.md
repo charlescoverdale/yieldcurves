@@ -28,7 +28,8 @@ yc_bond_duration(
 
 - maturity:
 
-  Numeric. Time to maturity in years.
+  Numeric. Time to maturity in years. Need not be a whole number of
+  coupon periods.
 
 - yield:
 
@@ -37,17 +38,27 @@ yc_bond_duration(
 - frequency:
 
   Integer. Coupon frequency per year: 1 for annual or 2 for semi-annual
-  (default).
+  (default). Sets the cash-flow schedule.
 
 - compounding:
 
-  Character. Compounding convention: `"semi_annual"` (default),
-  `"annual"`, or `"continuous"`.
+  Character. Compounding convention of `yield`: `"semi_annual"`
+  (default), `"annual"`, or `"continuous"`. Sets how cash flows are
+  discounted, independently of `frequency`.
 
 ## Value
 
 A list with components `macaulay_duration`, `modified_duration`,
-`convexity`, and `price`.
+`convexity`, and `price` (dirty price).
+
+## Details
+
+Coupons are paid every `1 / frequency` years, counting back from
+`maturity`. When `maturity` is not a whole number of coupon periods the
+first remaining coupon falls less than one period away (for example, a
+0.75-year bond with semi-annual coupons pays at 0.25 and 0.75 years).
+Each cash flow is discounted at its exact time, so `price` is the dirty
+(full) price: no accrued interest is deducted.
 
 ## Examples
 
@@ -66,5 +77,21 @@ yc_bond_duration(face = 100, coupon_rate = 0.05, maturity = 2,
 #> 
 #> $price
 #> [1] 101.9039
+#> 
+
+# Partway through a coupon period: 0.75 years left
+yc_bond_duration(face = 100, coupon_rate = 0.06, maturity = 0.75,
+                 yield = 0.04)
+#> $macaulay_duration
+#> [1] 0.7355742
+#> 
+#> $modified_duration
+#> [1] 0.7211512
+#> 
+#> $convexity
+#> [1] 0.8802973
+#> 
+#> $price
+#> [1] 102.9559
 #> 
 ```

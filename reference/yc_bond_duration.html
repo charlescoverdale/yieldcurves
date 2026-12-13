@@ -66,7 +66,8 @@ for 5 percent).</p></dd>
 
 
 <dt id="arg-maturity">maturity<a class="anchor" aria-label="anchor" href="#arg-maturity"></a></dt>
-<dd><p>Numeric. Time to maturity in years.</p></dd>
+<dd><p>Numeric. Time to maturity in years. Need not be a whole
+number of coupon periods.</p></dd>
 
 
 <dt id="arg-yield">yield<a class="anchor" aria-label="anchor" href="#arg-yield"></a></dt>
@@ -75,18 +76,28 @@ for 5 percent).</p></dd>
 
 <dt id="arg-frequency">frequency<a class="anchor" aria-label="anchor" href="#arg-frequency"></a></dt>
 <dd><p>Integer. Coupon frequency per year: 1 for annual or
-2 for semi-annual (default).</p></dd>
+2 for semi-annual (default). Sets the cash-flow schedule.</p></dd>
 
 
 <dt id="arg-compounding">compounding<a class="anchor" aria-label="anchor" href="#arg-compounding"></a></dt>
-<dd><p>Character. Compounding convention: <code>"semi_annual"</code>
-(default), <code>"annual"</code>, or <code>"continuous"</code>.</p></dd>
+<dd><p>Character. Compounding convention of <code>yield</code>:
+<code>"semi_annual"</code> (default), <code>"annual"</code>, or <code>"continuous"</code>. Sets how
+cash flows are discounted, independently of <code>frequency</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list with components <code>macaulay_duration</code>, <code>modified_duration</code>,
-<code>convexity</code>, and <code>price</code>.</p>
+<code>convexity</code>, and <code>price</code> (dirty price).</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>Coupons are paid every <code>1 / frequency</code> years, counting back from
+<code>maturity</code>. When <code>maturity</code> is not a whole number of coupon periods the
+first remaining coupon falls less than one period away (for example, a
+0.75-year bond with semi-annual coupons pays at 0.25 and 0.75 years).
+Each cash flow is discounted at its exact time, so <code>price</code> is the dirty
+(full) price: no accrued interest is deducted.</p>
     </div>
 
     <div class="section level2">
@@ -105,6 +116,22 @@ for 5 percent).</p></dd>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> $price</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] 101.9039</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Partway through a coupon period: 0.75 years left</span></span></span>
+<span class="r-in"><span><span class="fu">yc_bond_duration</span><span class="op">(</span>face <span class="op">=</span> <span class="fl">100</span>, coupon_rate <span class="op">=</span> <span class="fl">0.06</span>, maturity <span class="op">=</span> <span class="fl">0.75</span>,</span></span>
+<span class="r-in"><span>                 yield <span class="op">=</span> <span class="fl">0.04</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $macaulay_duration</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.7355742</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $modified_duration</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.7211512</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $convexity</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.8802973</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $price</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 102.9559</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 </code></pre></div>
     </div>

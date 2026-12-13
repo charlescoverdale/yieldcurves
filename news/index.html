@@ -34,7 +34,9 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="yieldcurves-development-version">yieldcurves (development version)<a class="anchor" aria-label="anchor" href="#yieldcurves-development-version"></a></h2>
-<ul><li><p>README: removed the link to the technical working paper, which was withdrawn from charlescoverdale.github.io on 5 December 2026 and now returns HTTP 404.</p></li>
+<ul><li><p><code><a href="../reference/yc_bond_duration.html">yc_bond_duration()</a></code> now builds its cash flows on the bond’s true remaining payment dates, counting back from <code>maturity</code> (<a href="https://github.com/charlescoverdale/yieldcurves/issues/1" class="external-link">#1</a>). It used to round <code>maturity</code> to a whole number of coupon periods, so a 0.25-year semi-annual bond returned <code>price = 0</code> and <code>NaN</code> durations with no warning, and maturities such as 0.3 or 0.75 years were priced as if they ran to the nearest coupon date. Results for whole-period maturities are unchanged.</p></li>
+<li><p><code><a href="../reference/yc_bond_duration.html">yc_bond_duration()</a></code> with <code>compounding = "annual"</code> or <code>"semi_annual"</code> ignored <code>frequency</code> and took the coupon frequency from <code>compounding</code>. <code>frequency</code> now sets the coupon schedule and <code>compounding</code> sets the discounting, as documented. This changes results when the two differ, for example <code>frequency = 1</code> with the default semi-annual compounding.</p></li>
+<li><p>README: removed the link to the technical working paper, which was withdrawn from charlescoverdale.github.io on 5 December 2026 and now returns HTTP 404.</p></li>
 <li><p>The fitted-curve print method showed the RMSE as a quoted string (<code>RMSE: "4.7" bps</code>); it prints as a number again.</p></li>
 </ul></div>
     <div class="section level2">
