@@ -1,4 +1,4 @@
-# yieldcurves (development version)
+# yieldcurves 0.1.1
 
 This release fixes a series of correctness faults found in a full audit,
 several of which change results. Each fix is covered by tests against

@@ -1,13 +1,13 @@
 Package: yieldcurves
 Title: Yield Curve Fitting, Analysis, and Decomposition
-Version: 0.1.0.9000
+Version: 0.1.1
 Authors@R:
     person("Charles", "Coverdale", , "charlesfcoverdale@gmail.com", role = c("aut", "cre"),
       comment = c(ORCID = "0009-0005-0405-6153"))
 Description: Fits yield curves using Nelson-Siegel (1987)
     <doi:10.1086/296409>, Svensson (1994) <doi:10.3386/w4871>, and cubic
-    spline methods. Extracts forward rates, discount factors, and par rates
-    from fitted curves. Computes duration and convexity risk measures.
+    spline methods. Extracts forward rates and discount factors from
+    fitted curves, and converts between par and zero rates. Computes duration and convexity risk measures.
     Computes Z-spread and key rate durations. Provides principal component
     decomposition following Litterman and Scheinkman (1991)
     <doi:10.3905/jfi.1991.692347>, carry and roll-down analysis, and slope
@@ -17,9 +17,8 @@ Description: Fits yield curves using Nelson-Siegel (1987)
 Depends: R (>= 4.1.0)
 License: MIT + file LICENSE
 Encoding: UTF-8
-Language: en-US
+Language: en-GB
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.3
 Imports:
     cli (>= 3.6.0),
     graphics,
@@ -29,3 +28,4 @@ Suggests:
 Config/testthat/edition: 3
 URL: https://charlescoverdale.github.io/yieldcurves/, https://github.com/charlescoverdale/yieldcurves
 BugReports: https://github.com/charlescoverdale/yieldcurves/issues
+Config/roxygen2/version: 8.1.0
