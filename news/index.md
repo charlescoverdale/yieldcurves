@@ -2,6 +2,8 @@
 
 ## yieldcurves 0.1.1
 
+CRAN release: 2026-12-14
+
 This release fixes a series of correctness faults found in a full audit,
 several of which change results. Each fix is covered by tests against
 independent calculations (`tests/testthat/test-reference-values.R`).
