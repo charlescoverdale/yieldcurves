@@ -1,10 +1,10 @@
 # yieldcurves
 
-> Fits yield curves using Nelson-Siegel (1987) <doi:10. Install with `install.packages("yieldcurves")`.
+> Fits yield curves using Nelson-Siegel (1987), Svensson (1994), and cubic spline methods. Install with `install.packages("yieldcurves")`.
 
 Full API reference (for agents): https://raw.githubusercontent.com/charlescoverdale/yieldcurves/main/llms-full.txt
 
-Version: 0.1.0. License: MIT.
+Version: 0.1.1. License: MIT.
 
 ## Functions
 

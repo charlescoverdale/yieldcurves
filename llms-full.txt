@@ -1,8 +1,8 @@
 # yieldcurves: full API reference
 
-> Fits yield curves using Nelson-Siegel (1987) <doi:10.
+> Fits yield curves using Nelson-Siegel (1987), Svensson (1994), and cubic spline methods.
 
-- Version: 0.1.0.9000
+- Version: 0.1.1
 - Install: `install.packages("yieldcurves")`
 - CRAN: https://CRAN.R-project.org/package=yieldcurves
 - GitHub: https://github.com/charlescoverdale/yieldcurves
