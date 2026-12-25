@@ -53,8 +53,16 @@ yc_par_to_zero <- function(maturities, par_rates, frequency = 1) {
       par_bond_value(maturities[i], par_rates[i], nodes, c(known, z),
                      frequency) - 1
     }
-    root <- stats::uniroot(excess_price, interval = c(-0.5, 1),
-                           extendInt = "downX", tol = 1e-14)
+    root <- tryCatch(
+      stats::uniroot(excess_price, interval = c(-0.5, 1),
+                     extendInt = "downX", tol = 1e-14),
+      error = function(e) {
+        cli_abort(c(
+          "No zero rate at {maturities[i]} years reproduces the par rate of {round(100 * par_rates[i], 2)}%.",
+          "i" = "The par rate is too high for the shorter rates in {.arg par_rates}."
+        ))
+      }
+    )
     zero_rates[i] <- root$root
   }
 

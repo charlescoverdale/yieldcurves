@@ -56,6 +56,15 @@ yc_slope <- function(curve) {
 #' directly from the model parameters. For other curves, computes empirical
 #' measures.
 #'
+#' For Svensson curves, `curvature` is `beta2`, the loading on the hump at
+#' `tau1`, and the fit does not order `tau1` and `tau2`. On nearly identical
+#' curves the best fit can put `tau1` on the short hump one day and on the long
+#' hump the next, and `curvature` then changes sign although the curve has
+#' hardly moved. The labels cannot be swapped afterwards, because `tau1` also
+#' sets the decay of the slope term. To follow curvature over time, use
+#' `butterfly_2s5s10s` from [yc_slope()], or Nelson-Siegel curves, which have
+#' one hump.
+#'
 #' @param curve A `yc_curve` object.
 #'
 #' @return A named list with:

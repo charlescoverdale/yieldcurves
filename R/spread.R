@@ -38,16 +38,16 @@ yc_zspread <- function(price, coupon_rate, maturity, curve,
                         compounding = c("annual", "semi_annual",
                                         "continuous")) {
   compounding <- match.arg(compounding)
-  if (!is.numeric(price) || length(price) != 1 || price <= 0) {
+  if (!is.numeric(price) || length(price) != 1 || !is.finite(price) || price <= 0) {
     cli_abort("{.arg price} must be a single positive number.")
   }
-  if (!is.numeric(coupon_rate) || length(coupon_rate) != 1) {
+  if (!is.numeric(coupon_rate) || length(coupon_rate) != 1 || !is.finite(coupon_rate)) {
     cli_abort("{.arg coupon_rate} must be a single numeric value.")
   }
-  if (!is.numeric(maturity) || length(maturity) != 1 || maturity <= 0) {
+  if (!is.numeric(maturity) || length(maturity) != 1 || !is.finite(maturity) || maturity <= 0) {
     cli_abort("{.arg maturity} must be a single positive number.")
   }
-  if (!is.numeric(face) || length(face) != 1 || face <= 0) {
+  if (!is.numeric(face) || length(face) != 1 || !is.finite(face) || face <= 0) {
     cli_abort("{.arg face} must be a single positive number.")
   }
   if (!frequency %in% c(1, 2)) {
@@ -125,20 +125,20 @@ yc_key_rate_duration <- function(coupon_rate, maturity, curve,
                                   compounding = c("annual", "semi_annual",
                                                   "continuous")) {
   compounding <- match.arg(compounding)
-  if (!is.numeric(coupon_rate) || length(coupon_rate) != 1) {
+  if (!is.numeric(coupon_rate) || length(coupon_rate) != 1 || !is.finite(coupon_rate)) {
     cli_abort("{.arg coupon_rate} must be a single numeric value.")
   }
-  if (!is.numeric(maturity) || length(maturity) != 1 || maturity <= 0) {
+  if (!is.numeric(maturity) || length(maturity) != 1 || !is.finite(maturity) || maturity <= 0) {
     cli_abort("{.arg maturity} must be a single positive number.")
   }
   if (!is.numeric(key_rates) || length(key_rates) < 1 ||
       anyNA(key_rates) || any(key_rates <= 0) || anyDuplicated(key_rates)) {
     cli_abort("{.arg key_rates} must be a vector of distinct positive tenors.")
   }
-  if (!is.numeric(shift) || length(shift) != 1 || shift <= 0) {
+  if (!is.numeric(shift) || length(shift) != 1 || !is.finite(shift) || shift <= 0) {
     cli_abort("{.arg shift} must be a single positive number.")
   }
-  if (!is.numeric(face) || length(face) != 1 || face <= 0) {
+  if (!is.numeric(face) || length(face) != 1 || !is.finite(face) || face <= 0) {
     cli_abort("{.arg face} must be a single positive number.")
   }
   if (!frequency %in% c(1, 2)) {

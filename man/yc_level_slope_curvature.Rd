@@ -24,6 +24,16 @@ For Nelson-Siegel or Svensson curves, extracts the estimated factors
 directly from the model parameters. For other curves, computes empirical
 measures.
 }
+\details{
+For Svensson curves, \code{curvature} is \code{beta2}, the loading on the hump at
+\code{tau1}, and the fit does not order \code{tau1} and \code{tau2}. On nearly identical
+curves the best fit can put \code{tau1} on the short hump one day and on the long
+hump the next, and \code{curvature} then changes sign although the curve has
+hardly moved. The labels cannot be swapped afterwards, because \code{tau1} also
+sets the decay of the slope term. To follow curvature over time, use
+\code{butterfly_2s5s10s} from \code{\link[=yc_slope]{yc_slope()}}, or Nelson-Siegel curves, which have
+one hump.
+}
 \examples{
 maturities <- c(0.25, 0.5, 1, 2, 5, 10, 30)
 rates <- c(0.052, 0.050, 0.048, 0.045, 0.042, 0.040, 0.043)

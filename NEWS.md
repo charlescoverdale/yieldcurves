@@ -1,3 +1,34 @@
+# yieldcurves (development version)
+
+## Bug fixes
+
+These came from an audit of every exported function against independent
+calculations. No fitted curve, price, duration or spread was wrong, and
+none changes.
+
+* The README's FRED example now runs. It expected one column per series
+  and got one row, so the fit stopped. It also passed par yields to the fit
+  as zero rates. They are now converted with `yc_par_to_zero()` first: on
+  the values in the audit, the 20-year forward goes from 5.01% to 5.49%.
+
+* `yc_level_slope_curvature()` and `yc_svensson()` help now say that the
+  fit does not order the two humps, so `curvature` (`beta2`) is not
+  comparable between Svensson curves. The help suggests
+  `butterfly_2s5s10s` from `yc_slope()` instead.
+
+* `yc_bond_duration()`, `yc_zspread()` and `yc_key_rate_duration()` stop
+  with a clear message on missing or infinite inputs. A missing coupon or
+  yield used to give `NA`.
+
+* `yc_bond_duration()` stops on a yield at or below -100% per compounding
+  period (-200% for semi-annual). It returned a price of 107 million at
+  -250%.
+
+* `yc_par_to_zero()` says which maturity has no solution, `yc_pca()` stops
+  on data that do not vary instead of returning `NaN`, and
+  `yc_interpolate(method = "log_linear")` warns on par and forward curves,
+  as other functions do.
+
 # yieldcurves 0.1.1
 
 This release fixes a series of correctness faults found in a full audit,

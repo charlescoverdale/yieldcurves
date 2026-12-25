@@ -238,18 +238,22 @@ install.packages("fred")
 # 2. Get a free API key from https://fred.stlouisfed.org/docs/api/api_key.html
 fred::fred_set_key("your_api_key_here")
 
-# 3. Download Treasury constant maturity rates
+# 3. Download Treasury constant maturity rates, one column per series
 library(fred)
-treasury <- fred_series(c("DGS1", "DGS2", "DGS5", "DGS10", "DGS30"))
+ids <- c("DGS1", "DGS2", "DGS5", "DGS10", "DGS30")
+treasury <- fred_series(ids, format = "wide")
 
-# 4. Extract the most recent observation
-latest <- treasury[nrow(treasury), ]
+# 4. Extract the most recent day with every maturity
+latest <- tail(na.omit(treasury), 1)
 maturities <- c(1, 2, 5, 10, 30)
-rates <- as.numeric(latest[, -1]) / 100  # FRED reports percent, convert to decimal
+par_rates <- unlist(latest[, ids]) / 100  # FRED reports percent, convert to decimal
 
-# 5. Fit a yield curve
+# 5. These are par yields with semi-annual coupons: convert them to zero rates
 library(yieldcurves)
-fit <- yc_nelson_siegel(maturities, rates)
+zeros <- yc_par_to_zero(maturities, par_rates, frequency = 2)
+
+# 6. Fit a yield curve
+fit <- yc_nelson_siegel(zeros$maturity, zeros$zero_rate)
 plot(fit)
 ```
 

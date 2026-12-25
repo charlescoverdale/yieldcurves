@@ -90,6 +90,10 @@ yc_pca <- function(curves_matrix, n_components = 3, scale = FALSE) {
     cli_abort("{.arg curves_matrix} must have at least 2 columns (tenors).")
   }
 
+  if (all(apply(curves_matrix, 2, function(v) diff(range(v))) == 0)) {
+    cli_abort("{.arg curves_matrix} does not vary over time, so it has no principal components.")
+  }
+
   n_components <- min(n_components, ncol(curves_matrix), nrow(curves_matrix) - 1)
 
   pca <- prcomp(curves_matrix, center = TRUE, scale. = scale)

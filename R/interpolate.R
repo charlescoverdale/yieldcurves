@@ -43,6 +43,9 @@ yc_interpolate <- function(curve, maturities,
     return(yc_predict(curve, maturities))
   }
 
+  # Log discount factors only mean something for zero rates
+  if (method == "log_linear") warn_if_not_zero(curve, "yc_interpolate")
+
   # For observed curves, interpolate
   obs_m <- curve$maturities
   obs_r <- curve$rates

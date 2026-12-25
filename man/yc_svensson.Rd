@@ -55,6 +55,11 @@ parameters at which the factor loadings are nearly collinear (condition
 number above 1,000: \eqn{\tau_1} close to \eqn{\tau_2}, or a decay
 parameter far below the shortest maturity) are excluded, since there the
 betas explode in offsetting pairs.
+
+The fit does not require \eqn{\tau_1 < \tau_2}. The model is not symmetric
+in the two humps, because \eqn{\tau_1} also sets the decay of the slope term,
+so both orders are searched and the closer fit is returned. Look at \code{tau1}
+and \code{tau2} before comparing \code{beta2} or \code{beta3} between curves.
 }
 \examples{
 maturities <- c(0.25, 0.5, 1, 2, 3, 5, 7, 10, 20, 30)

@@ -14,6 +14,11 @@
 #' parameter far below the shortest maturity) are excluded, since there the
 #' betas explode in offsetting pairs.
 #'
+#' The fit does not require \eqn{\tau_1 < \tau_2}. The model is not symmetric
+#' in the two humps, because \eqn{\tau_1} also sets the decay of the slope term,
+#' so both orders are searched and the closer fit is returned. Look at `tau1`
+#' and `tau2` before comparing `beta2` or `beta3` between curves.
+#'
 #' @param maturities Numeric vector of maturities in years.
 #' @param rates Numeric vector of observed yields as decimals.
 #' @param tau1_init Numeric. Starting value for the first decay parameter,

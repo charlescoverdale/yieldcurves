@@ -106,16 +106,16 @@ yc_bond_duration <- function(face = 100, coupon_rate, maturity, yield,
                                               "continuous")) {
   compounding <- match.arg(compounding)
 
-  if (!is.numeric(face) || length(face) != 1 || face <= 0) {
+  if (!is.numeric(face) || length(face) != 1 || !is.finite(face) || face <= 0) {
     cli_abort("{.arg face} must be a single positive number.")
   }
-  if (!is.numeric(coupon_rate) || length(coupon_rate) != 1) {
+  if (!is.numeric(coupon_rate) || length(coupon_rate) != 1 || !is.finite(coupon_rate)) {
     cli_abort("{.arg coupon_rate} must be a single numeric value.")
   }
-  if (!is.numeric(maturity) || length(maturity) != 1 || maturity <= 0) {
+  if (!is.numeric(maturity) || length(maturity) != 1 || !is.finite(maturity) || maturity <= 0) {
     cli_abort("{.arg maturity} must be a single positive number.")
   }
-  if (!is.numeric(yield) || length(yield) != 1) {
+  if (!is.numeric(yield) || length(yield) != 1 || !is.finite(yield)) {
     cli_abort("{.arg yield} must be a single numeric value.")
   }
   if (!frequency %in% c(1, 2)) {
@@ -145,6 +145,9 @@ yc_bond_duration <- function(face = 100, coupon_rate, maturity, yield,
     # at its exact time: DF_i = (1 + y/m)^(-m * t_i)
     m <- if (compounding == "annual") 1 else 2
     y_per <- yield / m
+    if (y_per <= -1) {
+      cli_abort("{.arg yield} must be above {-100 * m}% with {m} compounding period{?s} a year.")
+    }
     disc <- (1 + y_per)^(-m * times)
     price <- sum(cf * disc)
 
