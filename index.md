@@ -207,9 +207,9 @@ result$zspread
 ### Decompose yield curve movements with PCA
 
 Principal component analysis decomposes a time series of yield curves
-into orthogonal factors. Litterman and Scheinkman (1991) showed that
-three factors (level, slope, curvature) explain over 95% of yield curve
-movements.
+into orthogonal factors. Litterman and Scheinkman (1991) found that
+three factors (level, steepness and curvature) account for most of the
+variation in bond returns.
 
 ``` r
 
