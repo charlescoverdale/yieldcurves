@@ -1,4 +1,4 @@
-\begin{thebibliography}{19}
+\begin{thebibliography}{18}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
@@ -66,11 +66,6 @@ R.~S. G\"urkaynak, B.~Sack, and J.~H. Wright.
 \newblock The {U.S.} {T}reasury yield curve: 1961 to the present.
 \newblock \emph{Journal of Monetary Economics}, 54\penalty0 (8):\penalty0 2291--2304, 2007.
 \newblock \doi{10.1016/j.jmoneco.2007.06.029}.
-
-\bibitem[Hicks(1939)]{hicks1939value}
-J.~R. Hicks.
-\newblock \emph{Value and Capital: An Inquiry into Some Fundamental Principles of Economic Theory}.
-\newblock Clarendon Press, Oxford, 1939.
 
 \bibitem[Ho(1992)]{ho1992key}
 T.~S.~Y. Ho.

@@ -64,7 +64,7 @@ segments. 60 seconds.
 
 ## What is already out there
 
-- **`YieldCurve`**: Nelson-Siegel and Svensson fits only; requires xts/zoo; no duration, convexity, PCA, or carry\footnote{\scriptsize Guirreri (2022), \textit{YieldCurve: Modelling and Estimation of the Yield Curve}, R package v5.2.}
+- **`YieldCurve`**: Nelson-Siegel and Svensson fits only; requires xts/zoo; no duration, convexity, PCA, or carry\footnote{\scriptsize Guirreri (2022), \textit{YieldCurve: Modelling and Estimation of the Yield Curve}, R package v5.1.}
 - **`termstrc`**: broader coverage but archived from CRAN in 2018; no current maintenance
 - **`fBonds`**: bond-pricing primitives only; no curve estimation
 - **Bespoke scripts**: central-bank desks reimplement the same pipeline in-house
@@ -272,7 +272,7 @@ That is the entire user experience. No xts or zoo required. 60 seconds.
 
 **Question.** *How has the US Treasury term structure evolved across the pandemic monetary cycle?*
 
-**Why this case.** Flagship global benchmark curve. Three distinct regimes in a five-year window: pre-pandemic flat-and-low, October 2023 peak inversion, current re-steepening. Reproducible with three public function calls from the `yc_curve` interface\footnote{\scriptsize Bauer \& Rudebusch (2020), \textit{Interest rates under falling stars}, American Economic Review 110(5).}.
+**Why this case.** Flagship global benchmark curve. Three distinct regimes in a five-year window: pre-pandemic flat-and-low, October 2023 peak inversion, current re-steepening. Reproducible with three public function calls from the `yc_curve` interface.
 
 ::: notes
 Setup only. No results on this slide. Point forward: hero figure is

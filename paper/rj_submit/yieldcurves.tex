@@ -55,12 +55,13 @@ series.
 \textbf{Parametric smoothing.} \citet{nelson1987parsimonious} proposed a
 four-parameter functional form consisting of a level component, a
 slope component decaying exponentially with maturity, and a
-curvature component producing a medium-maturity hump. Over two
-decades later the Nelson-Siegel form remains the workhorse of
-central-bank yield-curve estimation, used by the Federal Reserve,
-the European Central Bank, the Bank of Canada, and over twenty
-other central banks in the Bank for International Settlements
-survey \citep{bis2005zero}.
+curvature component producing a medium-maturity hump. Most of the thirteen
+central banks surveyed by the Bank for International Settlements in 2005
+used this form or Svensson's extension of it, while Canada, Japan, the
+United Kingdom, and the United States used smoothing splines
+\citep{bis2005zero}.
+The Federal Reserve also publishes a six-parameter Svensson curve
+following \citet{gurkaynak2007us}.
 
 \citet{svensson1994estimating} generalises Nelson-Siegel with a second
 curvature term, giving a six-parameter form with enough flexibility
@@ -70,12 +71,9 @@ can be interpreted as dynamic latent factors (level, slope,
 curvature), reframing the curve as a vector autoregression in
 parameter space and providing a natural forecasting model;
 \citet{diebold2013yield} provide the textbook treatment. \citet{gurkaynak2007us}
-publish a real-time Svensson curve for the US Treasury market that
-has become the standard research dataset for term-structure
-studies. \citet{bauer2020interest} document that the long-run component
-of that curve, corresponding to Nelson-Siegel's \(\beta_0\), has
-drifted noticeably downward over the past four decades as the
-perceived level of the long-run neutral rate has fallen.
+publish daily US Treasury curves from 1961. \citet{bauer2020interest} show that
+the long-run trends in inflation and real interest rates move over time,
+and that allowing for this matters for modelling Treasury yields.
 
 \textbf{Non-parametric smoothing.} Cubic splines
 \citep{mcculloch1971measuring} and tension splines
@@ -88,8 +86,7 @@ non-parametric interpolation alongside the parametric fits.
 \textbf{Risk measures.} \citet{macaulay1938movements} defined duration as the
 value-weighted average time to a bond's cash flows; modified
 duration, the sensitivity of bond price to a parallel shift in
-yields, is the Macaulay quantity divided by \((1 + y/k)\)
-\citep{hicks1939value}. Convexity is the second derivative. The
+yields, is the Macaulay quantity divided by \((1 + y/k)\). Convexity is the second derivative. The
 Z-spread is the constant additive shift to the zero-coupon curve
 that prices a bond at par. Key rate durations \citep{ho1992key}
 decompose a bond's overall duration into exposures to movements at
@@ -97,12 +94,10 @@ specific points on the curve. These measures are the inputs to
 portfolio hedging and scenario analysis and must be computed
 against a smoothed curve rather than a raw set of quoted yields.
 
-\textbf{Factor decomposition.} \citet{litterman1991common} showed that the
-first three principal components of US Treasury yield changes
-explain over 97 per cent of daily variation and have robust
-interpretations as level, slope, and curvature factors. A
-thirty-year panel of monthly curves still reproduces this
-decomposition almost exactly. The 2s10s and 2s30s spreads and the
+\textbf{Factor decomposition.} \citet{litterman1991common} found that
+three factors, which they called level, steepness, and curvature, account
+for most of the variation in the returns on US Treasury bonds. The monthly curves used below,
+from 2019 on, show the same three shapes. The 2s10s and 2s30s spreads and the
 2s-5s-10s butterfly are the daily curve-shape indicators traders
 and central-bank economists watch. More formally,
 \citet{diebold2006forecasting} reframe Nelson-Siegel as a dynamic factor
@@ -290,9 +285,8 @@ nearly orthogonal, produce the classical level-slope-curvature
 pattern documented in \citet{litterman1991common}, and explain 97 per
 cent, 3 per cent, and 1 per cent of variation respectively,
 cumulating to 99.9 per cent. The default \code{scale = FALSE} runs
-PCA on the covariance of yield changes, so level-heavy samples
-like this one assign more variance to PC1 than long-run figures in
-\citet{litterman1991common}; users studying shorter, rangebound samples
+PCA on the covariance of yield changes, so a sample dominated by moves in the level of rates, like this one,
+assigns almost all of the variance to PC1; users studying shorter, rangebound samples
 may prefer \code{scale = TRUE}.
 
 \begin{figure}[H]
