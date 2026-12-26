@@ -11,7 +11,7 @@ measures."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">yieldcurves</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -71,6 +71,17 @@ rate).</p></dd>
 
 
 </dl></div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>For Svensson curves, <code>curvature</code> is <code>beta2</code>, the loading on the hump at
+<code>tau1</code>, and the fit does not order <code>tau1</code> and <code>tau2</code>. On nearly identical
+curves the best fit can put <code>tau1</code> on the short hump one day and on the long
+hump the next, and <code>curvature</code> then changes sign although the curve has
+hardly moved. The labels cannot be swapped afterwards, because <code>tau1</code> also
+sets the decay of the slope term. To follow curvature over time, use
+<code>butterfly_2s5s10s</code> from <code><a href="yc_slope.html">yc_slope()</a></code>, or Nelson-Siegel curves, which have
+one hump.</p>
+    </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>

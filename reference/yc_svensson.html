@@ -13,7 +13,7 @@ humps."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">yieldcurves</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -113,6 +113,10 @@ parameters at which the factor loadings are nearly collinear (condition
 number above 1,000: \(\tau_1\) close to \(\tau_2\), or a decay
 parameter far below the shortest maturity) are excluded, since there the
 betas explode in offsetting pairs.</p>
+<p>The fit does not require \(\tau_1 &lt; \tau_2\). The model is not symmetric
+in the two humps, because \(\tau_1\) also sets the decay of the slope term,
+so both orders are searched and the closer fit is returned. Look at <code>tau1</code>
+and <code>tau2</code> before comparing <code>beta2</code> or <code>beta3</code> between curves.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

@@ -1,5 +1,47 @@
 # Changelog
 
+## yieldcurves (development version)
+
+### Bug fixes
+
+These came from an audit of every exported function against independent
+calculations. No fitted curve, price, duration or spread was wrong, and
+none changes.
+
+- The README’s FRED example now runs. It expected one column per series
+  and got one row, so the fit stopped. It also passed par yields to the
+  fit as zero rates. They are now converted with
+  [`yc_par_to_zero()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_par_to_zero.md)
+  first: on the values in the audit, the 20-year forward goes from 5.01%
+  to 5.49%.
+
+- [`yc_level_slope_curvature()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_level_slope_curvature.md)
+  and
+  [`yc_svensson()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_svensson.md)
+  help now say that the fit does not order the two humps, so `curvature`
+  (`beta2`) is not comparable between Svensson curves. The help suggests
+  `butterfly_2s5s10s` from
+  [`yc_slope()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_slope.md)
+  instead.
+
+- [`yc_bond_duration()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_bond_duration.md),
+  [`yc_zspread()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_zspread.md)
+  and
+  [`yc_key_rate_duration()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_key_rate_duration.md)
+  stop with a clear message on missing or infinite inputs. A missing
+  coupon or yield used to give `NA`.
+
+- [`yc_bond_duration()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_bond_duration.md)
+  stops on a yield at or below -100% per compounding period (-200% for
+  semi-annual). It returned a price of 107 million at -250%.
+
+- [`yc_par_to_zero()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_par_to_zero.md)
+  says which maturity has no solution,
+  [`yc_pca()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_pca.md)
+  stops on data that do not vary instead of returning `NaN`, and
+  `yc_interpolate(method = "log_linear")` warns on par and forward
+  curves, as other functions do.
+
 ## yieldcurves 0.1.1
 
 CRAN release: 2026-12-14

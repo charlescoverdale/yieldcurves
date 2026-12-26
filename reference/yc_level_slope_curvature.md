@@ -33,6 +33,18 @@ A named list with:
   Curvature factor (beta2 for NS/Svensson, or 2\*mid - short - long
   rate).
 
+## Details
+
+For Svensson curves, `curvature` is `beta2`, the loading on the hump at
+`tau1`, and the fit does not order `tau1` and `tau2`. On nearly
+identical curves the best fit can put `tau1` on the short hump one day
+and on the long hump the next, and `curvature` then changes sign
+although the curve has hardly moved. The labels cannot be swapped
+afterwards, because `tau1` also sets the decay of the slope term. To
+follow curvature over time, use `butterfly_2s5s10s` from
+[`yc_slope()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_slope.md),
+or Nelson-Siegel curves, which have one hump.
+
 ## Examples
 
 ``` r

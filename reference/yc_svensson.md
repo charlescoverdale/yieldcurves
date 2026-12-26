@@ -71,6 +71,12 @@ number above 1,000: \\\tau_1\\ close to \\\tau_2\\, or a decay parameter
 far below the shortest maturity) are excluded, since there the betas
 explode in offsetting pairs.
 
+The fit does not require \\\tau_1 \< \tau_2\\. The model is not
+symmetric in the two humps, because \\\tau_1\\ also sets the decay of
+the slope term, so both orders are searched and the closer fit is
+returned. Look at `tau1` and `tau2` before comparing `beta2` or `beta3`
+between curves.
+
 ## References
 
 Svensson, L.E.O. (1994). Estimating and Interpreting Forward Interest

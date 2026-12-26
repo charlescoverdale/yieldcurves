@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">yieldcurves</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,6 +32,18 @@
       <small>Source: <a href="https://github.com/charlescoverdale/yieldcurves/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="development version" id="yieldcurves-development-version">yieldcurves (development version)<a class="anchor" aria-label="anchor" href="#yieldcurves-development-version"></a></h2>
+<div class="section level3">
+<h3 id="bug-fixes-development-version">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-development-version"></a></h3>
+<p>These came from an audit of every exported function against independent calculations. No fitted curve, price, duration or spread was wrong, and none changes.</p>
+<ul><li><p>The README’s FRED example now runs. It expected one column per series and got one row, so the fit stopped. It also passed par yields to the fit as zero rates. They are now converted with <code><a href="../reference/yc_par_to_zero.html">yc_par_to_zero()</a></code> first: on the values in the audit, the 20-year forward goes from 5.01% to 5.49%.</p></li>
+<li><p><code><a href="../reference/yc_level_slope_curvature.html">yc_level_slope_curvature()</a></code> and <code><a href="../reference/yc_svensson.html">yc_svensson()</a></code> help now say that the fit does not order the two humps, so <code>curvature</code> (<code>beta2</code>) is not comparable between Svensson curves. The help suggests <code>butterfly_2s5s10s</code> from <code><a href="../reference/yc_slope.html">yc_slope()</a></code> instead.</p></li>
+<li><p><code><a href="../reference/yc_bond_duration.html">yc_bond_duration()</a></code>, <code><a href="../reference/yc_zspread.html">yc_zspread()</a></code> and <code><a href="../reference/yc_key_rate_duration.html">yc_key_rate_duration()</a></code> stop with a clear message on missing or infinite inputs. A missing coupon or yield used to give <code>NA</code>.</p></li>
+<li><p><code><a href="../reference/yc_bond_duration.html">yc_bond_duration()</a></code> stops on a yield at or below -100% per compounding period (-200% for semi-annual). It returned a price of 107 million at -250%.</p></li>
+<li><p><code><a href="../reference/yc_par_to_zero.html">yc_par_to_zero()</a></code> says which maturity has no solution, <code><a href="../reference/yc_pca.html">yc_pca()</a></code> stops on data that do not vary instead of returning <code>NaN</code>, and <code>yc_interpolate(method = "log_linear")</code> warns on par and forward curves, as other functions do.</p></li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.1" id="yieldcurves-011">yieldcurves 0.1.1<a class="anchor" aria-label="anchor" href="#yieldcurves-011"></a></h2><p class="text-muted">CRAN release: 2026-12-14</p>
 <p>This release fixes a series of correctness faults found in a full audit, several of which change results. Each fix is covered by tests against independent calculations (<code>tests/testthat/test-reference-values.R</code>).</p>
