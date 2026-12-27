@@ -7,7 +7,8 @@
 yc_forward(curve, maturities = NULL, horizon = NULL)
 }
 \arguments{
-\item{curve}{A \code{yc_curve} object.}
+\item{curve}{A \code{yc_curve} object of zero rates. For a curve that already
+holds forward rates, use \code{\link[=yc_predict]{yc_predict()}}.}
 
 \item{maturities}{Optional numeric vector of maturities at which to
 compute forward rates. If NULL, uses the curve's own maturities.}
@@ -26,8 +27,11 @@ instantaneous forward rates or forward-forward rates between two tenors.
 The instantaneous forward rate is derived as:
 \deqn{f(m) = r(m) + m \cdot r'(m)}
 and the forward-forward rate from \eqn{t} to \eqn{t + h} as
-\eqn{[r(t + h)(t + h) - r(t) t] / h}. Both treat the curve's rates as
-continuously compounded zero rates.
+\eqn{[r(t + h)(t + h) - r(t) t] / h}. Both formulas are for continuously
+compounded zero rates, and a curve that does not state its compounding is
+read that way. If the curve states another (see \code{\link[=yc_curve]{yc_curve()}}), its rates
+are converted first and the forward rates are returned with the curve's
+own compounding, so a flat curve has forward rates equal to its zero rate.
 
 For Nelson-Siegel and Svensson curves \eqn{r'(m)} is analytical, and for
 cubic splines it is the spline's derivative. An observed curve is linear

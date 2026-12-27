@@ -7,20 +7,10 @@ test_that("yc_slope returns named list", {
                      "spread_3m10y", "butterfly_2s5s10s") %in% names(result)))
 })
 
-test_that("yc_slope 2s10s is negative for normal curve", {
-  d <- make_us_yields()
-  fit <- yc_nelson_siegel(d$maturities, d$rates)
-  result <- yc_slope(fit)
-  # 10Y < 2Y in our test data (slight inversion at long end)
-  expect_true(is.numeric(result$spread_2s10s))
-})
-
-test_that("yc_slope 2s10s is positive for inverted curve", {
+test_that("yc_slope 2s10s is negative for an inverted curve", {
   d <- make_inverted_yields()
   fit <- yc_nelson_siegel(d$maturities, d$rates)
-  result <- yc_slope(fit)
-  # Inverted: 2Y > 10Y, so 10Y - 2Y should be negative
-  expect_true(result$spread_2s10s < 0)
+  expect_lt(yc_slope(fit)$spread_2s10s, 0)
 })
 
 test_that("yc_slope returns NA for out-of-range tenors", {

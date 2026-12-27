@@ -39,7 +39,7 @@ test_that("yc_carry rejects maturities <= horizon", {
 test_that("yc_carry on flat curve gives zero rolldown", {
   d <- make_flat_yields()
   fit <- yc_nelson_siegel(d$maturities, d$rates)
-  result <- yc_carry(fit, maturities = c(2, 5, 10))
+  result <- yc_carry(fit, maturities = c(2, 5, 10), funding_rate = 0.04)
   # On a flat curve, roll-down should be approximately 0
   expect_equal(result$rolldown, rep(0, 3), tolerance = 0.001)
 })

@@ -20,10 +20,13 @@ test_that("bond functions refuse missing and infinite inputs", {
 })
 
 test_that("yields that leave no discount factor are refused", {
-  expect_error(yc_bond_duration(coupon_rate = 0.04, maturity = 5, yield = -2.5),
-               "above -200%")
-  expect_error(yc_bond_duration(coupon_rate = 0.04, maturity = 5, yield = -1,
-                                compounding = "annual"), "above -100%")
+  # (yields this size also give the warning about per cent)
+  suppressWarnings({
+    expect_error(yc_bond_duration(coupon_rate = 0.04, maturity = 5,
+                                  yield = -2.5), "above -200%")
+    expect_error(yc_bond_duration(coupon_rate = 0.04, maturity = 5, yield = -1,
+                                  compounding = "annual"), "above -100%")
+  })
   # Negative yields themselves are fine: a 5-year zero at -0.5%
   b <- yc_bond_duration(coupon_rate = 0, maturity = 5, yield = -0.005,
                         compounding = "annual")
@@ -32,7 +35,7 @@ test_that("yields that leave no discount factor are refused", {
 
 test_that("yc_par_to_zero() names the par rate that has no solution", {
   # Two coupons of 90% already discount to more than par at any final rate
-  expect_error(yc_par_to_zero(1:3, c(0.02, 0.02, 0.90)), "3 years.*90%")
+  expect_error(yc_par_to_zero(1:3, c(0.02, 0.02, 0.90)), "3Y.*90%")
 })
 
 test_that("yc_pca() refuses data that do not vary", {

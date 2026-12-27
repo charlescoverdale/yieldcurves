@@ -6,8 +6,10 @@
 #' @param curve A `yc_curve` object.
 #' @param maturities Optional numeric vector of maturities. If NULL,
 #'   uses the curve's own maturities.
-#' @param compounding Character. Compounding convention: `"continuous"`
-#'   (default), `"annual"`, or `"semi_annual"`.
+#' @param compounding Character. How the curve's rates are compounded:
+#'   `"continuous"` (default), `"annual"`, or `"semi_annual"`. Leave it out
+#'   when the curve states its own (see [yc_curve()]): that one is used, and
+#'   asking for another is an error.
 #'
 #' @return A data frame with columns `maturity`, `macaulay_duration`,
 #'   `modified_duration`, and `convexity`.
@@ -23,7 +25,8 @@ yc_duration <- function(curve, maturities = NULL,
                                          "semi_annual")) {
   validate_yc_curve(curve)
   warn_if_not_zero(curve, "yc_duration")
-  compounding <- match.arg(compounding)
+  given <- !missing(compounding)
+  compounding <- curve_compounding(curve, match.arg(compounding), given)
 
   if (is.null(maturities)) {
     maturities <- curve$maturities
@@ -86,7 +89,8 @@ yc_duration <- function(curve, maturities = NULL,
 #'   2 for semi-annual (default). Sets the cash-flow schedule.
 #' @param compounding Character. Compounding convention of `yield`:
 #'   `"semi_annual"` (default), `"annual"`, or `"continuous"`. Sets how
-#'   cash flows are discounted, independently of `frequency`.
+#'   cash flows are discounted, independently of `frequency`: for a bond with
+#'   annual coupons and an annual yield, set both.
 #'
 #' @return A list with components `macaulay_duration`, `modified_duration`,
 #'   `convexity`, and `price` (dirty price).
@@ -106,21 +110,11 @@ yc_bond_duration <- function(face = 100, coupon_rate, maturity, yield,
                                               "continuous")) {
   compounding <- match.arg(compounding)
 
-  if (!is.numeric(face) || length(face) != 1 || !is.finite(face) || face <= 0) {
-    cli_abort("{.arg face} must be a single positive number.")
-  }
-  if (!is.numeric(coupon_rate) || length(coupon_rate) != 1 || !is.finite(coupon_rate)) {
-    cli_abort("{.arg coupon_rate} must be a single numeric value.")
-  }
-  if (!is.numeric(maturity) || length(maturity) != 1 || !is.finite(maturity) || maturity <= 0) {
-    cli_abort("{.arg maturity} must be a single positive number.")
-  }
-  if (!is.numeric(yield) || length(yield) != 1 || !is.finite(yield)) {
-    cli_abort("{.arg yield} must be a single numeric value.")
-  }
-  if (!frequency %in% c(1, 2)) {
-    cli_abort("{.arg frequency} must be 1 (annual) or 2 (semi-annual).")
-  }
+  validate_positive_scalar(face, "face")
+  validate_rate(coupon_rate, "coupon_rate")
+  validate_positive_scalar(maturity, "maturity")
+  validate_rate(yield, "yield")
+  validate_frequency(frequency)
 
   # Cash flows on the true remaining payment dates (see bond_cash_flows())
   sched <- bond_cash_flows(face, coupon_rate, maturity, frequency)

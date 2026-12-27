@@ -9,7 +9,8 @@ yc_cubic_spline(
   rates,
   method = c("natural", "fmm"),
   type = c("zero", "par", "forward"),
-  date = NULL
+  date = NULL,
+  compounding = NULL
 )
 }
 \arguments{
@@ -24,6 +25,11 @@ yc_cubic_spline(
 \code{"forward"}.}
 
 \item{date}{Optional Date for the curve.}
+
+\item{compounding}{How the rates are compounded: \code{"continuous"},
+\code{"annual"}, or \code{"semi_annual"}. Default is \code{NULL}, not stated. The fit is
+the same either way; the functions that use the curve need it (see
+\code{\link[=yc_curve]{yc_curve()}}).}
 }
 \value{
 A \code{yc_curve} object with \code{method = "cubic_spline"}.

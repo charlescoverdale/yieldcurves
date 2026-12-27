@@ -1,4 +1,4 @@
-\begin{thebibliography}{18}
+\begin{thebibliography}{17}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
@@ -21,12 +21,6 @@ A.~Ang and M.~Piazzesi.
 {Bank for International Settlements}.
 \newblock Zero-coupon yield curves: Technical documentation.
 \newblock BIS Papers~25, Bank for International Settlements, 2005.
-
-\bibitem[Bauer and Rudebusch(2020)]{bauer2020interest}
-M.~D. Bauer and G.~D. Rudebusch.
-\newblock Interest rates under falling stars.
-\newblock \emph{American Economic Review}, 110\penalty0 (5):\penalty0 1316--1354, 2020.
-\newblock \doi{10.1257/aer.20171822}.
 
 \bibitem[Christensen et~al.(2011)Christensen, Diebold, and Rudebusch]{christensen2011affine}
 J.~H.~E. Christensen, F.~X. Diebold, and G.~D. Rudebusch.

@@ -195,7 +195,7 @@ test_that("rate functions warn on a curve that is not zero rates", {
   expect_warning(yc_forward(par_curve), "zero rates")
   expect_warning(yc_discount(par_curve), "zero rates")
   expect_warning(yc_duration(par_curve), "zero rates")
-  expect_warning(yc_carry(par_curve, horizon = 0.5), "zero rates")
+  expect_warning(yc_carry(par_curve, horizon = 1), "zero rates")
   expect_warning(
     yc_zspread(price = 100, coupon_rate = 0.04, maturity = 2,
                curve = par_curve),
@@ -321,5 +321,5 @@ test_that("a single-point observed curve is flat", {
   }
   expect_equal(yc_forward(c1)$forward_rate, 0.04)
   expect_equal(yc_forward(c1, horizon = 1)$forward_rate, 0.04)
-  expect_equal(yc_carry(c1)$total, 0)
+  expect_equal(yc_carry(c1, funding_rate = 0.04)$total, 0)
 })

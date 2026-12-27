@@ -17,7 +17,8 @@
 #' @param par_rates Numeric vector of par rates as decimals.
 #' @param frequency Integer. Coupon frequency per year: 1 for annual
 #'   (default) or 2 for semi-annual. Also the compounding frequency of the
-#'   zero rates.
+#'   zero rates: say so when you make a curve from them, as the example does,
+#'   or functions that expect continuous compounding will misread them.
 #'
 #' @return A data frame with columns `maturity` and `zero_rate`.
 #'
@@ -25,7 +26,12 @@
 #' @examples
 #' maturities <- c(1, 2, 3, 5, 10)
 #' par_rates <- c(0.040, 0.042, 0.043, 0.044, 0.045)
-#' yc_par_to_zero(maturities, par_rates)
+#' zeros <- yc_par_to_zero(maturities, par_rates)
+#' zeros
+#'
+#' # The zero rates are compounded once a year: tell the curve
+#' curve <- yc_curve(zeros$maturity, zeros$zero_rate, compounding = "annual")
+#' yc_discount(curve)
 #'
 #' # Semi-annual coupons, starting with a 3-month bill
 #' yc_par_to_zero(c(0.25, 0.5, 1, 2), c(0.04, 0.041, 0.042, 0.043),
@@ -58,7 +64,7 @@ yc_par_to_zero <- function(maturities, par_rates, frequency = 1) {
                      extendInt = "downX", tol = 1e-14),
       error = function(e) {
         cli_abort(c(
-          "No zero rate at {maturities[i]} years reproduces the par rate of {round(100 * par_rates[i], 2)}%.",
+          "No zero rate at {maturities[i]}Y reproduces the par rate of {round(100 * par_rates[i], 2)}%.",
           "i" = "The par rate is too high for the shorter rates in {.arg par_rates}."
         ))
       }
@@ -87,7 +93,8 @@ yc_par_to_zero <- function(maturities, par_rates, frequency = 1) {
 #'
 #' @param maturities Numeric vector of distinct maturities in years.
 #' @param zero_rates Numeric vector of zero rates as decimals, compounded
-#'   `frequency` times a year.
+#'   `frequency` times a year. Convert continuously compounded rates `r`
+#'   first: `frequency * (exp(r / frequency) - 1)`.
 #' @param frequency Integer. Coupon frequency per year: 1 for annual
 #'   (default) or 2 for semi-annual.
 #'
@@ -153,14 +160,4 @@ par_bond_value <- function(maturity, rate, nodes, zeros, frequency) {
   sched <- par_schedule(maturity, frequency)
   df <- periodic_df(nodes, zeros, sched$times, frequency)
   rate * sum(sched$accrual * df) + df[length(df)]
-}
-
-#' Validate a coupon frequency
-#' @noRd
-validate_frequency <- function(frequency) {
-  if (!is.numeric(frequency) || length(frequency) != 1 ||
-      !frequency %in% c(1, 2)) {
-    cli_abort("{.arg frequency} must be 1 (annual) or 2 (semi-annual).")
-  }
-  invisible(frequency)
 }

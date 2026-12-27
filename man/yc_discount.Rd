@@ -16,8 +16,10 @@ yc_discount(
 \item{maturities}{Optional numeric vector of maturities. If NULL, uses
 the curve's own maturities.}
 
-\item{compounding}{Character. Compounding convention: \code{"continuous"}
-(default), \code{"annual"}, or \code{"semi_annual"}.}
+\item{compounding}{Character. How the curve's rates are compounded:
+\code{"continuous"} (default), \code{"annual"}, or \code{"semi_annual"}. Leave it out
+when the curve states its own (see \code{\link[=yc_curve]{yc_curve()}}): that one is used, and
+asking for another is an error.}
 }
 \value{
 A data frame with columns \code{maturity} and \code{discount_factor}.

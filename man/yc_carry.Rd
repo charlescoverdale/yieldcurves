@@ -17,8 +17,11 @@ exceed \code{horizon}.}
 (one month).}
 
 \item{funding_rate}{Optional numeric. Annualised funding rate for the
-holding period, as a decimal. If NULL, uses the curve's rate at
-\code{horizon} (the term rate for the holding period).}
+holding period, as a decimal, with the same compounding as the curve. If
+NULL, uses the curve's rate at \code{horizon} (the term rate for the holding
+period). If the curve starts later than that, an observed or spline curve
+gives its shortest rate and a fitted model is extrapolated, with a
+warning when the curve starts more than three months after \code{horizon}.}
 }
 \value{
 A data frame with columns \code{maturity}, \code{carry}, \code{rolldown}, and
@@ -30,9 +33,11 @@ if the curve does not move, into carry (yield income minus funding cost)
 and roll-down (the gain as the bond slides down the curve).
 }
 \details{
-Rates are treated as continuously compounded zero rates. For a bond
-with maturity \eqn{m} held for horizon \eqn{h}, the log return in excess
-of funding splits exactly into
+The curve's rates are zero rates. They are read as continuously
+compounded unless the curve states another compounding (see
+\code{\link[=yc_curve]{yc_curve()}}), in which case they are converted first. For a bond with
+maturity \eqn{m} held for horizon \eqn{h}, the log return in excess of
+funding splits exactly into
 \deqn{\text{carry} = (r(m) - f) h, \quad
 \text{rolldown} = (r(m) - r(m - h)) (m - h)}
 where \eqn{f} is the funding rate. Both are returns over the horizon

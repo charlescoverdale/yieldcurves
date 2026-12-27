@@ -12,7 +12,9 @@
 #' parameters at which the factor loadings are nearly collinear (condition
 #' number above 1,000: \eqn{\tau_1} close to \eqn{\tau_2}, or a decay
 #' parameter far below the shortest maturity) are excluded, since there the
-#' betas explode in offsetting pairs.
+#' betas explode in offsetting pairs. Large offsetting betas can still occur
+#' below that limit. The fitted curve is not affected, but the parameters
+#' should not be read one by one: see [yc_level_slope_curvature()].
 #'
 #' The fit does not require \eqn{\tau_1 < \tau_2}. The model is not symmetric
 #' in the two humps, because \eqn{\tau_1} also sets the decay of the slope term,
@@ -31,8 +33,16 @@
 #'   Must be the same length as `maturities`. If NULL (default), all
 #'   observations are equally weighted.
 #' @param type Character. Rate type: `"zero"` (default), `"par"`, or
-#'   `"forward"`.
+#'   `"forward"` (instantaneous forward rates). The model has one formula for
+#'   zero rates and another, with the same parameters, for forward rates;
+#'   `type = "forward"` fits the second. It has none for par rates: for them
+#'   the zero-rate formula is only a smoothing device, and the parameters are
+#'   not the model's.
 #' @param date Optional Date for the curve.
+#' @param compounding How the rates are compounded: `"continuous"`,
+#'   `"annual"`, or `"semi_annual"`. Default is `NULL`, not stated. The fit is
+#'   the same either way; the functions that use the curve need it (see
+#'   [yc_curve()]).
 #'
 #' @return A `yc_curve` object with `method = "svensson"` and `params`
 #'   containing `beta0`, `beta1`, `beta2`, `beta3`, `tau1`, and `tau2`.
@@ -52,8 +62,9 @@
 yc_svensson <- function(maturities, rates, tau1_init = 1, tau2_init = 5,
                          weights = NULL,
                          type = c("zero", "par", "forward"),
-                         date = NULL) {
+                         date = NULL, compounding = NULL) {
   type <- match.arg(type)
+  compounding <- validate_compounding(compounding)
   validate_maturities(maturities)
   validate_rates(rates, length(maturities))
   validate_positive_scalar(tau1_init, "tau1_init")
@@ -65,9 +76,7 @@ yc_svensson <- function(maturities, rates, tau1_init = 1, tau2_init = 5,
     cli_warn("Svensson model has 6 parameters; fitting with fewer than 6 data points may be unreliable.")
   }
 
-  if (!is.null(date) && !inherits(date, "Date")) {
-    cli_abort("{.arg date} must be a {.cls Date} or NULL.")
-  }
+  validate_date(date)
 
   # Sort by maturity
   ord <- order(maturities)
@@ -90,7 +99,8 @@ yc_svensson <- function(maturities, rates, tau1_init = 1, tau2_init = 5,
   # to an unrestricted search and warn.
   max_cond <- max_loading_cond
   profile_sse <- function(tau1, tau2) {
-    wls_betas(sv_loadings(maturities, tau1, tau2), rates, w, max_cond)$sse
+    wls_betas(sv_loadings(maturities, tau1, tau2, type), rates, w,
+              max_cond)$sse
   }
   profile_u <- function(u) profile_sse(u_to_tau(u[1]), u_to_tau(u[2]))
 
@@ -165,14 +175,15 @@ yc_svensson <- function(maturities, rates, tau1_init = 1, tau2_init = 5,
 
   tau1 <- best$tau1
   tau2 <- best$tau2
-  betas <- wls_betas(sv_loadings(maturities, tau1, tau2), rates, w,
+  betas <- wls_betas(sv_loadings(maturities, tau1, tau2, type), rates, w,
                      max_cond)$beta
   beta0 <- betas[1]
   beta1 <- betas[2]
   beta2 <- betas[3]
   beta3 <- betas[4]
 
-  fitted_rates <- sv_rate(maturities, beta0, beta1, beta2, beta3, tau1, tau2)
+  fitted_rates <- sv_rate(maturities, beta0, beta1, beta2, beta3, tau1, tau2,
+                          type)
 
   new_yc_curve(
     maturities = maturities,
@@ -183,6 +194,7 @@ yc_svensson <- function(maturities, rates, tau1_init = 1, tau2_init = 5,
                   beta3 = beta3, tau1 = tau1, tau2 = tau2),
     fitted = fitted_rates,
     residuals = rates - fitted_rates,
-    date = date
+    date = date,
+    compounding = compounding
   )
 }

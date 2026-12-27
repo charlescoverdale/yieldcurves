@@ -7,15 +7,24 @@
 yc_predict(curve, maturities)
 }
 \arguments{
-\item{curve}{A \code{yc_curve} object from a fitting function.}
+\item{curve}{A \code{yc_curve} object, observed or fitted.}
 
 \item{maturities}{Numeric vector of maturities at which to predict rates.}
 }
 \value{
-A data frame with columns \code{maturity} and \code{rate}.
+A data frame with columns \code{maturity} and \code{rate}. Rates have the
+type and the compounding of the curve.
 }
 \description{
-Evaluate a fitted yield curve at new maturities.
+Evaluate a yield curve at new maturities.
+}
+\details{
+Between the shortest and longest maturity an observed curve is linear, a
+cubic spline is the spline, and a Nelson-Siegel or Svensson curve is the
+fitted formula. Beyond them the first two are held flat at the end rate.
+Nelson-Siegel and Svensson curves are extrapolated with the formula, which
+can move well away from the data within a few years, Svensson above all:
+do not rely on a fitted rate beyond the longest maturity used in the fit.
 }
 \examples{
 maturities <- c(0.25, 0.5, 1, 2, 5, 10, 30)

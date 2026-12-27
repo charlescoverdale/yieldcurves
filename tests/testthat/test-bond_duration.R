@@ -72,7 +72,7 @@ test_that("yc_bond_duration rejects bad inputs", {
   expect_error(yc_bond_duration(face = -100, coupon_rate = 0.05, maturity = 2,
                                  yield = 0.04), "positive")
   expect_error(yc_bond_duration(face = 100, coupon_rate = "a", maturity = 2,
-                                 yield = 0.04), "numeric")
+                                 yield = 0.04), "coupon_rate")
   expect_error(yc_bond_duration(face = 100, coupon_rate = 0.05, maturity = 2,
                                  yield = 0.04, frequency = 4), "frequency")
 })

@@ -10,26 +10,31 @@ yc_pca(curves_matrix, n_components = 3, scale = FALSE)
 \item{curves_matrix}{Numeric matrix where each row is a yield curve
 observation (e.g., daily curves) and each column is a tenor, ordered
 from shortest to longest. Column names should be maturity labels.
+\code{NA} is not allowed: drop incomplete days first.
 Litterman and Scheinkman work with changes in yields; pass
 \code{diff(curves)} to follow them, or levels to describe the curve's
 shape over the sample.}
 
 \item{n_components}{Integer. Number of principal components to retain.
-Default is 3 (level, slope, curvature).}
+Default is 3.}
 
-\item{scale}{Logical. Whether to scale variables before PCA. Default
-is \code{FALSE} (use covariance matrix, standard in yield curve PCA).}
+\item{scale}{Logical. \code{FALSE} (default) works on the covariance matrix, so
+tenors that move more count for more. \code{TRUE} works on the correlation
+matrix.}
 }
 \value{
 A \code{yc_pca} object (S3 class) with components:
 \describe{
 \item{loadings}{Matrix of factor loadings (tenors x components).
-Signs are normalised so that PC1 (level) loads positively on
-average, PC2 (slope) rises from the shortest to the longest tenor,
-and PC3 (curvature) is higher in the middle than at the ends.}
+The sign of a component is arbitrary, so it is set by its shape: a
+level is positive, a slope rises from the shortest to the longest
+tenor, a curvature is higher in the middle than at the ends, and a
+component without a name has its largest loading positive.}
+\item{shape}{Character vector: \code{"level"}, \code{"slope"}, \code{"curvature"}, or
+\code{NA} for a component without a name (see above).}
 \item{scores}{Matrix of factor scores (observations x components).}
 \item{variance_explained}{Numeric vector of proportion of variance
-explained by each component.}
+explained by each component, out of the variance of all tenors.}
 \item{cumulative_variance}{Numeric vector of cumulative variance
 explained.}
 \item{sdev}{Standard deviations of each component.}
@@ -39,9 +44,20 @@ explained.}
 }
 }
 \description{
-Perform PCA on a time series of yield curves to extract the dominant
-factors (level, slope, curvature) following Litterman and Scheinkman
+Perform PCA on a time series of yield curves to find the few movements
+that account for most of the variation, following Litterman and Scheinkman
 (1991).
+}
+\details{
+In most samples the first three components are a movement of all rates
+together (level), of long against short rates (slope), and of the middle
+against both ends (curvature). That is a finding about the data and not
+something the method ensures. A component is given one of these names only
+if its loadings have the shape: the first is a level if they all have one
+sign, the second a slope if the sign changes once from the shortest tenor
+to the longest, and the third a curvature if it changes twice (loadings
+below 0.01 in absolute value are ignored). Otherwise it has no name: look
+at its loadings.
 }
 \examples{
 # Simulate 100 days of yield curves at 5 tenors
@@ -56,7 +72,8 @@ slope <- cumsum(rnorm(n_days, 0, 0.0005))
 for (i in seq_len(n_days)) {
   curves[i, ] <- base_rates + level[i] + slope[i] * (tenors - mean(tenors)) / 30
 }
-pca_result <- yc_pca(curves)
+# Components of the daily changes
+pca_result <- yc_pca(diff(curves))
 pca_result
 }
 \references{

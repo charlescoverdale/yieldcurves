@@ -12,16 +12,15 @@ yc_slope(curve)
 \value{
 A named list with slope measures:
 \describe{
-\item{spread_2s10s}{10-year minus 2-year rate (the most common slope
-measure).}
+\item{spread_2s10s}{10-year minus 2-year rate.}
 \item{spread_2s30s}{30-year minus 2-year rate.}
 \item{spread_5s30s}{30-year minus 5-year rate.}
-\item{spread_3m10y}{10-year minus 3-month rate (the term spread).}
-\item{butterfly_2s5s10s}{2 * 5-year minus 2-year minus 10-year
-(curvature measure).}
+\item{spread_3m10y}{10-year minus 3-month rate.}
+\item{butterfly_2s5s10s}{2 * 5-year minus 2-year minus 10-year rate,
+a measure of curvature.}
 }
-Returns NA for any measure whose required tenors fall outside the
-curve range.
+The spreads are positive when the curve slopes up. Any measure that
+needs a maturity outside the curve's range is NA.
 }
 \description{
 Compute common slope and curvature measures from a yield curve.

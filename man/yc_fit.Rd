@@ -10,6 +10,7 @@ yc_fit(
   method = c("nelson_siegel", "svensson", "cubic_spline"),
   type = c("zero", "par", "forward"),
   date = NULL,
+  compounding = NULL,
   ...
 )
 }
@@ -22,9 +23,14 @@ yc_fit(
 \code{"svensson"}, or \code{"cubic_spline"}.}
 
 \item{type}{Character. Rate type: \code{"zero"} (default), \code{"par"}, or
-\code{"forward"}.}
+\code{"forward"}. See \code{\link[=yc_nelson_siegel]{yc_nelson_siegel()}} for what it does to the fit.}
 
 \item{date}{Optional Date for the curve.}
+
+\item{compounding}{How the rates are compounded: \code{"continuous"},
+\code{"annual"}, or \code{"semi_annual"}. Default is \code{NULL}, not stated. The fit is
+the same either way; the functions that use the curve need it (see
+\code{\link[=yc_curve]{yc_curve()}}).}
 
 \item{...}{Additional arguments passed to the fitting function. For
 \code{method = "cubic_spline"}, pass the spline type as \code{spline_method}

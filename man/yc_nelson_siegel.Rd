@@ -10,7 +10,8 @@ yc_nelson_siegel(
   tau_init = 1,
   weights = NULL,
   type = c("zero", "par", "forward"),
-  date = NULL
+  date = NULL,
+  compounding = NULL
 )
 }
 \arguments{
@@ -27,9 +28,18 @@ Must be the same length as \code{maturities}. Useful for emphasising
 liquid tenors. If NULL (default), all observations are equally weighted.}
 
 \item{type}{Character. Rate type: \code{"zero"} (default), \code{"par"}, or
-\code{"forward"}.}
+\code{"forward"} (instantaneous forward rates). The model has one formula for
+zero rates and another, with the same parameters, for forward rates;
+\code{type = "forward"} fits the second. It has none for par rates: for them
+the zero-rate formula is only a smoothing device, and the parameters are
+not the model's.}
 
 \item{date}{Optional Date for the curve.}
+
+\item{compounding}{How the rates are compounded: \code{"continuous"},
+\code{"annual"}, or \code{"semi_annual"}. Default is \code{NULL}, not stated. The fit is
+the same either way; the functions that use the curve need it (see
+\code{\link[=yc_curve]{yc_curve()}}).}
 }
 \value{
 A \code{yc_curve} object with \code{method = "nelson_siegel"} and
@@ -52,7 +62,9 @@ least squares; \eqn{\tau} is found by a dense grid search over 0.01 to
 \eqn{\tau} at which the factor loadings are nearly collinear (condition
 number above 1,000, typically \eqn{\tau} far below the shortest
 maturity) are excluded, since there the betas explode in offsetting
-pairs.
+pairs. Large offsetting betas can still occur below that limit. The
+fitted curve is not affected, but the parameters should then not be read
+one by one.
 }
 \examples{
 maturities <- c(0.25, 0.5, 1, 2, 3, 5, 7, 10, 20, 30)

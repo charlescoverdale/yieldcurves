@@ -25,21 +25,24 @@ export(yc_slope)
 export(yc_svensson)
 export(yc_zero_to_par)
 export(yc_zspread)
-importFrom(cli,cli_abort)
-importFrom(cli,cli_bullets)
-importFrom(cli,cli_h1)
-importFrom(cli,cli_warn)
-importFrom(graphics,abline)
-importFrom(graphics,axis)
-importFrom(graphics,grid)
-importFrom(graphics,legend)
-importFrom(graphics,lines)
-importFrom(graphics,mtext)
-importFrom(graphics,par)
-importFrom(graphics,plot)
-importFrom(graphics,points)
-importFrom(stats,approx)
-importFrom(stats,optim)
-importFrom(stats,prcomp)
-importFrom(stats,splinefun)
-importFrom(stats,uniroot)
+importFrom(cli,
+  cli_abort,
+  cli_bullets,
+  cli_h1,
+  cli_warn
+)
+importFrom(graphics,
+  abline,
+  axis,
+  grid,
+  legend,
+  lines,
+  plot,
+  points
+)
+importFrom(stats,
+  approx,
+  prcomp,
+  splinefun,
+  uniroot
+)

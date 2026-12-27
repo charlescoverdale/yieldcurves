@@ -9,13 +9,31 @@
 #' [yc_discount()], [yc_forward()] and [yc_carry()]) treat the rates as zero
 #' rates, so `type` should be `"zero"` for those.
 #'
+#' @section Compounding:
+#' The same bond has a different yield under each compounding convention: 5
+#' percent compounded once a year is 4.94 percent twice a year and 4.88
+#' percent continuously. Say which one the rates use with `compounding` and
+#' every function reads them that way. [yc_par_to_zero()] returns rates
+#' compounded `frequency` times a year; the euro area curve of the ECB and
+#' the US zero-coupon curve of the Federal Reserve Board are continuously
+#' compounded.
+#'
+#' If `compounding` is not stated, each function uses its own default, and
+#' the defaults differ:
+#' * `yc_discount()`, `yc_duration()`, `yc_forward()`, `yc_carry()` and
+#'   `yc_interpolate(method = "log_linear")`: continuous.
+#' * `yc_zspread()` and `yc_key_rate_duration()`: annual.
+#'
 #' @param maturities Numeric vector of distinct maturities in years (e.g.,
 #'   0.25 for 3 months, 2 for 2 years).
-#' @param rates Numeric vector of yields as decimals (e.g., 0.05 for 5\%).
-#'   Must be the same length as `maturities`.
+#' @param rates Numeric vector of yields as decimals (e.g., 0.05 for
+#'   5 percent). Must be the same length as `maturities`.
 #' @param type Character. The type of rate: `"zero"` (default), `"par"`, or
 #'   `"forward"`.
 #' @param date Optional Date for the curve observation.
+#' @param compounding How the rates are compounded: `"continuous"`,
+#'   `"annual"`, or `"semi_annual"`. Default is `NULL`, not stated: see the
+#'   section on compounding.
 #'
 #' @return A `yc_curve` object (S3 class) with components:
 #'   \describe{
@@ -28,6 +46,8 @@
 #'     \item{residuals}{Numeric vector of residuals (NULL for observed curves).}
 #'     \item{date}{Date of the curve observation.}
 #'     \item{n_obs}{Integer count of maturity points.}
+#'     \item{compounding}{How the rates are compounded, or NULL if not
+#'       stated.}
 #'   }
 #'
 #' @export
@@ -37,19 +57,21 @@
 #' rates <- c(0.045, 0.042, 0.040, 0.043)
 #' curve <- yc_curve(maturities, rates)
 #' curve
+#'
+#' # Say how the rates are compounded, and every function follows
+#' curve <- yc_curve(maturities, rates, compounding = "semi_annual")
+#' yc_discount(curve)
 yc_curve <- function(maturities, rates, type = c("zero", "par", "forward"),
-                     date = NULL) {
+                     date = NULL, compounding = NULL) {
   type <- match.arg(type)
+  compounding <- validate_compounding(compounding)
   validate_maturities(maturities)
   validate_unique_maturities(maturities)
   validate_rates(rates, length(maturities))
 
-  if (!is.null(date) && !inherits(date, "Date")) {
-    cli_abort("{.arg date} must be a {.cls Date} or NULL.")
-  }
+  validate_date(date)
 
   # Sort by maturity
-
   ord <- order(maturities)
   maturities <- maturities[ord]
   rates <- rates[ord]
@@ -62,14 +84,16 @@ yc_curve <- function(maturities, rates, type = c("zero", "par", "forward"),
     params = list(),
     fitted = NULL,
     residuals = NULL,
-    date = date
+    date = date,
+    compounding = compounding
   )
 }
 
 #' Internal constructor for yc_curve
 #' @noRd
 new_yc_curve <- function(maturities, rates, type, method, params = list(),
-                          fitted = NULL, residuals = NULL, date = NULL) {
+                          fitted = NULL, residuals = NULL, date = NULL,
+                          compounding = NULL) {
   structure(
     list(
       maturities = maturities,
@@ -80,7 +104,8 @@ new_yc_curve <- function(maturities, rates, type, method, params = list(),
       fitted     = fitted,
       residuals  = residuals,
       date       = date,
-      n_obs      = length(maturities)
+      n_obs      = length(maturities),
+      compounding = compounding
     ),
     class = "yc_curve"
   )

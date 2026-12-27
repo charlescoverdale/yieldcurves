@@ -1,22 +1,17 @@
 ---
 title: "yieldcurves: Yield Curve Fitting, Analysis, and Decomposition in R"
-date: "2026-04-19"
+date: "2026-12-27"
 abstract: >
-  The yieldcurves package provides an end-to-end toolkit for
-  term-structure analysis in R. It fits parametric yield curves via
-  the Nelson-Siegel (1987) and Svensson (1994) models and
-  interpolates non-parametrically via cubic splines. From a fitted
-  curve it extracts spot rates, instantaneous forward rates,
-  discount factors, and par rates via bootstrap stripping. It
-  computes Macaulay and modified duration, convexity, Z-spread, and
-  key rate durations for zero-coupon and coupon bonds. It
-  decomposes yield-curve movements into principal components
-  following Litterman and Scheinkman (1991) and into level, slope,
-  and curvature factors. It reports carry and roll-down over a
-  user-specified horizon and a menu of slope and butterfly
-  measures. Every function accepts plain numeric inputs and has no
-  dependencies beyond base R and cli. The package is available on
-  CRAN with source on GitHub.
+  The yieldcurves package fits yield curves in R and derives from them the
+  quantities used in fixed-income work. It fits the Nelson-Siegel (1987) and
+  Svensson (1994) models and interpolates with cubic splines. From a curve it
+  computes forward rates, discount factors, and par or zero rates; duration,
+  convexity, Z-spreads, and key rate durations; and carry and roll-down. It
+  also computes principal components of a series of curves and common slope
+  measures. Each curve can state how its rates are compounded, and every
+  function reads them that way. Given the zero rates published by the Federal
+  Reserve Board, it reproduces the Board's curves. It depends on nothing beyond base R
+  and cli, and is available on CRAN with source on GitHub.
 draft: false
 author:
   - name: Charles Coverdale
@@ -42,391 +37,328 @@ bibliography: RJreferences.bib
 knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE,
                       fig.align = "center", out.width = "100%",
                       fig.pos = "H", out.extra = "")
+# Every number quoted below comes from paper/make_figures.R
+o <- readRDS("numbers.rds")
+f0 <- function(x) formatC(x, format = "f", digits = 0)
+f1 <- function(x) formatC(x, format = "f", digits = 1)
+f2 <- function(x) formatC(x, format = "f", digits = 2)
+p1 <- function(x) f1(100 * x)
+day <- function(d) trimws(format(d, "%e %B %Y"))
+at <- function(m, col) o$compare[[col]][o$compare$maturity == m]
+carry <- function(m, col) o$carry[[col]][o$carry$maturity == m]
 ```
 
 # Introduction
 
-The \CRANpkg{yieldcurves} package implements the standard toolkit
-of term-structure analysis: parametric and non-parametric curve
-fitting, extraction of forward rates and discount factors, risk
-measurement, and factor-style decomposition of curve movements.
-Nineteen exported functions share a uniform \code{yc\_} prefix and
-a curve-object-based interface, so a workflow that begins with
-\code{yc\_nelson\_siegel()} can chain through \code{yc\_forward()},
-\code{yc\_duration()}, \code{yc\_carry()}, and \code{yc\_pca()}
-without reshaping or re-coding.
+Governments publish yields at a handful of maturities. Most uses of them need
+something else: a rate at a maturity in between, a forward rate, a discount
+factor, or the sensitivity of a bond's price to a change in the curve. The
+\CRANpkg{yieldcurves} package fits a curve to the published yields and
+computes these quantities from it. Its nineteen exported functions share the
+prefix \code{yc\_}.
 
-The state of R infrastructure for yield-curve work has been thin.
-\CRANpkg{YieldCurve} [@guirreri2022yieldcurve] fits Nelson-Siegel
-and Svensson models but requires xts or zoo objects, does not
-compute duration, convexity, Z-spread, or any factor decomposition,
-and has not been updated since 2022. The more comprehensive
-\pkg{termstrc} was archived from CRAN in 2018 after repeated
-failures against the current CRAN check machinery and has not been
-resurrected. The \CRANpkg{fBonds} package exposes bond-pricing
-primitives but not curve estimation. Neither existing package
-covers the full workflow from raw bond quotes through to carry,
-roll-down, key rate durations, and principal-component
-decomposition.
-
-\CRANpkg{yieldcurves} consolidates these operations into a single
-package with no heavy dependencies. Imports are \CRANpkg{cli}
-(error messages) plus base R \code{graphics} and \code{stats}. R
-4.1.0 or later is required. The only suggested package is
-\CRANpkg{testthat} for the test suite, which contains over one
-hundred and seventy tests across every exported function. All
-inputs are plain numeric vectors: maturities in years, rates as
-decimals. Outputs are S3 objects with \code{print()} and, where
-geometric intuition is central, \code{plot()} methods.
+Several R packages cover part of this ground. \CRANpkg{YieldCurve}
+[@guirreri2022yieldcurve] and \CRANpkg{fBonds} fit the Nelson-Siegel and
+Svensson models. \CRANpkg{fixedincome} has the same two models, further
+interpolation methods, forward rates, and day-count conventions.
+\CRANpkg{jrvFinance} prices bonds and computes their durations.
+\CRANpkg{ycevo} estimates curves from bond prices without a functional form.
+\pkg{termstrc} estimated curves from bond prices, with parametric models and
+splines, and was archived from CRAN in 2018. None of them computes Z-spreads,
+key rate durations, carry and roll-down, or principal components of curves.
+\CRANpkg{yieldcurves} provides these together with the fitting, for users who
+start from published yields and not from the prices of individual bonds.
 
 # Background
 
-Yield-curve analysis combines three families of techniques:
-smoothing across the maturity dimension, risk-measure derivation
-from a smooth curve, and factor-style decomposition of curve time
-series.
+**Parametric curves.** @nelson1987parsimonious proposed a formula with four
+parameters: a level, a slope that decays with maturity, a hump, and the rate of
+decay. @svensson1994estimating added a second hump with its own decay. Most of
+the thirteen central banks described by the Bank for International Settlements
+in 2005 used one of the two, while Canada, Japan, the United Kingdom, and the
+United States used smoothing splines [@bis2005zero]. @gurkaynak2007us estimate
+daily curves for US Treasury securities from 1961, with Svensson's formula for
+the later years, and the Federal Reserve Board publishes them.
+@diebold2006forecasting read the three Nelson-Siegel terms as a level, a slope,
+and a curvature that change over time, and forecast yields by modelling each
+with a simple autoregression; @diebold2013yield give a book-length treatment.
 
-**Parametric smoothing.** @nelson1987parsimonious proposed a
-four-parameter functional form consisting of a level component, a
-slope component decaying exponentially with maturity, and a
-curvature component producing a medium-maturity hump. Most of the thirteen
-central banks surveyed by the Bank for International Settlements in 2005
-used this form or Svensson's extension of it, while Canada, Japan, the
-United Kingdom, and the United States used smoothing splines
-[@bis2005zero].
-The Federal Reserve also publishes a six-parameter Svensson curve
-following @gurkaynak2007us.
+**Splines.** @mcculloch1971measuring and @fisher1995fitting fit the curve with
+splines instead of a formula. A smoothing spline trades the closeness of the
+fit against the smoothness of the curve. An interpolating spline, the kind in
+\CRANpkg{yieldcurves}, passes through every point, and its forward rates can
+swing widely between them.
 
-@svensson1994estimating generalises Nelson-Siegel with a second
-curvature term, giving a six-parameter form with enough flexibility
-to match the occasionally-bi-humped US Treasury curve.
-@diebold2006forecasting showed that the Nelson-Siegel parameters
-can be interpreted as dynamic latent factors (level, slope,
-curvature), reframing the curve as a vector autoregression in
-parameter space and providing a natural forecasting model;
-@diebold2013yield provide the textbook treatment. @gurkaynak2007us
-publish daily US Treasury curves from 1961. @bauer2020interest show that
-the long-run trends in inflation and real interest rates move over time,
-and that allowing for this matters for modelling Treasury yields.
+**Risk measures.** @macaulay1938movements defined duration as the average time
+to a bond's payments, weighted by their present values. Modified duration, the
+percentage fall in price for each percentage point rise in yield, is Macaulay's measure
+divided by $1 + y/k$ for a yield $y$ compounded $k$ times a year. Convexity is
+the second derivative of the price with respect to the yield, divided by the
+price. Key rate durations [@ho1992key] split a bond's duration between
+different parts of the curve. The Z-spread is the constant that has to be added
+to every zero rate for the discounted payments to equal the bond's market
+price.
 
-**Non-parametric smoothing.** Cubic splines
-[@mcculloch1971measuring] and tension splines
-[@fisher1995fitting] avoid the tight functional restriction of
-Nelson-Siegel. They can fit any observed curve exactly at the cost
-of potentially wiggly forward rates. \CRANpkg{yieldcurves} exposes
-\code{stats::splinefun()} cubic splines for users who want
-non-parametric interpolation alongside the parametric fits.
-
-**Risk measures.** @macaulay1938movements defined duration as the
-value-weighted average time to a bond's cash flows; modified
-duration, the sensitivity of bond price to a parallel shift in
-yields, is the Macaulay quantity divided by $(1 + y/k)$. Convexity is the second derivative. The
-Z-spread is the constant additive shift to the zero-coupon curve
-that prices a bond at par. Key rate durations [@ho1992key]
-decompose a bond's overall duration into exposures to movements at
-specific points on the curve. These measures are the inputs to
-portfolio hedging and scenario analysis and must be computed
-against a smoothed curve rather than a raw set of quoted yields.
-
-**Factor decomposition.** @litterman1991common found that
-three factors, which they called level, steepness, and curvature, account
-for most of the variation in the returns on US Treasury bonds. The monthly curves used below,
-from 2019 on, show the same three shapes. The 2s10s and 2s30s spreads and the
-2s-5s-10s butterfly are the daily curve-shape indicators traders
-and central-bank economists watch. More formally,
-@diebold2006forecasting reframe Nelson-Siegel as a dynamic factor
-model; @piazzesi2010affine surveys the arbitrage-free affine class
-that embeds these factors in a no-arbitrage pricing kernel.
-
-**Carry and roll-down.** Holding a bond over a short horizon
-yields an expected return equal to the bond's yield (carry) plus
-the gain from being revalued at the lower yield appropriate to its
-shorter remaining maturity (roll-down), provided the curve itself
-does not shift. Carry and roll-down analysis decomposes this
-expected return by maturity and is a staple of
-rates-relative-value trading.
+**Factors.** @litterman1991common found that three factors, which they called
+level, steepness, and curvature, account for most of the variation in the
+returns on US Treasury bonds. @piazzesi2010affine surveys the models that link
+such factors to bond prices without leaving arbitrage opportunities.
 
 # Package design
 
-\CRANpkg{yieldcurves} is pure R with no compiled code. Runtime
-imports are \CRANpkg{cli}, \code{graphics}, and \code{stats}.
-Nineteen functions cover fitting, extraction, risk measures, and
-decomposition; the test suite contains over one hundred and
-seventy tests.
+## Curves
 
-## The yc_curve class
+\code{yc\_curve()} makes a curve from maturities in years and rates as
+decimals. \code{yc\_nelson\_siegel()}, \code{yc\_svensson()}, and
+\code{yc\_cubic\_spline()} fit one to the same inputs, and \code{yc\_fit()}
+is a single entry point to all three. Each returns an object of class
+\code{yc\_curve} with the inputs, the fitted rates and residuals, the
+parameters, the type of rate (zero, par, or forward), an optional date, and the
+compounding of the rates.
 
-Every fitting function (\code{yc\_nelson\_siegel},
-\code{yc\_svensson}, \code{yc\_cubic\_spline}, and the unifying
-\code{yc\_fit}) returns an object of class \code{yc\_curve} with a
-common shape: maturities and rates as supplied, the fitted rates at
-the same maturities, parameter estimates (the \code{params} list),
-residuals, method identifier, rate type (\code{"zero"},
-\code{"par"}, or \code{"forward"}), and an observation date.
-Downstream functions dispatch on this class. A user needs to learn
-one object to use every capability in the package.
+## Compounding
 
-## Extraction and risk functions
+A bond has a different yield under each compounding convention, and mixing
+them gives wrong prices without any error. Published curves differ: US
+Treasury yields assume two coupons a year, while the zero-coupon curves of the
+Federal Reserve Board, the European Central Bank, and the Bank of England are
+continuously compounded. The \code{compounding} argument records the
+convention with the curve, and the functions that discount, compute forward
+rates or carry, or add a spread then use it. A curve that does not state its
+compounding is read with each function's default, and printing it says so.
 
-\code{yc\_predict()} returns fitted rates at an arbitrary maturity
-vector. \code{yc\_forward()} and \code{yc\_discount()} return
-forward rates and discount factors. \code{yc\_duration()},
-\code{yc\_bond\_duration()}, \code{yc\_zspread()}, and
-\code{yc\_key\_rate\_duration()} compute risk measures.
-Compounding convention (continuous, annual, or semi-annual) is
-configurable where relevant.
+## Functions that use a curve
 
-## Decomposition and portfolio analytics
+- \code{yc\_predict()}, \code{yc\_interpolate()}: the rate at any maturity.
+- \code{yc\_forward()}, \code{yc\_discount()}: forward rates and discount
+  factors.
+- \code{yc\_duration()}: duration and convexity of a zero-coupon bond at each
+  maturity.
+- \code{yc\_zspread()}, \code{yc\_key\_rate\_duration()}: the spread of a
+  coupon bond over the curve, and its exposure to different parts of it.
+- \code{yc\_carry()}: carry and roll-down.
+- \code{yc\_slope()}, \code{yc\_level\_slope\_curvature()}: spreads between
+  maturities, and the Nelson-Siegel parameters with these names.
 
-\code{yc\_pca()} runs a principal-component decomposition on a
-matrix of observed curves (rows are dates, columns are maturities).
-\code{yc\_level\_slope\_curvature()} returns the three standard
-factors defined as fixed linear combinations of points on the
-curve. \code{yc\_slope()} returns the 2s10s, 2s30s, and 2s-5s-10s
-butterfly spreads. \code{yc\_carry()} reports carry and roll-down
-at a user-specified horizon.
+Four functions take numbers and not a curve: \code{yc\_par\_to\_zero()} and
+\code{yc\_zero\_to\_par()} convert between par and zero rates,
+\code{yc\_bond\_duration()} prices a coupon bond at a given yield, and
+\code{yc\_pca()} takes a matrix with one row per date and one column per
+maturity. Nothing in the package is random, so the same input always gives the
+same result.
 
-## Reproducibility
+# Fitting a curve
 
-Every numerical result is deterministic given the input. The only
-stochastic element in the fitting pipeline is the multi-start
-optimiser for the Svensson model, which accepts a \code{seed}
-argument for reproducibility. The package ships no bundled data;
-the examples in this paper use US Treasury yields obtained from the
-Federal Reserve Bank of St. Louis Economic Data (FRED) service.
+The examples use constant maturity Treasury yields from the Federal Reserve's
+H.15 release. These are par yields, so each curve is first converted to zero
+rates with \code{yc\_par\_to\_zero()}.
 
-# Curve fitting
+For given decay parameters, both models are linear in the remaining ones. The
+package therefore searches only over the decay parameters, on a grid from 0.01
+to 30 years followed by a numerical refinement, and solves for the rest exactly
+by (weighted) least squares. Decay parameters at which the terms of the formula
+are nearly collinear are excluded.
 
-\code{yc\_nelson\_siegel()} and \code{yc\_svensson()} estimate the
-Nelson-Siegel and Svensson parameters by non-linear least squares,
-taking \code{maturities}, \code{rates}, and optional observation
-\code{weights}; Nelson-Siegel additionally exposes a \code{tau}
-argument. The optimisers use multiple starting values for the
-decay parameters ($\tau$ for Nelson-Siegel, $\tau_1$ and $\tau_2$
-for Svensson) and return the best fit by root-mean-squared error.
-Observation weights are supported for users who wish to down-weight
-short-end or long-end points.
+Figure \@ref(fig:ns-svensson) shows both models fitted to the curve of `r day(o$now)`. That curve is flat from two to five years, climbs to twenty, and
+then turns down, which one hump cannot follow: the root mean squared error is `r f1(o$ns_rmse)` basis points for Nelson-Siegel and `r f1(o$sv_rmse)` for
+Svensson.
 
-Figure \@ref(fig:ns-svensson) fits both models to the US Treasury
-curve on the most recent trading day. Svensson's extra curvature
-term delivers a roughly one and a half basis point improvement in
-RMSE at the cost of two additional parameters. The gain is most
-visible at the very long end, where the two models disagree by
-about three basis points.
-
-```{r ns-svensson, fig.cap = "Nelson-Siegel and Svensson fits to the US Treasury yield curve, most recent trading day. Points are the Constant Maturity Treasury rates from FRED at ten maturities. Solid line: Nelson-Siegel, RMSE 4.5 basis points. Dashed: Svensson, RMSE 2.9 basis points. Maturity on a log scale.", fig.alt = "A scatter plot of US Treasury yields against maturity on a log scale from three months to thirty years. Ten points trace an upward-sloping curve. Two fitted lines overlay the points: a solid Nelson-Siegel line and a dashed Svensson line. The two lines are very close at short and medium maturities and diverge slightly at the long end."}
+```{r ns-svensson, fig.cap = paste0("US Treasury zero rates on ", day(o$now), ", continuously compounded. Points: computed from published par yields at ten maturities. Lines: Nelson-Siegel and Svensson fits to the points, and the curve that the Federal Reserve Board publishes for the same day, estimated from the prices of individual securities."), fig.alt = "A line chart of zero rates against maturity on a log scale from three months to thirty years. Ten points rise from 4.4 per cent at three months to about 5.5 per cent at twenty years and fall a little at thirty. The Svensson line runs through the points. The Nelson-Siegel line is smoother and misses several of them. The Federal Reserve Board's line, from one year on, runs close to the Svensson line and is higher at thirty years."}
 knitr::include_graphics("figures/fig1_ns_svensson.pdf")
 ```
 
-Table \@ref(tab:params) reports the parameter estimates at the
-same date. The Nelson-Siegel $\beta_0$ is the asymptotic long-run
-rate, close to the thirty-year yield. $\beta_0 + \beta_1$ is the
-short rate. Svensson adds $\beta_3$ and $\tau_2$ to capture a
-second hump when one is present.
-
-```{r params}
-params <- data.frame(
-  Parameter = c("$\\beta_0$", "$\\beta_1$", "$\\beta_2$", "$\\beta_3$",
-                "$\\tau_1$", "$\\tau_2$", "RMSE (bps)"),
-  `Nelson-Siegel` = c("0.0536", "-0.0162", "-0.0210", "---", "---", "---", "4.5"),
-  `Svensson` = c("0.0455", "-0.0082", "0.0578", "-0.0459", "8.0000", "5.0000", "2.9"),
-  check.names = FALSE, stringsAsFactors = FALSE
-)
-knitr::kable(params, caption = "Parameter estimates for Nelson-Siegel and Svensson fits on the most recent US Treasury curve. Rates are in decimal units. The Nelson-Siegel level $\\beta_0$ is the asymptotic long-run rate. The negative slope $\\beta_1$ reflects the upward-sloping curve at the observation date. RMSE in basis points.", booktabs = TRUE, align = "lrr", escape = FALSE)
+```{r compare}
+tab <- data.frame(o$compare$maturity, f2(o$compare$ns), f2(o$compare$sv),
+                  f2(o$compare$fed))
+names(tab) <- c("Maturity (years)", "Nelson-Siegel", "Svensson",
+                "Federal Reserve Board")
+knitr::kable(tab, caption = paste0("Zero rates on ", day(o$now), ", per cent, continuously compounded."), booktabs = TRUE, align = "rrrr")
 ```
 
-\code{yc\_cubic\_spline()} fits a cubic interpolating spline via
-\code{stats::splinefun()} with the \code{"natural"} boundary
-condition. It passes through every input point exactly and is
-useful for users who have clean data and want no smoothing bias,
-at the cost of sometimes-wiggly forward rates.
+Table \@ref(tab:compare) compares the fits with the curve that the Federal
+Reserve Board publishes for the same day. The Svensson fit to ten published
+yields is within `r f0(ceiling(100 * max(abs(o$compare$sv - o$compare$fed))))`
+basis points of it at every maturity shown; the largest gap is at thirty years.
+The two do not measure quite the same thing. The published yields are based on
+the most recently auctioned securities, and the Board's curve leaves those
+out [@gurkaynak2007us].
 
-# Derived quantities and risk measures
+## Reading the parameters
 
-\code{yc\_forward()} returns the instantaneous forward rate at
-each maturity, derived analytically for Nelson-Siegel and Svensson
-fits and numerically from the first derivative of $\log$-discount
-factor for spline fits. \code{yc\_discount()} returns discount
-factors under continuous, annual, or semi-annual compounding.
-\code{yc\_par\_to\_zero()} and \code{yc\_zero\_to\_par()} convert
-between par and zero-coupon rates by bootstrap stripping.
+```{r params}
+v <- function(x) if (is.null(x)) "---" else formatC(x, format = "f", digits = 4)
+params <- data.frame(
+  Parameter = c("$\\beta_0$", "$\\beta_1$", "$\\beta_2$", "$\\beta_3$",
+                "$\\tau_1$ (years)", "$\\tau_2$ (years)", "RMSE (basis points)"),
+  NS = c(v(o$ns$beta0), v(o$ns$beta1), v(o$ns$beta2), "---",
+         f2(o$ns$tau), "---", f1(o$ns_rmse)),
+  SV = c(v(o$sv$beta0), v(o$sv$beta1), v(o$sv$beta2), v(o$sv$beta3),
+         f2(o$sv$tau1), f2(o$sv$tau2), f1(o$sv_rmse)))
+names(params) <- c("Parameter", "Nelson-Siegel", "Svensson")
+knitr::kable(params, caption = paste0("Parameter estimates for ", day(o$now), ". Rates are decimals, compounded twice a year."), booktabs = TRUE, align = "lrr", escape = FALSE)
+```
 
-Figure \@ref(fig:forward) plots the spot and instantaneous forward
-curves from the current Nelson-Siegel fit. Where the spot curve
-rises, the forward curve sits above it; the gap is the additional
-yield an investor demands for locking in a longer rate today.
+Table \@ref(tab:params) shows why the parameters should not be read as
+descriptions of the curve without a check. $\beta_0$ is the rate the formula
+tends to at infinite maturity, often called the level. Here it is minus `r f1(-100 * o$sv$beta0)` per cent in the Svensson fit, although no observed rate is
+below 4 per cent, and the Nelson-Siegel decay parameter is at the limit of the
+search. This is common. Fitted to the `r o$months` month-end curves
+since September 1981 for which all ten yields were published, the Svensson
+$\beta_0$ is negative in `r f0(100 * o$level$sv_negative)` per cent of months
+and the Nelson-Siegel one in `r f0(100 * o$level$ns_negative)` per cent.
+Yields out to thirty years say little about the rate at infinity, and other
+parameters offset it within the range of the data. @gurkaynak2007us make the
+same point about their own estimates: it does not affect the fit at the
+maturities observed. \code{yc\_level\_slope\_curvature()} warns when the level
+is more than one percentage point outside the observed rates.
+\code{yc\_slope()} is safer for following a curve over time.
 
-```{r forward, fig.cap = "Spot and instantaneous forward rates from a Nelson-Siegel fit to the most recent US Treasury curve. Spot (zero) rate in blue, instantaneous forward in red dashed. The forward curve lies above the spot curve wherever the spot curve is upward-sloping, with the gap widening at maturities where the spot rate rises most steeply.", fig.alt = "A line chart of US Treasury yields against maturity from zero to thirty years. A solid blue line is the spot rate curve, rising from about four per cent at the short end to about five per cent at the long end. A red dashed line is the instantaneous forward rate curve, which sits above the spot curve where the spot curve rises and converges to it at the long end."}
+## Checks against published curves
+
+The Federal Reserve Board's file gives both the Svensson parameters and the
+rates they imply, which allows two checks. I used the last day of each year from
+`r o$fed_first` to 2025 and `r day(o$now)`, `r o$fed_years` curves in all, at
+every whole maturity from one to thirty years. With the published parameters,
+the package's zero, forward, and par rates agree with the published ones to the
+rounding of the file (0.01 basis points). Fitting the Svensson model from
+scratch to the published zero rates recovers them to within 0.01 basis points,
+and the forward rates, which are more sensitive, to within 0.4.
+
+# Forward rates and risk measures
+
+```{r forward, fig.cap = paste0("Zero rate and instantaneous forward rate from the Svensson fit for ", day(o$now), ", compounded twice a year."), fig.alt = "A line chart of rates against maturity from three months to thirty years. The zero rate rises from 4.5 per cent to a peak of 5.6 per cent near twenty-three years and then falls slightly. The forward rate is above it from about five years, peaks at 6.3 per cent near fifteen years, crosses the zero rate at its peak, and falls to 4.2 per cent at thirty years."}
 knitr::include_graphics("figures/fig2_forward.pdf")
 ```
 
-\code{yc\_duration()} returns Macaulay and modified duration for a
-zero-coupon bond at each maturity, using the curve's own yields.
-\code{yc\_bond\_duration()} does the same for a coupon bond,
-taking face value, coupon rate, maturity, yield, coupon frequency,
-and compounding as arguments, and additionally returns convexity.
-Figure \@ref(fig:duration) shows the standard textbook result:
-zero-coupon duration equals maturity, but a coupon bond of the same
-maturity has lower duration because the intermediate coupons carry
-weight that shortens the effective payment horizon.
+For continuously compounded rates, the instantaneous forward rate at maturity
+$m$ is $f(m) = r(m) + m\,r'(m)$. It lies above the zero rate where that
+rises and below it where it falls (Figure \@ref(fig:forward)). Because the
+slope is multiplied by the maturity, small differences in a fitted curve become
+large ones in the forward rate at the long end. The fall after fifteen years
+comes from a thirty-year yield below the twenty-year one, and it should not be
+taken literally: at thirty years the fit gives a forward rate of `r f1(o$fwd30)` per cent, and the Federal Reserve Board's curve `r f1(o$fed_fwd30)`. \code{yc\_forward()} also gives the rate over a period. The
+five-year rate five years ahead is `r f1(o$fwd5y5y)` per cent.
 
-```{r duration, fig.cap = "Modified duration versus maturity for zero-coupon and 5 per cent semi-annual coupon bonds. Zero-coupon duration (solid blue) equals maturity minus a small yield-dependent adjustment. A 5 per cent semi-annual coupon bond (red dashed) has substantially lower duration than a zero-coupon bond of the same maturity because the coupon cash flows carry weight at intermediate dates. Yields at each maturity read from a Nelson-Siegel fit to the current US Treasury curve.", fig.alt = "A line chart of modified duration against maturity from zero to thirty years. A solid blue line for zero-coupon bonds rises roughly linearly from zero to about twenty-eight years. A red dashed line for a 5 per cent semi-annual coupon bond sits below the zero-coupon line throughout, rising from zero to about fifteen years, with the gap widening at longer maturities."}
+```{r duration, fig.cap = paste0("Modified duration of a zero-coupon bond and of a bond priced at par, by maturity, at the yields of ", day(o$now), "."), fig.alt = "A line chart of modified duration against maturity from one to thirty years. The line for a zero-coupon bond is almost straight and reaches 29 years at a maturity of thirty. The line for a par bond bends away below it and reaches about 15 years."}
 knitr::include_graphics("figures/fig4_duration.pdf")
 ```
 
-\code{yc\_zspread()} returns the Z-spread for a coupon bond: the
-constant additive shift to the zero-coupon curve that prices the
-bond at its market price. It is the standard spread measure for
-non-Treasury bonds.
+Figure \@ref(fig:duration) compares two kinds of bond. For a zero-coupon bond,
+Macaulay duration is the maturity, and modified duration a little less: `r f1(o$dur$zero[30])` years at thirty. A thirty-year bond priced at par has a
+modified duration of `r f1(o$dur$par[30])` years, because its coupons, which are
+paid earlier, make up `r f0(100 * o$coupon_share)` per cent of its value.
 
-\code{yc\_key\_rate\_duration()} decomposes total duration into
-exposures to shifts at specific curve points (typically 1, 2, 5,
-10, and 30 years) via the \code{key\_rates} argument. These
-decompositions are the input to key-rate hedging and to scenario
-analysis that goes beyond parallel shifts.
+```{r krd}
+k <- o$krd
+tab <- data.frame(t(f2(abs(k$key_rate_duration))), f2(sum(k$key_rate_duration)))
+names(tab) <- c(paste(k$tenor, ifelse(k$tenor == 1, "year", "years")), "Sum")
+knitr::kable(tab, caption = "Key rate durations of the ten-year par bond.", booktabs = TRUE, align = "r")
+```
 
-# Decomposition
+Table \@ref(tab:krd) splits the duration of the ten-year par bond with
+\code{yc\_key\_rate\_duration()}. Each entry is the percentage fall in price
+when the curve rises by one percentage point at that maturity and by
+proportionally less towards the neighbouring ones. The entries add up to the
+effect of raising the whole curve.
 
-\code{yc\_pca()} performs a principal-component decomposition of a
-panel of curves. Figure \@ref(fig:pca) shows the loadings from PCA
-on the US Treasury curve across monthly observations from January
-2019 through the most recent month. The three dominant factors are
-nearly orthogonal, produce the classical level-slope-curvature
-pattern documented in @litterman1991common, and explain 97 per
-cent, 3 per cent, and 1 per cent of variation respectively,
-cumulating to 99.9 per cent. The default \code{scale = FALSE} runs
-PCA on the covariance of yield changes, so a sample dominated by moves in the level of rates, like this one,
-assigns almost all of the variance to PC1; users studying shorter, rangebound samples
-may prefer \code{scale = TRUE}.
+# Principal components
 
-```{r pca, fig.cap = "First three principal-component loadings of monthly US Treasury curve changes, 2019 to current. PC1 (level, blue) is roughly flat across maturities, indicating a parallel shift. PC2 (slope, red) is monotonically increasing with maturity, flipping sign around the 3- to 5-year maturity. PC3 (curvature, green) is humped with peaks at the short and long ends and a trough in the intermediate maturities. The three components together explain 99.9 per cent of variation.", fig.alt = "A line chart of principal component loadings against maturity from zero to thirty years. The first principal component (blue) is roughly flat around 0.4 across maturities, the classical level factor. The second principal component (red) starts negative at short maturities, crosses zero near five years, and rises to positive values at long maturities, the slope factor. The third principal component (green) is humped, positive at short and long ends and negative in the middle, the curvature factor."}
+\code{yc\_pca()} computes the principal components of a set of curves.
+Following @litterman1991common, who study returns and so changes in yields, I
+apply it to the `r o$pca_n` changes in month-end zero rates between consecutive
+months with complete data. There are none for 1987 to 1993, when the Treasury
+published no twenty-year rate, or for 2002 to 2006, when it published no
+thirty-year rate.
+
+```{r pca, fig.cap = "Loadings of the first three principal components of monthly changes in US Treasury zero rates, 1981 to 2026, with the share of the variance each accounts for.", fig.alt = "A line chart of loadings against maturity on a log scale. The first component is between 0.17 and 0.36 at every maturity. The second rises steadily from minus 0.5 at three months to 0.4 at thirty years and crosses zero between two and three years. The third is negative at both ends and positive from one to seven years."}
 knitr::include_graphics("figures/fig3_pca.pdf")
 ```
 
-\code{yc\_level\_slope\_curvature()} returns the three factors as
-fixed linear combinations (level is the average, slope is
-long-short, curvature is a butterfly around the belly), which are
-easier to compare across dates than rolling PCA.
+Figure \@ref(fig:pca) shows the pattern they describe. The first component has
+the same sign at every maturity: rates move together, those at two to five
+years most. The second raises long rates and lowers short ones. The third raises
+the middle against both ends. They account for `r p1(o$pca[1])`, `r p1(o$pca[2])`, and `r p1(o$pca[3])` per cent of the variance, `r p1(sum(o$pca[1:3]))` together. From 2019 on the shares are `r p1(o$pca_recent[1])`, `r p1(o$pca_recent[2])`, and `r p1(o$pca_recent[3])`.
 
-\code{yc\_slope()} returns the 2s10s (ten-year minus two-year
-yield), 2s30s (thirty minus two), and the 2s-5s-10s butterfly
-(twice the five-year minus the two- and ten-year); these three are
-the standard curve-shape statistics reported in every fixed-income
-briefing.
+Two choices matter. Applied to the rates themselves and not to their changes,
+the first component accounts for `r p1(o$pca_levels[1])` per cent, because
+rates of all maturities fell together over most of these decades. That is a
+statement about the trend and not about how the curve moves from month to month.
+And the names level, slope, and curvature describe a common finding, not a
+property of the method. \code{yc\_pca()} uses them only when the loadings have
+the shape.
 
 # Carry and roll-down
 
-\code{yc\_carry()} returns the expected return over a specified
-horizon from holding a bond at each maturity, assuming the curve
-does not move. The \code{funding\_rate} argument can override the
-default, which is the curve's own yield at the horizon point.
-Carry is the bond's yield (less any funding rate if the position
-is leveraged). Roll-down is the capital gain from being repriced
-at a shorter maturity's (typically lower) yield. Their sum is the
-all-in expected return conditional on a static curve.
+\code{yc\_carry()} gives the return on a zero-coupon bond over a period in
+which the curve does not move, in excess of the cost of funding the bond. Carry
+is the bond's yield minus the funding rate, by default the curve's own rate for
+the period, times its length. Roll-down is the gain from the bond's maturity
+shortening as it moves along the curve. The two add up exactly to the log
+return in excess of funding.
 
-Figure \@ref(fig:carry) shows the breakdown across maturities at a
-three-month horizon, using the current US Treasury Nelson-Siegel
-fit. The pattern is informative: at the two- to five-year range,
-carry and roll-down are modest. At the belly (five- to ten-year)
-they are comparable and additive. At the long end, carry dominates
-and roll-down falls because the curve flattens.
-
-```{r carry, fig.cap = "Expected three-month return decomposed into carry and roll-down, US Treasury curve at the most recent date. Bars are in basis points. Carry (blue) is the bond yield less the short-end funding rate (here the 3-month Treasury yield), scaled to the three-month horizon. Roll-down (red) is the capital gain from being revalued at the shorter-maturity yield implied by the current curve, assuming the curve does not shift. The 30-year point has the largest carry because the curve is upward-sloping, but modest roll-down because the curve is nearly flat at the long end.", fig.alt = "A grouped bar chart of expected three-month return contributions in basis points against maturity from two to thirty years. For each maturity there are two bars: blue for carry and red for roll-down. Carry rises with maturity; roll-down is largest at the belly of the curve (five to ten years) and smaller at both the short and long ends."}
+```{r carry, fig.cap = paste0("Carry and roll-down of zero-coupon Treasury bonds over three months, from the Svensson fit for ", day(o$now), "."), fig.alt = "A bar chart in basis points for maturities of two, three, five, seven, ten, twenty and thirty years. Carry is about nine basis points up to seven years and 14 to 27 beyond. Roll-down is near zero at three and five years, 17 basis points at ten years, 10 at twenty, and minus 30 at thirty years."}
 knitr::include_graphics("figures/fig5_carry.pdf")
 ```
 
-# Replication
+On `r day(o$now)` the curve slopes up overall, so carry is positive throughout
+(Figure \@ref(fig:carry)). Roll-down follows the local slope: almost nothing at
+three and five years, where the curve is flat, `r f0(carry(10, "rolldown"))`
+basis points at ten, where it is steep, and minus `r f0(-carry(30, "rolldown"))` at
+thirty, where the fitted curve slopes down. The last figure inherits the
+uncertainty about the long end described above.
 
-A canonical yield-curve workflow is five lines:
+# A worked example
+
+The code below starts from published par yields, converts them, fits a curve
+that records its compounding, and uses it.
 
 ```r
 library(yieldcurves)
-mats  <- c(0.25, 0.5, 1, 2, 5, 10, 30)
-rates <- c(0.0495, 0.048, 0.046, 0.042, 0.041, 0.045, 0.050)
-fit   <- yc_nelson_siegel(mats, rates)
-yc_forward(fit, maturities = c(2, 5, 10))
+mats  <- c(0.25, 0.5, 1, 2, 3, 5, 7, 10, 20, 30)
+yields <- c(4.42, 4.61, 4.74, 4.81, 4.82, 4.82, 4.88, 4.98, 5.41, 5.37) / 100
+zeros <- yc_par_to_zero(mats, yields, frequency = 2)
+fit   <- yc_svensson(zeros$maturity, zeros$zero_rate,
+                     compounding = "semi_annual")
+yc_forward(fit, maturities = 5, horizon = 5)
 yc_carry(fit, maturities = c(2, 5, 10), horizon = 0.25)
 ```
 
-The same idiom, with \code{yc\_nelson\_siegel()} replaced by
-\code{yc\_svensson()} or \code{yc\_cubic\_spline()}, works for
-every fitting method. Downstream functions dispatch on the
-\code{yc\_curve} class and accept plain numeric vectors otherwise.
+Figure \@ref(fig:curves) applies the same steps to three dates. At the end of
+2019 the curve was flat at about `r f1(o$zero3[1, 1])` per cent up to three
+years, with the federal funds rate in a target range of 1.50 to 1.75 per cent.
+At the end of October 2023, with the target range at 5.25 to 5.50 per cent, it
+fell from `r f1(o$zero3[2, 1])` per cent at three months to `r f1(o$zero3[2, 6])` at five years. By December 2026 short rates were lower than
+in 2023 and long rates higher, and the curve sloped up again.
 
-# A pandemic-cycle case study
-
-Figure \@ref(fig:curves) shows the US Treasury curve at three
-dates spanning the pandemic monetary cycle: the end of 2019, the
-rate-peak month of October 2023, and the most recent trading day.
-The pre-pandemic curve is flat and low, reflecting the near-zero
-policy rate and modest term premia of the prior decade. The
-October 2023 curve is inverted, with two-year yields above long
-yields, reflecting the Federal Reserve's tightening cycle and the
-market's expectation of eventual rate cuts. The current curve is
-positively-sloped again, with short-end yields having come down
-from their peak.
-
-```{r curves, fig.cap = "US Treasury yield curves at three dates: pre-pandemic, rate peak, and most recent. Points are FRED Constant Maturity Treasury rates at ten maturities. Lines are Nelson-Siegel fits. December 2019 shows a flat low-rate curve. October 2023 shows an inverted curve around the 2- to 5-year belly. The most recent curve has re-steepened as front-end rates have fallen from their peak.", fig.alt = "A line chart of US Treasury yields against maturity on a log scale from three months to thirty years. Three curves are shown: a low and flat curve for December 2019 near two per cent, an inverted curve for October 2023 with short rates above long rates around five per cent, and a more recent upward-sloping curve between four and five per cent."}
+```{r curves, fig.cap = "US Treasury zero rates on three dates, compounded twice a year. Points: from published par yields. Lines: Svensson fits.", fig.alt = "A line chart of zero rates against maturity on a log scale. The curve for the end of 2019 is flat near 1.6 per cent up to three years and rises to 2.5 per cent at thirty. The curve for the end of October 2023 falls from 5.6 per cent at three months to 4.8 at five years and rises to 5.3 at twenty. The curve for December 2026 rises from 4.4 per cent at three months to 5.6 at twenty years."}
 knitr::include_graphics("figures/fig6_curves.pdf")
 ```
 
-Each of these three curves can be passed to the full downstream
-workflow: \code{yc\_pca()} on the full monthly panel produces the
-decomposition in Figure \@ref(fig:pca); \code{yc\_carry()} on the
-current fit produces Figure \@ref(fig:carry); \code{yc\_duration()}
-on any fit produces Figure \@ref(fig:duration).
-
 # Limitations
 
-Five limitations apply.
+1. The package fits one curve at a time. Models of how the curve moves over
+   time, such as those of @ang2003no and the arbitrage-free Nelson-Siegel models
+   of @christensen2011affine, are out of scope, as are term premia
+   [@adrian2013pricing] and forecasts of bond returns [@cochrane2005bond].
+2. It starts from yields, not from the prices of individual bonds, and has no
+   day-count conventions: maturities are in years. Accrued interest has to be
+   added to a quoted price before computing a Z-spread.
+3. Coupons are annual or semi-annual.
+4. A fitted curve should not be used beyond the longest maturity in the data.
+   Forward rates at the long end are uncertain even within them.
+5. The two decay parameters of the Svensson model are found by a numerical
+   search. The search covers a grid and refines from the local minima on it, which makes a poor local solution unlikely but does not exclude it.
 
-1. \CRANpkg{yieldcurves} fits curves at a single point in time.
-   Dynamic term-structure models, including affine Gaussian models
-   following @ang2003no and arbitrage-free Nelson-Siegel models,
-   are out of scope. For those, use specialised packages or
-   bespoke estimation.
-2. The package does not implement the return-forecasting
-   regressions of @cochrane2005bond or other predictive exercises
-   using the fitted curve as a regressor. Those are natural
-   extensions but belong in a forecasting-focused package.
-3. Par-to-zero bootstrap stripping supports annual and semi-annual
-   frequencies only. Exotic coupon schedules and amortising
-   instruments require user-side preprocessing.
-4. The Svensson optimiser is non-convex and can return local
-   minima in pathological cases. The multi-start implementation
-   reduces but does not eliminate this risk; users concerned about
-   convergence should inspect residuals and consider alternative
-   starting values.
-5. Real-time curve estimation at a central-bank's publication
-   frequency is not provided. @gurkaynak2007us publish a
-   continuously-updated Svensson curve for the US Treasury market
-   that users can ingest as an alternative to fitting their own.
+# Summary
 
-# Conclusion
-
-Yield-curve analysis is a routine part of fixed-income research,
-portfolio management, and central-bank monitoring, and had been
-under-served on CRAN. \CRANpkg{yieldcurves} consolidates the
-standard toolkit: Nelson-Siegel, Svensson, and spline fitting;
-forward rates, discount factors, and par-zero conversions;
-duration, convexity, Z-spread, and key rate durations;
-principal-component, level-slope-curvature, and slope-and-butterfly
-decompositions; carry and roll-down. Every function accepts plain
-numeric inputs and returns S3 objects with print and plot methods.
-Planned additions include arbitrage-free Nelson-Siegel following
-@christensen2011affine, a reduced-form term-premium decomposition
-via \code{yc\_term\_premium()} following the regression-based
-approach of @adrian2013pricing, return-forecasting helpers for the
-Cochrane-Piazzesi factor, a Bloomberg-style ASW (asset-swap)
-spread computation, and optional integration with real-time
-Svensson curves from central-bank publications. Contributions and
-bug reports are welcome on GitHub.
+\CRANpkg{yieldcurves} takes published yields to zero rates, a fitted curve,
+forward rates, and the risk and return measures that depend on them, with the
+compounding of the rates recorded along the way. Given the Federal Reserve
+Board's published zero rates, it reproduces the Board's curves. Bug reports and contributions
+are welcome on GitHub.
 
 # Acknowledgements {-}
 
-The Federal Reserve Bank of St. Louis publishes the Economic Data
-(FRED) service used for the US Treasury Constant Maturity Treasury
-examples in this paper. The author thanks the R Core Team and CRAN
-maintainers for the infrastructure that supports open-source
-statistical software.
+The yields come from the Federal Reserve Board's H.15 release, through the FRED
+service of the Federal Reserve Bank of St. Louis, and the zero-coupon curve from
+the Board's website.

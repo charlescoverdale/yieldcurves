@@ -13,7 +13,8 @@ yc_par_to_zero(maturities, par_rates, frequency = 1)
 
 \item{frequency}{Integer. Coupon frequency per year: 1 for annual
 (default) or 2 for semi-annual. Also the compounding frequency of the
-zero rates.}
+zero rates: say so when you make a curve from them, as the example does,
+or functions that expect continuous compounding will misread them.}
 }
 \value{
 A data frame with columns \code{maturity} and \code{zero_rate}.
@@ -36,7 +37,12 @@ interpolation, so each inverts the other.
 \examples{
 maturities <- c(1, 2, 3, 5, 10)
 par_rates <- c(0.040, 0.042, 0.043, 0.044, 0.045)
-yc_par_to_zero(maturities, par_rates)
+zeros <- yc_par_to_zero(maturities, par_rates)
+zeros
+
+# The zero rates are compounded once a year: tell the curve
+curve <- yc_curve(zeros$maturity, zeros$zero_rate, compounding = "annual")
+yc_discount(curve)
 
 # Semi-annual coupons, starting with a 3-month bill
 yc_par_to_zero(c(0.25, 0.5, 1, 2), c(0.04, 0.041, 0.042, 0.043),

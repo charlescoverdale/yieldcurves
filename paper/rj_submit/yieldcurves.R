@@ -5,39 +5,65 @@
 knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE,
                       fig.align = "center", out.width = "100%",
                       fig.pos = "H", out.extra = "")
+# Every number quoted below comes from paper/make_figures.R
+o <- readRDS("numbers.rds")
+f0 <- function(x) formatC(x, format = "f", digits = 0)
+f1 <- function(x) formatC(x, format = "f", digits = 1)
+f2 <- function(x) formatC(x, format = "f", digits = 2)
+p1 <- function(x) f1(100 * x)
+day <- function(d) trimws(format(d, "%e %B %Y"))
+at <- function(m, col) o$compare[[col]][o$compare$maturity == m]
+carry <- function(m, col) o$carry[[col]][o$carry$maturity == m]
 
 
-## ----ns-svensson, fig.cap = "Nelson-Siegel and Svensson fits to the US Treasury yield curve, most recent trading day. Points are the Constant Maturity Treasury rates from FRED at ten maturities. Solid line: Nelson-Siegel, RMSE 4.5 basis points. Dashed: Svensson, RMSE 2.9 basis points. Maturity on a log scale.", fig.alt = "A scatter plot of US Treasury yields against maturity on a log scale from three months to thirty years. Ten points trace an upward-sloping curve. Two fitted lines overlay the points: a solid Nelson-Siegel line and a dashed Svensson line. The two lines are very close at short and medium maturities and diverge slightly at the long end."----
+## ----ns-svensson, fig.cap = paste0("US Treasury zero rates on ", day(o$now), ", continuously compounded. Points: computed from published par yields at ten maturities. Lines: Nelson-Siegel and Svensson fits to the points, and the curve that the Federal Reserve Board publishes for the same day, estimated from the prices of individual securities."), fig.alt = "A line chart of zero rates against maturity on a log scale from three months to thirty years. Ten points rise from 4.4 per cent at three months to about 5.5 per cent at twenty years and fall a little at thirty. The Svensson line runs through the points. The Nelson-Siegel line is smoother and misses several of them. The Federal Reserve Board's line, from one year on, runs close to the Svensson line and is higher at thirty years."----
 knitr::include_graphics("figures/fig1_ns_svensson.pdf")
 
 
+## ----compare------------------------------------------------------------------
+tab <- data.frame(o$compare$maturity, f2(o$compare$ns), f2(o$compare$sv),
+                  f2(o$compare$fed))
+names(tab) <- c("Maturity (years)", "Nelson-Siegel", "Svensson",
+                "Federal Reserve Board")
+knitr::kable(tab, caption = paste0("Zero rates on ", day(o$now), ", per cent, continuously compounded."), booktabs = TRUE, align = "rrrr")
+
+
 ## ----params-------------------------------------------------------------------
+v <- function(x) if (is.null(x)) "---" else formatC(x, format = "f", digits = 4)
 params <- data.frame(
   Parameter = c("$\\beta_0$", "$\\beta_1$", "$\\beta_2$", "$\\beta_3$",
-                "$\\tau_1$", "$\\tau_2$", "RMSE (bps)"),
-  `Nelson-Siegel` = c("0.0536", "-0.0162", "-0.0210", "---", "---", "---", "4.5"),
-  `Svensson` = c("0.0455", "-0.0082", "0.0578", "-0.0459", "8.0000", "5.0000", "2.9"),
-  check.names = FALSE, stringsAsFactors = FALSE
-)
-knitr::kable(params, caption = "Parameter estimates for Nelson-Siegel and Svensson fits on the most recent US Treasury curve. Rates are in decimal units. The Nelson-Siegel level $\\beta_0$ is the asymptotic long-run rate. The negative slope $\\beta_1$ reflects the upward-sloping curve at the observation date. RMSE in basis points.", booktabs = TRUE, align = "lrr", escape = FALSE)
+                "$\\tau_1$ (years)", "$\\tau_2$ (years)", "RMSE (basis points)"),
+  NS = c(v(o$ns$beta0), v(o$ns$beta1), v(o$ns$beta2), "---",
+         f2(o$ns$tau), "---", f1(o$ns_rmse)),
+  SV = c(v(o$sv$beta0), v(o$sv$beta1), v(o$sv$beta2), v(o$sv$beta3),
+         f2(o$sv$tau1), f2(o$sv$tau2), f1(o$sv_rmse)))
+names(params) <- c("Parameter", "Nelson-Siegel", "Svensson")
+knitr::kable(params, caption = paste0("Parameter estimates for ", day(o$now), ". Rates are decimals, compounded twice a year."), booktabs = TRUE, align = "lrr", escape = FALSE)
 
 
-## ----forward, fig.cap = "Spot and instantaneous forward rates from a Nelson-Siegel fit to the most recent US Treasury curve. Spot (zero) rate in blue, instantaneous forward in red dashed. The forward curve lies above the spot curve wherever the spot curve is upward-sloping, with the gap widening at maturities where the spot rate rises most steeply.", fig.alt = "A line chart of US Treasury yields against maturity from zero to thirty years. A solid blue line is the spot rate curve, rising from about four per cent at the short end to about five per cent at the long end. A red dashed line is the instantaneous forward rate curve, which sits above the spot curve where the spot curve rises and converges to it at the long end."----
+## ----forward, fig.cap = paste0("Zero rate and instantaneous forward rate from the Svensson fit for ", day(o$now), ", compounded twice a year."), fig.alt = "A line chart of rates against maturity from three months to thirty years. The zero rate rises from 4.5 per cent to a peak of 5.6 per cent near twenty-three years and then falls slightly. The forward rate is above it from about five years, peaks at 6.3 per cent near fifteen years, crosses the zero rate at its peak, and falls to 4.2 per cent at thirty years."----
 knitr::include_graphics("figures/fig2_forward.pdf")
 
 
-## ----duration, fig.cap = "Modified duration versus maturity for zero-coupon and 5 per cent semi-annual coupon bonds. Zero-coupon duration (solid blue) equals maturity minus a small yield-dependent adjustment. A 5 per cent semi-annual coupon bond (red dashed) has substantially lower duration than a zero-coupon bond of the same maturity because the coupon cash flows carry weight at intermediate dates. Yields at each maturity read from a Nelson-Siegel fit to the current US Treasury curve.", fig.alt = "A line chart of modified duration against maturity from zero to thirty years. A solid blue line for zero-coupon bonds rises roughly linearly from zero to about twenty-eight years. A red dashed line for a 5 per cent semi-annual coupon bond sits below the zero-coupon line throughout, rising from zero to about fifteen years, with the gap widening at longer maturities."----
+## ----duration, fig.cap = paste0("Modified duration of a zero-coupon bond and of a bond priced at par, by maturity, at the yields of ", day(o$now), "."), fig.alt = "A line chart of modified duration against maturity from one to thirty years. The line for a zero-coupon bond is almost straight and reaches 29 years at a maturity of thirty. The line for a par bond bends away below it and reaches about 15 years."----
 knitr::include_graphics("figures/fig4_duration.pdf")
 
 
-## ----pca, fig.cap = "First three principal-component loadings of monthly US Treasury curve changes, 2019 to current. PC1 (level, blue) is roughly flat across maturities, indicating a parallel shift. PC2 (slope, red) is monotonically increasing with maturity, flipping sign around the 3- to 5-year maturity. PC3 (curvature, green) is humped with peaks at the short and long ends and a trough in the intermediate maturities. The three components together explain 99.9 per cent of variation.", fig.alt = "A line chart of principal component loadings against maturity from zero to thirty years. The first principal component (blue) is roughly flat around 0.4 across maturities, the classical level factor. The second principal component (red) starts negative at short maturities, crosses zero near five years, and rises to positive values at long maturities, the slope factor. The third principal component (green) is humped, positive at short and long ends and negative in the middle, the curvature factor."----
+## ----krd----------------------------------------------------------------------
+k <- o$krd
+tab <- data.frame(t(f2(abs(k$key_rate_duration))), f2(sum(k$key_rate_duration)))
+names(tab) <- c(paste(k$tenor, ifelse(k$tenor == 1, "year", "years")), "Sum")
+knitr::kable(tab, caption = "Key rate durations of the ten-year par bond.", booktabs = TRUE, align = "r")
+
+
+## ----pca, fig.cap = "Loadings of the first three principal components of monthly changes in US Treasury zero rates, 1981 to 2026, with the share of the variance each accounts for.", fig.alt = "A line chart of loadings against maturity on a log scale. The first component is between 0.17 and 0.36 at every maturity. The second rises steadily from minus 0.5 at three months to 0.4 at thirty years and crosses zero between two and three years. The third is negative at both ends and positive from one to seven years."----
 knitr::include_graphics("figures/fig3_pca.pdf")
 
 
-## ----carry, fig.cap = "Expected three-month return decomposed into carry and roll-down, US Treasury curve at the most recent date. Bars are in basis points. Carry (blue) is the bond yield less the short-end funding rate (here the 3-month Treasury yield), scaled to the three-month horizon. Roll-down (red) is the capital gain from being revalued at the shorter-maturity yield implied by the current curve, assuming the curve does not shift. The 30-year point has the largest carry because the curve is upward-sloping, but modest roll-down because the curve is nearly flat at the long end.", fig.alt = "A grouped bar chart of expected three-month return contributions in basis points against maturity from two to thirty years. For each maturity there are two bars: blue for carry and red for roll-down. Carry rises with maturity; roll-down is largest at the belly of the curve (five to ten years) and smaller at both the short and long ends."----
+## ----carry, fig.cap = paste0("Carry and roll-down of zero-coupon Treasury bonds over three months, from the Svensson fit for ", day(o$now), "."), fig.alt = "A bar chart in basis points for maturities of two, three, five, seven, ten, twenty and thirty years. Carry is about nine basis points up to seven years and 14 to 27 beyond. Roll-down is near zero at three and five years, 17 basis points at ten years, 10 at twenty, and minus 30 at thirty years."----
 knitr::include_graphics("figures/fig5_carry.pdf")
 
 
-## ----curves, fig.cap = "US Treasury yield curves at three dates: pre-pandemic, rate peak, and most recent. Points are FRED Constant Maturity Treasury rates at ten maturities. Lines are Nelson-Siegel fits. December 2019 shows a flat low-rate curve. October 2023 shows an inverted curve around the 2- to 5-year belly. The most recent curve has re-steepened as front-end rates have fallen from their peak.", fig.alt = "A line chart of US Treasury yields against maturity on a log scale from three months to thirty years. Three curves are shown: a low and flat curve for December 2019 near two per cent, an inverted curve for October 2023 with short rates above long rates around five per cent, and a more recent upward-sloping curve between four and five per cent."----
+## ----curves, fig.cap = "US Treasury zero rates on three dates, compounded twice a year. Points: from published par yields. Lines: Svensson fits.", fig.alt = "A line chart of zero rates against maturity on a log scale. The curve for the end of 2019 is flat near 1.6 per cent up to three years and rises to 2.5 per cent at thirty. The curve for the end of October 2023 falls from 5.6 per cent at three months to 4.8 at five years and rises to 5.3 at twenty. The curve for December 2026 rises from 4.4 per cent at three months to 5.6 at twenty years."----
 knitr::include_graphics("figures/fig6_curves.pdf")
 

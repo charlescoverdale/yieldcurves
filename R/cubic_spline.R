@@ -12,6 +12,10 @@
 #' @param type Character. Rate type: `"zero"` (default), `"par"`, or
 #'   `"forward"`.
 #' @param date Optional Date for the curve.
+#' @param compounding How the rates are compounded: `"continuous"`,
+#'   `"annual"`, or `"semi_annual"`. Default is `NULL`, not stated. The fit is
+#'   the same either way; the functions that use the curve need it (see
+#'   [yc_curve()]).
 #'
 #' @return A `yc_curve` object with `method = "cubic_spline"`.
 #'
@@ -24,9 +28,10 @@
 yc_cubic_spline <- function(maturities, rates,
                              method = c("natural", "fmm"),
                              type = c("zero", "par", "forward"),
-                             date = NULL) {
+                             date = NULL, compounding = NULL) {
   method_spline <- match.arg(method)
   type <- match.arg(type)
+  compounding <- validate_compounding(compounding)
   validate_maturities(maturities)
   validate_unique_maturities(maturities)
   validate_rates(rates, length(maturities))
@@ -35,9 +40,7 @@ yc_cubic_spline <- function(maturities, rates,
     cli_abort("Cubic spline fitting requires at least 3 data points.")
   }
 
-  if (!is.null(date) && !inherits(date, "Date")) {
-    cli_abort("{.arg date} must be a {.cls Date} or NULL.")
-  }
+  validate_date(date)
 
   # Sort by maturity
   ord <- order(maturities)
@@ -56,6 +59,7 @@ yc_cubic_spline <- function(maturities, rates,
     params = list(spline_method = method_spline, splinefun = sfun),
     fitted = fitted_rates,
     residuals = rates - fitted_rates,
-    date = date
+    date = date,
+    compounding = compounding
   )
 }

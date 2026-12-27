@@ -10,33 +10,62 @@ yc_level_slope_curvature(curve)
 \item{curve}{A \code{yc_curve} object.}
 }
 \value{
-A named list with:
-\describe{
-\item{level}{Long-run level (beta0 for NS/Svensson, or mean rate).}
-\item{slope}{Slope factor (beta1 for NS/Svensson, or short - long
-rate).}
-\item{curvature}{Curvature factor (beta2 for NS/Svensson, or
-2*mid - short - long rate).}
-}
+A named list with \code{level}, \code{slope} and \code{curvature}: \eqn{\beta_0},
+\eqn{\beta_1} and \eqn{\beta_2} for Nelson-Siegel and Svensson curves,
+and the measures above for others. \code{curvature} is NA for an observed
+curve with fewer than three maturities.
 }
 \description{
-For Nelson-Siegel or Svensson curves, extracts the estimated factors
-directly from the model parameters. For other curves, computes empirical
-measures.
+For Nelson-Siegel and Svensson curves, returns the model parameters that
+carry these names. For other curves, computes simple measures from the
+rates.
 }
 \details{
-For Svensson curves, \code{curvature} is \code{beta2}, the loading on the hump at
-\code{tau1}, and the fit does not order \code{tau1} and \code{tau2}. On nearly identical
-curves the best fit can put \code{tau1} on the short hump one day and on the long
-hump the next, and \code{curvature} then changes sign although the curve has
-hardly moved. The labels cannot be swapped afterwards, because \code{tau1} also
-sets the decay of the slope term. To follow curvature over time, use
-\code{butterfly_2s5s10s} from \code{\link[=yc_slope]{yc_slope()}}, or Nelson-Siegel curves, which have
-one hump.
+\code{slope} is positive when the curve slopes down (short rate above long),
+as in the Nelson-Siegel model. That is the opposite of the spreads in
+\code{\link[=yc_slope]{yc_slope()}} and of a slope component from \code{\link[=yc_pca]{yc_pca()}}.
 }
+\section{Nelson-Siegel and Svensson curves}{
+
+\code{level} is \eqn{\beta_0}, the rate the formula tends to at infinite
+maturity. It describes the curve only if the data pin it down, which
+maturities out to 30 years often do not. A warning says when \code{level} is
+more than one percentage point outside the range of the rates that were
+fitted.
+
+For Svensson curves this is the usual case, so do not read these numbers
+as the level, slope and curvature of the curve. Fitted to the 415
+month-end US Treasury curves from September 1981 to December 2026 for which
+all ten yields were published, \eqn{\beta_0} is negative in 52 percent of
+months. \eqn{\beta_1} moves against it,
+and \eqn{\beta_2} can change sign from one day to the next because the fit
+does not order the two humps. The fitted rates are not affected.
+Gurkaynak, Sack and Wright (2006) make the same point about the Svensson
+curves they estimate: the data do not pin down the rate at infinite
+maturity, and that does not matter for the fit within the data.
+
+Nelson-Siegel parameters are steadier, but check that \code{tau} is not close
+to its limit of 30 years. To follow a curve over time with any method, use
+\code{\link[=yc_slope]{yc_slope()}} and a long rate from \code{\link[=yc_predict]{yc_predict()}}.
+}
+
+\section{Other curves}{
+
+\code{level} is the mean of the listed rates, \code{slope} the first minus the last,
+and \code{curvature} twice the middle rate in the list minus the first and the
+last. They depend on which maturities are listed, so compare only curves
+with the same ones.
+}
+
 \examples{
 maturities <- c(0.25, 0.5, 1, 2, 5, 10, 30)
 rates <- c(0.052, 0.050, 0.048, 0.045, 0.042, 0.040, 0.043)
 fit <- yc_nelson_siegel(maturities, rates)
 yc_level_slope_curvature(fit)
+}
+\references{
+Gurkaynak, R.S., Sack, B. and Wright, J.H. (2006). The U.S. Treasury Yield
+Curve: 1961 to the Present. \emph{Finance and Economics Discussion Series},
+2006-28. Board of Governors of the Federal Reserve System.
+\url{https://www.federalreserve.gov/pubs/feds/2006/200628/200628abs.html}
 }

@@ -5,7 +5,7 @@ template:
 
 navbar:
   structure:
-    left:  [intro, reference, articles, news]
+    left:  [reference, news]
     right: [search, github]
 
 reference:
@@ -43,7 +43,6 @@ reference:
       - yc_par_to_zero
       - yc_zero_to_par
       - yc_discount
-
 
   - title: "Package"
     contents:

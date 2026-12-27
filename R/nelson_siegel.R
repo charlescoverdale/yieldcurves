@@ -15,7 +15,9 @@
 #' \eqn{\tau} at which the factor loadings are nearly collinear (condition
 #' number above 1,000, typically \eqn{\tau} far below the shortest
 #' maturity) are excluded, since there the betas explode in offsetting
-#' pairs.
+#' pairs. Large offsetting betas can still occur below that limit. The
+#' fitted curve is not affected, but the parameters should then not be read
+#' one by one.
 #'
 #' @param maturities Numeric vector of maturities in years.
 #' @param rates Numeric vector of observed yields as decimals.
@@ -26,8 +28,16 @@
 #'   Must be the same length as `maturities`. Useful for emphasising
 #'   liquid tenors. If NULL (default), all observations are equally weighted.
 #' @param type Character. Rate type: `"zero"` (default), `"par"`, or
-#'   `"forward"`.
+#'   `"forward"` (instantaneous forward rates). The model has one formula for
+#'   zero rates and another, with the same parameters, for forward rates;
+#'   `type = "forward"` fits the second. It has none for par rates: for them
+#'   the zero-rate formula is only a smoothing device, and the parameters are
+#'   not the model's.
 #' @param date Optional Date for the curve.
+#' @param compounding How the rates are compounded: `"continuous"`,
+#'   `"annual"`, or `"semi_annual"`. Default is `NULL`, not stated. The fit is
+#'   the same either way; the functions that use the curve need it (see
+#'   [yc_curve()]).
 #'
 #' @return A `yc_curve` object with `method = "nelson_siegel"` and
 #'   `params` containing `beta0`, `beta1`, `beta2`, and `tau`.
@@ -47,8 +57,9 @@
 yc_nelson_siegel <- function(maturities, rates, tau_init = 1,
                               weights = NULL,
                               type = c("zero", "par", "forward"),
-                              date = NULL) {
+                              date = NULL, compounding = NULL) {
   type <- match.arg(type)
+  compounding <- validate_compounding(compounding)
   validate_maturities(maturities)
   validate_rates(rates, length(maturities))
   validate_positive_scalar(tau_init, "tau_init")
@@ -59,9 +70,7 @@ yc_nelson_siegel <- function(maturities, rates, tau_init = 1,
     cli_warn("Nelson-Siegel model has 4 parameters; fitting with fewer than 4 data points may be unreliable.")
   }
 
-  if (!is.null(date) && !inherits(date, "Date")) {
-    cli_abort("{.arg date} must be a {.cls Date} or NULL.")
-  }
+  validate_date(date)
 
   # Sort by maturity
   ord <- order(maturities)
@@ -84,7 +93,7 @@ yc_nelson_siegel <- function(maturities, rates, tau_init = 1,
   # to an unrestricted search and warn.
   max_cond <- max_loading_cond
   profile_sse <- function(tau) {
-    wls_betas(ns_loadings(maturities, tau), rates, w, max_cond)$sse
+    wls_betas(ns_loadings(maturities, tau, type), rates, w, max_cond)$sse
   }
 
   log_grid <- sort(unique(c(
@@ -120,12 +129,13 @@ yc_nelson_siegel <- function(maturities, rates, tau_init = 1,
     if (opt$objective <= grid_sse[i]) tau <- exp(opt$minimum)
   }
 
-  betas <- wls_betas(ns_loadings(maturities, tau), rates, w, max_cond)$beta
+  betas <- wls_betas(ns_loadings(maturities, tau, type), rates, w,
+                     max_cond)$beta
   beta0 <- betas[1]
   beta1 <- betas[2]
   beta2 <- betas[3]
 
-  fitted_rates <- ns_rate(maturities, beta0, beta1, beta2, tau)
+  fitted_rates <- ns_rate(maturities, beta0, beta1, beta2, tau, type)
 
   new_yc_curve(
     maturities = maturities,
@@ -135,6 +145,7 @@ yc_nelson_siegel <- function(maturities, rates, tau_init = 1,
     params = list(beta0 = beta0, beta1 = beta1, beta2 = beta2, tau = tau),
     fitted = fitted_rates,
     residuals = rates - fitted_rates,
-    date = date
+    date = date,
+    compounding = compounding
   )
 }

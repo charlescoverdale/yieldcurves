@@ -11,7 +11,8 @@ yc_svensson(
   tau2_init = 5,
   weights = NULL,
   type = c("zero", "par", "forward"),
-  date = NULL
+  date = NULL,
+  compounding = NULL
 )
 }
 \arguments{
@@ -32,9 +33,18 @@ Must be the same length as \code{maturities}. If NULL (default), all
 observations are equally weighted.}
 
 \item{type}{Character. Rate type: \code{"zero"} (default), \code{"par"}, or
-\code{"forward"}.}
+\code{"forward"} (instantaneous forward rates). The model has one formula for
+zero rates and another, with the same parameters, for forward rates;
+\code{type = "forward"} fits the second. It has none for par rates: for them
+the zero-rate formula is only a smoothing device, and the parameters are
+not the model's.}
 
 \item{date}{Optional Date for the curve.}
+
+\item{compounding}{How the rates are compounded: \code{"continuous"},
+\code{"annual"}, or \code{"semi_annual"}. Default is \code{NULL}, not stated. The fit is
+the same either way; the functions that use the curve need it (see
+\code{\link[=yc_curve]{yc_curve()}}).}
 }
 \value{
 A \code{yc_curve} object with \code{method = "svensson"} and \code{params}
@@ -54,7 +64,9 @@ over 0.01 to 30 years followed by Nelder-Mead refinement. Decay
 parameters at which the factor loadings are nearly collinear (condition
 number above 1,000: \eqn{\tau_1} close to \eqn{\tau_2}, or a decay
 parameter far below the shortest maturity) are excluded, since there the
-betas explode in offsetting pairs.
+betas explode in offsetting pairs. Large offsetting betas can still occur
+below that limit. The fitted curve is not affected, but the parameters
+should not be read one by one: see \code{\link[=yc_level_slope_curvature]{yc_level_slope_curvature()}}.
 
 The fit does not require \eqn{\tau_1 < \tau_2}. The model is not symmetric
 in the two humps, because \eqn{\tau_1} also sets the decay of the slope term,

@@ -10,7 +10,8 @@ yc_zero_to_par(maturities, zero_rates, frequency = 1)
 \item{maturities}{Numeric vector of distinct maturities in years.}
 
 \item{zero_rates}{Numeric vector of zero rates as decimals, compounded
-\code{frequency} times a year.}
+\code{frequency} times a year. Convert continuously compounded rates \code{r}
+first: \code{frequency * (exp(r / frequency) - 1)}.}
 
 \item{frequency}{Integer. Coupon frequency per year: 1 for annual
 (default) or 2 for semi-annual.}

@@ -1,9 +1,10 @@
-# Figure generator for the yieldcurves R Journal paper.
+# Figures and numbers for the yieldcurves paper.
 #
-# Produces six PDF figures and one LaTeX table under paper/figures/ and
-# paper/tables/. Uses real US Treasury yields pulled from FRED. Run from
-# the package root with:
-#   RSTUDIO_PANDOC=/Applications/quarto/bin/tools Rscript paper/make_figures.R
+# Draws six figures into paper/figures and saves every number the paper
+# quotes in paper/rj_submit/numbers.rds, which the paper reads: no figure in the text is
+# typed by hand. Statements made in words are checked with stopifnot() at the
+# end. The data come from paper/get_data.R. Run from the package root:
+#   Rscript paper/make_figures.R
 
 suppressPackageStartupMessages({
   devtools::load_all(".", quiet = TRUE)
@@ -20,9 +21,8 @@ showtext_auto()
 showtext_opts(dpi = 300)
 
 fig_dir <- "paper/figures"
-tab_dir <- "paper/tables"
-if (!dir.exists(fig_dir)) dir.create(fig_dir, recursive = TRUE)
-if (!dir.exists(tab_dir)) dir.create(tab_dir, recursive = TRUE)
+dir.create(fig_dir, recursive = TRUE, showWarnings = FALSE)
+out <- list()
 
 ok_blue   <- "#0072B2"
 ok_orange <- "#E69F00"
@@ -60,393 +60,317 @@ theme_wp <- function(base_size = 10) {
     )
 }
 
-tex_esc <- function(x) gsub("_", "\\\\_", as.character(x))
+save_fig <- function(name, p, height = 3.2) {
+  ggsave(file.path(fig_dir, paste0(name, ".pdf")), p, width = 5.5,
+         height = height, device = cairo_pdf)
+}
+one_row <- guides(colour = guide_legend(nrow = 1), linetype = guide_legend(nrow = 1))
+years <- function(x) format(x, drop0trailing = TRUE, trim = TRUE)
+log_years <- scale_x_log10(breaks = c(0.25, 0.5, 1, 2, 5, 10, 30), labels = years)
+pct <- function(x) paste0(x, "%")
 
-# -----------------------------------------------------------------------------
-# Load FRED Treasury series, stitch into a wide panel (date, maturities).
-# -----------------------------------------------------------------------------
-series <- list(
-  "0.25" = "DGS3MO", "0.5" = "DGS6MO", "1" = "DGS1",
-  "2"    = "DGS2",   "3"   = "DGS3",   "5" = "DGS5",
-  "7"    = "DGS7",   "10"  = "DGS10",  "20" = "DGS20",
-  "30"   = "DGS30"
+# ---------------------------------------------------------------------------
+# Data: constant maturity Treasury yields. These are par yields with two
+# coupons a year, so each curve is converted to zero rates first.
+# ---------------------------------------------------------------------------
+ids <- c("DGS3MO", "DGS6MO", "DGS1", "DGS2", "DGS3", "DGS5", "DGS7",
+         "DGS10", "DGS20", "DGS30")
+mats <- c(0.25, 0.5, 1, 2, 3, 5, 7, 10, 20, 30)
+read_series <- function(id) {
+  x <- read.csv(file.path("paper/data", paste0(id, ".csv")))
+  setNames(x[!is.na(x[[id]]), ], c("date", id))
+}
+series <- setNames(lapply(ids, read_series), ids)
+# The Treasury published no 30-year rate from 18 February 2002 to 8 February
+# 2006. FRED has values for those days, estimated from the 20-year rate.
+gap <- series$DGS30$date >= "2002-02-18" & series$DGS30$date <= "2006-02-08"
+stopifnot(sum(gap) > 900)
+series$DGS30 <- series$DGS30[!gap, ]
+par_wide <- Reduce(function(a, b) merge(a, b, by = "date"), series)
+par_wide <- par_wide[order(par_wide$date), ]
+dates <- as.Date(par_wide$date)
+par_rates <- as.matrix(par_wide[ids]) / 100
+
+month <- function(d) as.integer(format(d, "%Y")) * 12L +
+  as.integer(format(d, "%m"))
+# The last day of each month, and the latest day. A month whose data stop
+# part-way (February 2002) has no month end.
+last_day <- !duplicated(month(dates), fromLast = TRUE) &
+  (as.integer(format(dates, "%d")) >= 22 | dates == max(dates))
+m_dates <- dates[last_day]
+m_par <- par_rates[last_day, ]
+to_zero <- function(r) yc_par_to_zero(mats, r, frequency = 2)$zero_rate
+m_zero <- t(apply(m_par, 1, to_zero))
+colnames(m_zero) <- years(mats)
+continuous <- function(r) 2 * log(1 + r / 2)
+rmse_bp <- function(fit) 1e4 * sqrt(mean(fit$residuals^2))
+
+n <- length(m_dates)
+now <- m_dates[n]
+zero_now <- m_zero[n, ]
+out$now <- now
+out$months <- n
+out$first_month <- m_dates[1]
+
+# ---------------------------------------------------------------------------
+# Figure 1 and Table 1: Nelson-Siegel and Svensson on the latest curve, and
+# the Federal Reserve Board's own zero-coupon curve for the same day
+# ---------------------------------------------------------------------------
+ns <- yc_nelson_siegel(mats, zero_now, date = now, compounding = "semi_annual")
+sv <- yc_svensson(mats, zero_now, date = now, compounding = "semi_annual")
+out$ns <- ns$params
+out$sv <- sv$params
+out$ns_rmse <- rmse_bp(ns)
+out$sv_rmse <- rmse_bp(sv)
+
+fed <- read.csv("paper/data/fed_zero_curve.csv")
+fed_now <- fed[fed$Date == as.character(now), ]
+stopifnot(nrow(fed_now) == 1)
+fed_zero <- unlist(fed_now[sprintf("SVENY%02d", 1:30)], use.names = FALSE)
+
+at <- c(1, 2, 3, 5, 7, 10, 20, 30)
+out$compare <- data.frame(
+  maturity = at,
+  ns = 100 * continuous(yc_predict(ns, at)$rate),
+  sv = 100 * continuous(yc_predict(sv, at)$rate),
+  fed = fed_zero[at]
 )
 
-load_series <- function(fname, col_name) {
-  df <- read.csv(file.path("paper/data", paste0(fname, ".csv")))
-  df$date <- as.Date(df$observation_date)
-  yield <- suppressWarnings(as.numeric(df[[fname]]))
-  data.frame(date = df$date, yield = yield / 100,
-             stringsAsFactors = FALSE)
+grid <- exp(seq(log(0.25), log(30), length.out = 200))
+line <- function(fit, label) {
+  data.frame(maturity = grid, series = label,
+             rate = 100 * continuous(yc_predict(fit, grid)$rate))
 }
-
-panel_list <- lapply(names(series), function(m) {
-  s <- series[[m]]
-  df <- load_series(s)
-  df$maturity <- as.numeric(m)
-  df
-})
-panel <- do.call(rbind, panel_list)
-panel <- panel[!is.na(panel$yield), ]
-panel$maturity <- factor(panel$maturity, levels = as.numeric(names(series)))
-
-# Wide: rows = dates, cols = maturities. Require all 10 maturities present.
-to_wide <- function(long) {
-  mats <- as.numeric(as.character(unique(long$maturity)))
-  dates <- sort(unique(long$date))
-  mat_cols <- sort(mats)
-  wide <- matrix(NA_real_, nrow = length(dates), ncol = length(mat_cols),
-                 dimnames = list(as.character(dates),
-                                 as.character(mat_cols)))
-  for (i in seq_len(nrow(long))) {
-    wide[as.character(long$date[i]),
-         as.character(as.numeric(as.character(long$maturity[i])))] <-
-      long$yield[i]
-  }
-  keep <- complete.cases(wide)
-  wide <- wide[keep, , drop = FALSE]
-  wide
-}
-wide <- to_wide(panel)
-
-# Daily panel is large; reduce to month-end observations for PCA and for
-# visual snapshots.
-month_end <- function(wide_mat) {
-  dates <- as.Date(rownames(wide_mat))
-  ym <- format(dates, "%Y-%m")
-  last_of <- tapply(seq_along(dates), ym, max)
-  wide_mat[as.integer(last_of), , drop = FALSE]
-}
-wide_m <- month_end(wide)
-mats_num <- as.numeric(colnames(wide_m))
-dates_m <- as.Date(rownames(wide_m))
-
-# Pick snapshot dates: pre-pandemic, peak, current.
-pick <- function(date) {
-  d <- as.Date(date)
-  idx <- which.min(abs(dates_m - d))
-  dates_m[idx]
-}
-date_pre  <- pick("2019-12-31")
-date_peak <- pick("2023-10-31")
-date_now  <- dates_m[length(dates_m)]
-
-snap <- function(d) {
-  list(date = d,
-       maturities = mats_num,
-       rates = as.numeric(wide_m[as.character(d), ]))
-}
-s_pre  <- snap(date_pre)
-s_peak <- snap(date_peak)
-s_now  <- snap(date_now)
-
-# -----------------------------------------------------------------------------
-# Figure 1: Nelson-Siegel vs Svensson fit at the most recent date.
-# -----------------------------------------------------------------------------
-ns <- yc_nelson_siegel(s_now$maturities, s_now$rates)
-sv <- yc_svensson(s_now$maturities, s_now$rates)
-
-grid <- seq(0.25, 30, length.out = 200)
-df1 <- rbind(
-  data.frame(maturity = grid,
-             rate = 100 * yc_predict(ns, maturities = grid)$rate,
-             series = "Nelson-Siegel"),
-  data.frame(maturity = grid,
-             rate = 100 * yc_predict(sv, maturities = grid)$rate,
-             series = "Svensson")
-)
-df1$series <- factor(df1$series, levels = c("Nelson-Siegel", "Svensson"))
-pts1 <- data.frame(maturity = s_now$maturities,
-                   rate = 100 * s_now$rates)
-
-p1 <- ggplot() +
-  geom_point(data = pts1, aes(x = maturity, y = rate),
-             colour = "grey20", size = 2.2, alpha = 0.85) +
-  geom_line(data = df1, aes(x = maturity, y = rate,
-                            colour = series, linetype = series),
-            linewidth = 0.8) +
-  scale_colour_manual(values = c("Nelson-Siegel" = ok_blue,
-                                 "Svensson" = ok_red)) +
-  scale_linetype_manual(values = c("Nelson-Siegel" = "solid",
-                                   "Svensson" = "longdash")) +
-  scale_x_log10(breaks = c(0.25, 0.5, 1, 2, 5, 10, 20, 30)) +
-  scale_y_continuous(labels = function(x) paste0(x, "%")) +
-  labs(x = "Maturity (years, log scale)", y = "Yield") +
-  guides(colour = guide_legend(nrow = 1,
-                               override.aes = list(linewidth = 0.8)),
-         linetype = guide_legend(nrow = 1)) +
-  theme_wp(base_size = 10)
-
-ggsave(file.path(fig_dir, "fig1_ns_svensson.pdf"),
-       p1, width = 5.5, height = 3.2, device = cairo_pdf)
-
-cat(sprintf("fig1: NS RMSE = %.1f bps, Svensson RMSE = %.1f bps\n",
-            10000 * sqrt(mean(ns$residuals^2)),
-            10000 * sqrt(mean(sv$residuals^2))))
-
-# -----------------------------------------------------------------------------
-# Figure 2: forward rate curve from the most-recent Nelson-Siegel fit.
-# -----------------------------------------------------------------------------
-grid2 <- seq(0.25, 30, length.out = 200)
-spot <- 100 * yc_predict(ns, maturities = grid2)$rate
-fwd  <- 100 * yc_forward(ns, maturities = grid2)$forward_rate
-
-df2 <- rbind(
-  data.frame(maturity = grid2, rate = spot, series = "Spot (zero) rate"),
-  data.frame(maturity = grid2, rate = fwd,  series = "Instantaneous forward")
-)
-df2$series <- factor(df2$series,
-                     levels = c("Spot (zero) rate", "Instantaneous forward"))
-
-p2 <- ggplot(df2, aes(x = maturity, y = rate,
-                       colour = series, linetype = series)) +
-  geom_line(linewidth = 0.8) +
-  scale_colour_manual(values = c("Spot (zero) rate" = ok_blue,
-                                 "Instantaneous forward" = ok_red)) +
-  scale_linetype_manual(values = c("Spot (zero) rate" = "solid",
-                                   "Instantaneous forward" = "longdash")) +
-  scale_x_continuous(breaks = c(1, 5, 10, 15, 20, 25, 30),
-                     expand = c(0, 0.2)) +
-  scale_y_continuous(labels = function(x) paste0(x, "%")) +
-  labs(x = "Maturity (years)", y = "Rate") +
-  guides(colour = guide_legend(nrow = 1,
-                               override.aes = list(linewidth = 0.8)),
-         linetype = guide_legend(nrow = 1)) +
-  theme_wp(base_size = 10)
-
-ggsave(file.path(fig_dir, "fig2_forward.pdf"),
-       p2, width = 5.5, height = 3.2, device = cairo_pdf)
-
-# -----------------------------------------------------------------------------
-# Figure 3: PCA loadings on a five-year panel of US Treasury curves.
-# -----------------------------------------------------------------------------
-pca_start <- as.Date("2019-01-01")
-pca_end   <- dates_m[length(dates_m)]
-wide_pca  <- wide_m[dates_m >= pca_start & dates_m <= pca_end, , drop = FALSE]
-
-pc <- yc_pca(wide_pca, n_components = 3, scale = FALSE)
-
-# pc$loadings should be a matrix of shape (maturities, components)
-load_df <- NULL
-if (!is.null(pc$loadings)) {
-  lmat <- as.matrix(pc$loadings)
-  # Flip signs so first PC is positive (conventional orientation).
-  for (j in seq_len(ncol(lmat))) {
-    if (mean(lmat[, j]) < 0) lmat[, j] <- -lmat[, j]
-  }
-  load_df <- data.frame(
-    maturity = as.numeric(rownames(lmat)),
-    PC1 = lmat[, 1], PC2 = lmat[, 2], PC3 = lmat[, 3]
-  )
-}
-
-# Variance explained for legend labels.
-ve <- if (!is.null(pc$variance_explained)) pc$variance_explained else pc$prop_var
-
-lab1 <- sprintf("Level (PC1, %.0f%%)", 100 * ve[1])
-lab2 <- sprintf("Slope (PC2, %.0f%%)", 100 * ve[2])
-lab3 <- sprintf("Curvature (PC3, %.0f%%)", 100 * ve[3])
-
-df3 <- rbind(
-  data.frame(maturity = load_df$maturity, load = load_df$PC1, series = lab1),
-  data.frame(maturity = load_df$maturity, load = load_df$PC2, series = lab2),
-  data.frame(maturity = load_df$maturity, load = load_df$PC3, series = lab3)
-)
-df3$series <- factor(df3$series, levels = c(lab1, lab2, lab3))
-
-p3 <- ggplot(df3, aes(x = maturity, y = load,
-                       colour = series, linetype = series)) +
-  geom_hline(yintercept = 0, linewidth = 0.3, colour = "grey60") +
-  geom_line(linewidth = 0.8) +
-  geom_point(size = 2, alpha = 0.9) +
-  scale_colour_manual(values = setNames(c(ok_blue, ok_red, ok_green),
-                                        c(lab1, lab2, lab3))) +
+keys <- c("Nelson-Siegel", "Svensson", "Federal Reserve Board")
+df <- rbind(line(ns, keys[1]), line(sv, keys[2]),
+            data.frame(maturity = 1:30, series = keys[3], rate = fed_zero))
+df$series <- factor(df$series, keys)
+p <- ggplot(df, aes(maturity, rate)) +
+  geom_line(aes(colour = series, linetype = series), linewidth = 0.8) +
+  geom_point(data = data.frame(maturity = mats,
+                               rate = 100 * continuous(zero_now)),
+             colour = "grey20", size = 2, alpha = 0.85) +
+  scale_colour_manual(values = setNames(c(ok_blue, ok_red, ok_green), keys)) +
   scale_linetype_manual(values = setNames(c("solid", "longdash", "dotted"),
-                                           c(lab1, lab2, lab3))) +
-  scale_x_log10(breaks = c(0.25, 0.5, 1, 2, 5, 10, 20, 30)) +
-  labs(x = "Maturity (years, log scale)",
-       y = "Principal component loading") +
-  guides(colour = guide_legend(nrow = 1,
-                               override.aes = list(linewidth = 0.8)),
-         linetype = guide_legend(nrow = 1)) +
-  theme_wp(base_size = 10)
+                                          keys)) +
+  log_years + scale_y_continuous(labels = pct) +
+  labs(x = "Maturity (years, log scale)", y = "Zero rate") +
+  one_row + theme_wp()
+save_fig("fig1_ns_svensson", p)
 
-ggsave(file.path(fig_dir, "fig3_pca.pdf"),
-       p3, width = 5.5, height = 3.2, device = cairo_pdf)
-
-cat(sprintf("fig3: PC1 = %.1f%%, PC2 = %.1f%%, PC3 = %.1f%%, cum = %.1f%%\n",
-            100 * ve[1], 100 * ve[2], 100 * ve[3],
-            100 * sum(ve[1:3])))
-
-# -----------------------------------------------------------------------------
-# Figure 4: duration vs maturity for zero-coupon and coupon (5%) bonds.
-# -----------------------------------------------------------------------------
-mats4 <- seq(1, 30, by = 1)
-
-# Zero-coupon: Macaulay duration = maturity; modified duration = m / (1+y).
-# Use yc_duration on the fitted NS curve for zero-coupon.
-dur_zero <- yc_duration(ns, maturities = mats4,
-                         compounding = "continuous")
-
-# Coupon bond at each maturity: duration at the curve's yield at that
-# maturity. Use yc_bond_duration scalar-wise.
-rates_at <- yc_predict(ns, maturities = mats4)$rate
-dur_coupon <- data.frame(
-  maturity = mats4,
-  duration = vapply(seq_along(mats4), function(i) {
-    bd <- yc_bond_duration(coupon_rate = 0.05,
-                           maturity = mats4[i],
-                           yield = rates_at[i],
-                           frequency = 2,
-                           compounding = "semi_annual")
-    bd$modified_duration
-  }, numeric(1))
-)
-
-df4 <- rbind(
-  data.frame(maturity = dur_zero$maturity,
-             duration = dur_zero$modified_duration,
-             series = "Zero-coupon"),
-  data.frame(maturity = dur_coupon$maturity,
-             duration = dur_coupon$duration,
-             series = "5% coupon, semi-annual")
-)
-df4$series <- factor(df4$series,
-                     levels = c("Zero-coupon", "5% coupon, semi-annual"))
-
-p4 <- ggplot(df4, aes(x = maturity, y = duration,
-                       colour = series, linetype = series)) +
-  geom_abline(slope = 1, intercept = 0, linewidth = 0.3,
-              colour = "grey60", linetype = "dashed") +
-  geom_line(linewidth = 0.8) +
-  scale_colour_manual(values = c("Zero-coupon" = ok_blue,
-                                 "5% coupon, semi-annual" = ok_red)) +
-  scale_linetype_manual(values = c("Zero-coupon" = "solid",
-                                   "5% coupon, semi-annual" = "longdash")) +
-  scale_x_continuous(breaks = seq(0, 30, 5), expand = c(0, 0.3)) +
-  scale_y_continuous(expand = c(0, 0.3)) +
-  labs(x = "Maturity (years)", y = "Modified duration (years)") +
-  guides(colour = guide_legend(nrow = 1,
-                               override.aes = list(linewidth = 0.8)),
-         linetype = guide_legend(nrow = 1)) +
-  theme_wp(base_size = 10)
-
-ggsave(file.path(fig_dir, "fig4_duration.pdf"),
-       p4, width = 5.5, height = 3.2, device = cairo_pdf)
-
-# -----------------------------------------------------------------------------
-# Figure 5: carry and roll-down at 3-month horizon across maturities.
-# -----------------------------------------------------------------------------
-mats5 <- c(2, 3, 5, 7, 10, 20, 30)
-carry_df <- yc_carry(ns, maturities = mats5, horizon = 0.25)
-
-# carry_df should include carry, roll_down, total in decimal units.
-df5 <- data.frame(
-  maturity = factor(carry_df$maturity, levels = rev(mats5)),
-  Carry    = 10000 * carry_df$carry,
-  Rolldown = 10000 * carry_df$rolldown
-)
-df5_long <- rbind(
-  data.frame(maturity = df5$maturity, value = df5$Carry, component = "Carry"),
-  data.frame(maturity = df5$maturity, value = df5$Rolldown, component = "Roll-down")
-)
-df5_long$component <- factor(df5_long$component, levels = c("Carry", "Roll-down"))
-
-p5 <- ggplot(df5_long, aes(x = maturity, y = value, fill = component)) +
-  geom_col(position = position_dodge(width = 0.7), width = 0.62) +
-  geom_hline(yintercept = 0, linewidth = 0.3, colour = "grey60") +
-  scale_fill_manual(values = c("Carry" = ok_blue, "Roll-down" = ok_red)) +
-  scale_y_continuous(labels = function(x) paste0(x, " bps"),
-                     expand = expansion(mult = c(0, 0.05))) +
-  coord_flip() +
-  labs(x = "Maturity (years)",
-       y = "Expected return over 3-month horizon") +
-  guides(fill = guide_legend(nrow = 1)) +
-  theme_wp(base_size = 10)
-
-ggsave(file.path(fig_dir, "fig5_carry.pdf"),
-       p5, width = 5.5, height = 3.2, device = cairo_pdf)
-
-# -----------------------------------------------------------------------------
-# Figure 6: the pandemic-era US Treasury curve at three dates.
-# -----------------------------------------------------------------------------
-date_labels <- c(
-  format(date_pre, "%B %Y"),
-  format(date_peak, "%B %Y"),
-  format(date_now, "%B %Y")
-)
-
-df6 <- rbind(
-  data.frame(maturity = s_pre$maturities,
-             rate = 100 * s_pre$rates, date = date_labels[1]),
-  data.frame(maturity = s_peak$maturities,
-             rate = 100 * s_peak$rates, date = date_labels[2]),
-  data.frame(maturity = s_now$maturities,
-             rate = 100 * s_now$rates, date = date_labels[3])
-)
-df6$date <- factor(df6$date, levels = date_labels)
-
-# Add fitted smooth curves for each date.
-fits6 <- list(s_pre, s_peak, s_now)
-df6_fit <- do.call(rbind, lapply(seq_along(fits6), function(i) {
-  s <- fits6[[i]]
-  fit <- yc_nelson_siegel(s$maturities, s$rates)
-  grid <- seq(0.25, 30, length.out = 200)
-  data.frame(
-    maturity = grid,
-    rate = 100 * yc_predict(fit, maturities = grid)$rate,
-    date = date_labels[i]
-  )
+# ---------------------------------------------------------------------------
+# Checks: the Federal Reserve Board's curves on the last day of each year
+# ---------------------------------------------------------------------------
+check <- t(sapply(seq_len(nrow(fed)), function(i) {
+  g <- fed[i, ]
+  zero <- unlist(g[sprintf("SVENY%02d", 1:30)], use.names = FALSE) / 100
+  fwd <- unlist(g[sprintf("SVENF%02d", 1:30)], use.names = FALSE) / 100
+  par <- unlist(g[sprintf("SVENPY%02d", 1:30)], use.names = FALSE) / 100
+  # The published parameters, through the package's formulas
+  curve <- new_yc_curve(1:30, zero, "zero", "svensson", params = list(
+    beta0 = g$BETA0 / 100, beta1 = g$BETA1 / 100, beta2 = g$BETA2 / 100,
+    beta3 = g$BETA3 / 100, tau1 = g$TAU1, tau2 = g$TAU2),
+    compounding = "continuous")
+  half <- seq(0.5, 30, 0.5)
+  semi <- 2 * (exp(yc_predict(curve, half)$rate / 2) - 1)
+  par_own <- yc_zero_to_par(half, semi, 2)$par_rate[2 * (1:30)]
+  # The published zero rates, fitted from scratch
+  fit <- yc_svensson(1:30, zero, compounding = "continuous")
+  1e4 * c(zero = max(abs(yc_predict(curve, 1:30)$rate - zero)),
+          fwd = max(abs(yc_forward(curve)$forward_rate - fwd)),
+          par = max(abs(par_own - par)),
+          fit_zero = max(abs(fit$residuals)),
+          fit_fwd = max(abs(yc_forward(fit)$forward_rate - fwd)))
 }))
-df6_fit$date <- factor(df6_fit$date, levels = date_labels)
+out$fed_years <- nrow(fed)
+out$fed_first <- as.integer(substr(fed$Date[1], 1, 4))
+out$fed_check <- apply(check, 2, max)
 
-p6 <- ggplot() +
-  geom_line(data = df6_fit,
-            aes(x = maturity, y = rate, colour = date, linetype = date),
-            linewidth = 0.8) +
-  geom_point(data = df6, aes(x = maturity, y = rate, colour = date),
-             size = 1.8, alpha = 0.9) +
-  scale_colour_manual(values = setNames(c(ok_green, ok_red, ok_blue),
-                                        date_labels)) +
+# ---------------------------------------------------------------------------
+# How well the data pin down the level: every month-end curve
+# ---------------------------------------------------------------------------
+beta0 <- t(apply(m_zero, 1, function(r) {
+  c(sv = yc_svensson(mats, r)$params$beta0,
+    ns = yc_nelson_siegel(mats, r)$params$beta0)
+}))
+out$level <- list(sv_negative = mean(beta0[, "sv"] < 0),
+                  ns_negative = mean(beta0[, "ns"] < 0),
+                  sv_range = range(beta0[, "sv"]))
+
+# ---------------------------------------------------------------------------
+# Figure 2: spot and forward rates from the Svensson fit
+# ---------------------------------------------------------------------------
+g2 <- seq(0.25, 30, length.out = 300)
+keys <- c("Zero rate", "Instantaneous forward rate")
+df <- rbind(data.frame(maturity = g2, series = keys[1],
+                       rate = 100 * yc_predict(sv, g2)$rate),
+            data.frame(maturity = g2, series = keys[2],
+                       rate = 100 * yc_forward(sv, g2)$forward_rate))
+df$series <- factor(df$series, keys)
+p <- ggplot(df, aes(maturity, rate, colour = series, linetype = series)) +
+  geom_line(linewidth = 0.8) +
+  scale_colour_manual(values = setNames(c(ok_blue, ok_red), keys)) +
+  scale_linetype_manual(values = setNames(c("solid", "longdash"), keys)) +
+  scale_x_continuous(breaks = seq(0, 30, 5)) +
+  scale_y_continuous(labels = pct) +
+  labs(x = "Maturity (years)", y = "Rate") + one_row + theme_wp()
+save_fig("fig2_forward", p)
+z <- 100 * yc_predict(sv, g2)$rate
+f <- 100 * yc_forward(sv, g2)$forward_rate
+out$peak_zero <- c(maturity = g2[which.max(z)], rate = max(z))
+out$peak_fwd <- c(maturity = g2[which.max(f)], rate = max(f))
+out$fwd30 <- tail(f, 1)
+out$fed_fwd30 <- fed_now$SVENF30
+out$fwd5y5y <- 100 * yc_forward(sv, 5, horizon = 5)$forward_rate
+
+# ---------------------------------------------------------------------------
+# Figure 3: principal components of monthly changes in zero rates. Months
+# with a missing maturity are dropped, and a change is used only between two
+# consecutive months.
+# ---------------------------------------------------------------------------
+changes <- diff(m_zero)[diff(month(m_dates)) == 1, ]
+pca <- yc_pca(changes)
+levels_pca <- yc_pca(m_zero)
+recent <- yc_pca(diff(m_zero[m_dates >= as.Date("2018-12-01"), ]))
+out$pca_n <- nrow(changes)
+out$pca <- pca$variance_explained
+out$pca_loadings <- pca$loadings
+out$pca_levels <- levels_pca$variance_explained
+out$pca_recent <- recent$variance_explained
+keys <- sprintf("PC%d (%s, %.1f%%)", 1:3, pca$shape,
+                100 * pca$variance_explained)
+df <- do.call(rbind, lapply(1:3, function(j) {
+  data.frame(maturity = mats, loading = pca$loadings[, j], series = keys[j])
+}))
+df$series <- factor(df$series, keys)
+p <- ggplot(df, aes(maturity, loading, colour = series, linetype = series)) +
+  geom_hline(yintercept = 0, linewidth = 0.3, colour = "grey60") +
+  geom_line(linewidth = 0.8) + geom_point(size = 2) +
+  scale_colour_manual(values = setNames(c(ok_blue, ok_red, ok_green), keys)) +
+  scale_linetype_manual(values = setNames(c("solid", "longdash", "dotted"),
+                                          keys)) +
+  log_years + labs(x = "Maturity (years, log scale)", y = "Loading") +
+  one_row + theme_wp() + theme(legend.key.width = unit(16, "pt"),
+                               legend.spacing.x = unit(4, "pt"))
+save_fig("fig3_pca", p)
+
+# ---------------------------------------------------------------------------
+# Figure 4: modified duration at the curve's own yields, both semi-annual
+# ---------------------------------------------------------------------------
+m4 <- 1:30
+half <- seq(0.5, 30, 0.5)
+par_curve <- yc_zero_to_par(half, yc_predict(sv, half)$rate, 2)$par_rate[2 * m4]
+zero_dur <- yc_duration(sv, m4)$modified_duration
+par_dur <- vapply(m4, function(m) {
+  yc_bond_duration(coupon_rate = par_curve[m], maturity = m,
+                   yield = par_curve[m])$modified_duration
+}, numeric(1))
+keys <- c("Zero-coupon bond", "Par bond, two coupons a year")
+df <- rbind(data.frame(maturity = m4, duration = zero_dur, series = keys[1]),
+            data.frame(maturity = m4, duration = par_dur, series = keys[2]))
+df$series <- factor(df$series, keys)
+p <- ggplot(df, aes(maturity, duration, colour = series, linetype = series)) +
+  geom_line(linewidth = 0.8) +
+  scale_colour_manual(values = setNames(c(ok_blue, ok_red), keys)) +
+  scale_linetype_manual(values = setNames(c("solid", "longdash"), keys)) +
+  scale_x_continuous(breaks = seq(0, 30, 5)) +
+  labs(x = "Maturity (years)", y = "Modified duration (years)") +
+  one_row + theme_wp()
+save_fig("fig4_duration", p)
+out$dur <- list(zero = zero_dur, par = par_dur)
+out$coupon_share <- 1 - (1 + yc_predict(sv, 30)$rate / 2)^-60
+out$krd <- yc_key_rate_duration(par_curve[10], 10, sv)
+out$krd_total <- par_dur[10]
+
+# ---------------------------------------------------------------------------
+# Figure 5: carry and roll-down over three months
+# ---------------------------------------------------------------------------
+m5 <- c(2, 3, 5, 7, 10, 20, 30)
+carry <- yc_carry(sv, m5, horizon = 0.25)
+carry[-1] <- 1e4 * carry[-1]
+out$carry <- carry
+df <- rbind(
+  data.frame(maturity = m5, value = carry$carry, component = "Carry"),
+  data.frame(maturity = m5, value = carry$rolldown, component = "Roll-down"))
+p <- ggplot(df, aes(factor(maturity), value, fill = component)) +
+  geom_col(position = position_dodge(width = 0.7), width = 0.62) +
+  geom_hline(yintercept = 0, linewidth = 0.3, colour = "grey40") +
+  scale_fill_manual(values = c(Carry = ok_blue, `Roll-down` = ok_red)) +
+  labs(x = "Maturity (years)", y = "Basis points over three months") +
+  theme_wp()
+save_fig("fig5_carry", p)
+
+# ---------------------------------------------------------------------------
+# Figure 6: the curve on three dates
+# ---------------------------------------------------------------------------
+pick <- c(which(format(m_dates, "%Y-%m") == "2019-12"),
+          which(format(m_dates, "%Y-%m") == "2023-10"), n)
+labels <- trimws(format(m_dates[pick], "%e %B %Y"))
+fits <- lapply(pick, function(i) {
+  yc_svensson(mats, m_zero[i, ], date = m_dates[i], compounding = "semi_annual")
+})
+df <- do.call(rbind, lapply(1:3, function(j) {
+  data.frame(maturity = grid, rate = 100 * yc_predict(fits[[j]], grid)$rate,
+             date = labels[j])
+}))
+pts <- do.call(rbind, lapply(1:3, function(j) {
+  data.frame(maturity = mats, rate = 100 * m_zero[pick[j], ],
+             date = labels[j])
+}))
+df$date <- factor(df$date, labels)
+pts$date <- factor(pts$date, labels)
+p <- ggplot(df, aes(maturity, rate, colour = date)) +
+  geom_line(aes(linetype = date), linewidth = 0.8) +
+  geom_point(data = pts, size = 1.8) +
+  scale_colour_manual(values = setNames(c(ok_green, ok_red, ok_blue), labels)) +
   scale_linetype_manual(values = setNames(c("dotted", "longdash", "solid"),
-                                           date_labels)) +
-  scale_x_log10(breaks = c(0.25, 0.5, 1, 2, 5, 10, 20, 30)) +
-  scale_y_continuous(labels = function(x) paste0(x, "%")) +
-  labs(x = "Maturity (years, log scale)", y = "Yield") +
-  guides(colour = guide_legend(nrow = 1,
-                               override.aes = list(linewidth = 0.8)),
-         linetype = guide_legend(nrow = 1)) +
-  theme_wp(base_size = 10)
+                                          labels)) +
+  log_years + scale_y_continuous(labels = pct) +
+  labs(x = "Maturity (years, log scale)", y = "Zero rate") +
+  one_row + theme_wp()
+save_fig("fig6_curves", p)
+out$dates3 <- m_dates[pick]
+out$zero3 <- 100 * m_zero[pick, ]
+out$rmse3 <- vapply(fits, rmse_bp, numeric(1))
+out$slope3 <- lapply(fits, yc_slope)
 
-ggsave(file.path(fig_dir, "fig6_curves.pdf"),
-       p6, width = 5.5, height = 3.2, device = cairo_pdf)
-
-cat(sprintf("fig6: dates = %s, %s, %s\n",
-            date_labels[1], date_labels[2], date_labels[3]))
-
-# -----------------------------------------------------------------------------
-# Table: parameter estimates from NS and Svensson at the most recent date.
-# -----------------------------------------------------------------------------
-tab_lines <- c(
-  "\\begin{tabular}{lrr}",
-  "\\toprule",
-  "Parameter & Nelson-Siegel & Svensson \\\\",
-  "\\midrule"
+# ---------------------------------------------------------------------------
+# Statements the paper makes in words
+# ---------------------------------------------------------------------------
+L <- pca$loadings
+z3 <- out$zero3
+stopifnot(
+  # Section on fitting
+  now == as.Date("2026-12-18"), out$months == 415,
+  round(out$ns$tau, 6) == 30,
+  out$sv$beta0 < 0, out$ns_rmse > 4 * out$sv_rmse,
+  max(abs(out$compare$sv - out$compare$fed)) < 0.17,
+  which.max(abs(out$compare$sv - out$compare$fed)) == 8,
+  # Checks against the Fed's curves, in basis points
+  max(out$fed_check[c("zero", "fwd", "par")]) < 0.006,
+  out$fed_check["fit_zero"] < 0.01, out$fed_check["fit_fwd"] < 0.4,
+  out$fed_years == 42, out$fed_first == 1985,
+  # Forward rates
+  out$coupon_share > 0.5, all(out$krd$key_rate_duration > -1e-9),
+  diff(range(zero_now[4:6])) < 0.0002, zero_now[9] > zero_now[8],
+  zero_now[10] < zero_now[9],
+  all(diff(out$compare$fed[4:8]) > 0), out$fwd30 < 100 * tail(zero_now, 1),
+  # Principal components: signs along the curve
+  identical(pca$shape, c("level", "slope", "curvature")),
+  all(L[, 1] > 0), mats[which.max(L[, 1])] %in% 2:5,
+  all(diff(L[, 2]) > 0), L["2", 2] < 0, L["3", 2] > 0,
+  L["0.5", 3] < 0, L["1", 3] > 0, L["7", 3] > 0, L["10", 3] < 0,
+  levels_pca$variance_explained[1] > pca$variance_explained[1],
+  # Carry: positive at every maturity; roll-down largest at 10 years,
+  # negative at 30
+  all(carry$carry > 0), m5[which.max(carry$rolldown)] == 10,
+  carry$rolldown[7] < 0, all(abs(carry$rolldown[2:3]) < 1),
+  # The three dates: 2019 flat to 3 years, 2023 falling to 5 years
+  diff(range(z3[1, 1:5])) < 0.08, all(diff(z3[2, 1:6]) < 0),
+  z3[2, 7] > z3[2, 6], z3[2, 4] > z3[2, 8]
 )
-ns_p <- ns$params; sv_p <- sv$params
-param_names <- c("beta0", "beta1", "beta2", "beta3", "tau1", "tau2")
-for (pn in param_names) {
-  ns_val <- if (!is.null(ns_p[[pn]])) sprintf("%.4f", ns_p[[pn]]) else "---"
-  sv_val <- if (!is.null(sv_p[[pn]])) sprintf("%.4f", sv_p[[pn]]) else "---"
-  tab_lines <- c(tab_lines,
-    sprintf("$\\%s$ & %s & %s \\\\", pn, ns_val, sv_val))
-}
-tab_lines <- c(tab_lines, "\\midrule")
-tab_lines <- c(tab_lines,
-  sprintf("RMSE (bps) & %.1f & %.1f \\\\",
-          10000 * sqrt(mean(ns$residuals^2)),
-          10000 * sqrt(mean(sv$residuals^2))))
-tab_lines <- c(tab_lines, "\\bottomrule", "\\end{tabular}")
-writeLines(tab_lines, file.path(tab_dir, "params.tex"))
 
-cat("\n--- done ---\n")
+# The paper's folder is self-contained
+saveRDS(out, "paper/rj_submit/numbers.rds")
+file.copy(list.files(fig_dir, "[.]pdf$", full.names = TRUE),
+          "paper/rj_submit/figures", overwrite = TRUE)

@@ -9,7 +9,8 @@
 \arguments{
 \item{x}{A \code{yc_curve} object.}
 
-\item{...}{Additional arguments passed to \code{\link[=plot]{plot()}}.}
+\item{...}{Arguments passed to \code{\link[=plot]{plot()}}, such as \code{main}, \code{ylab}, \code{ylim},
+\code{col} or \code{pch}. They replace the method's own.}
 }
 \value{
 The input object, invisibly.

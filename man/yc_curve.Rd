@@ -4,19 +4,29 @@
 \alias{yc_curve}
 \title{Create a Yield Curve Object}
 \usage{
-yc_curve(maturities, rates, type = c("zero", "par", "forward"), date = NULL)
+yc_curve(
+  maturities,
+  rates,
+  type = c("zero", "par", "forward"),
+  date = NULL,
+  compounding = NULL
+)
 }
 \arguments{
 \item{maturities}{Numeric vector of distinct maturities in years (e.g.,
 0.25 for 3 months, 2 for 2 years).}
 
-\item{rates}{Numeric vector of yields as decimals (e.g., 0.05 for 5\\%).
-Must be the same length as \code{maturities}.}
+\item{rates}{Numeric vector of yields as decimals (e.g., 0.05 for
+5 percent). Must be the same length as \code{maturities}.}
 
 \item{type}{Character. The type of rate: \code{"zero"} (default), \code{"par"}, or
 \code{"forward"}.}
 
 \item{date}{Optional Date for the curve observation.}
+
+\item{compounding}{How the rates are compounded: \code{"continuous"},
+\code{"annual"}, or \code{"semi_annual"}. Default is \code{NULL}, not stated: see the
+section on compounding.}
 }
 \value{
 A \code{yc_curve} object (S3 class) with components:
@@ -30,6 +40,8 @@ A \code{yc_curve} object (S3 class) with components:
 \item{residuals}{Numeric vector of residuals (NULL for observed curves).}
 \item{date}{Date of the curve observation.}
 \item{n_obs}{Integer count of maturity points.}
+\item{compounding}{How the rates are compounded, or NULL if not
+stated.}
 }
 }
 \description{
@@ -43,10 +55,33 @@ interpolation and held flat beyond the shortest and longest maturity
 \code{\link[=yc_discount]{yc_discount()}}, \code{\link[=yc_forward]{yc_forward()}} and \code{\link[=yc_carry]{yc_carry()}}) treat the rates as zero
 rates, so \code{type} should be \code{"zero"} for those.
 }
+\section{Compounding}{
+
+The same bond has a different yield under each compounding convention: 5
+percent compounded once a year is 4.94 percent twice a year and 4.88
+percent continuously. Say which one the rates use with \code{compounding} and
+every function reads them that way. \code{\link[=yc_par_to_zero]{yc_par_to_zero()}} returns rates
+compounded \code{frequency} times a year; the euro area curve of the ECB and
+the US zero-coupon curve of the Federal Reserve Board are continuously
+compounded.
+
+If \code{compounding} is not stated, each function uses its own default, and
+the defaults differ:
+\itemize{
+\item \code{yc_discount()}, \code{yc_duration()}, \code{yc_forward()}, \code{yc_carry()} and
+\code{yc_interpolate(method = "log_linear")}: continuous.
+\item \code{yc_zspread()} and \code{yc_key_rate_duration()}: annual.
+}
+}
+
 \examples{
 # US Treasury yields (2Y, 5Y, 10Y, 30Y)
 maturities <- c(2, 5, 10, 30)
 rates <- c(0.045, 0.042, 0.040, 0.043)
 curve <- yc_curve(maturities, rates)
 curve
+
+# Say how the rates are compounded, and every function follows
+curve <- yc_curve(maturities, rates, compounding = "semi_annual")
+yc_discount(curve)
 }

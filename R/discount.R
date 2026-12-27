@@ -7,8 +7,10 @@
 #' @param curve A `yc_curve` object.
 #' @param maturities Optional numeric vector of maturities. If NULL, uses
 #'   the curve's own maturities.
-#' @param compounding Character. Compounding convention: `"continuous"`
-#'   (default), `"annual"`, or `"semi_annual"`.
+#' @param compounding Character. How the curve's rates are compounded:
+#'   `"continuous"` (default), `"annual"`, or `"semi_annual"`. Leave it out
+#'   when the curve states its own (see [yc_curve()]): that one is used, and
+#'   asking for another is an error.
 #'
 #' @return A data frame with columns `maturity` and `discount_factor`.
 #'
@@ -24,7 +26,8 @@ yc_discount <- function(curve, maturities = NULL,
                                           "semi_annual")) {
   validate_yc_curve(curve)
   warn_if_not_zero(curve, "yc_discount")
-  compounding <- match.arg(compounding)
+  given <- !missing(compounding)
+  compounding <- curve_compounding(curve, match.arg(compounding), given)
 
   if (is.null(maturities)) {
     maturities <- curve$maturities
@@ -34,15 +37,9 @@ yc_discount <- function(curve, maturities = NULL,
     r <- yc_predict(curve, maturities)$rate
   }
 
-  df <- switch(compounding,
-    continuous  = exp(-r * maturities),
-    annual      = (1 + r)^(-maturities),
-    semi_annual = (1 + r / 2)^(-2 * maturities)
-  )
-
   data.frame(
     maturity = maturities,
-    discount_factor = df,
+    discount_factor = discount_factors(r, maturities, compounding),
     stringsAsFactors = FALSE
   )
 }

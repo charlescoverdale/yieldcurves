@@ -15,7 +15,8 @@ yc_interpolate(curve, maturities, method = c("linear", "log_linear", "cubic"))
 \code{"linear"} (default), \code{"log_linear"}, or \code{"cubic"}.}
 }
 \value{
-A data frame with columns \code{maturity} and \code{rate}.
+A data frame with columns \code{maturity} and \code{rate}. Rates have the
+type and the compounding of the curve.
 }
 \description{
 Interpolate rates at arbitrary maturities from an observed or fitted
@@ -27,8 +28,9 @@ For an observed curve the methods are:
 \item{\code{"linear"}}{Linear in the rate, held flat beyond the shortest and
 longest maturity.}
 \item{\code{"log_linear"}}{Linear in the log discount factor
-\eqn{-r m}, which gives piecewise-flat forward rates. Treats the
-rates as continuously compounded zero rates. The first segment runs
+\eqn{-r m}, which gives piecewise-flat forward rates. The rates are
+read as continuously compounded zero rates unless the curve states
+another compounding (see \code{\link[=yc_curve]{yc_curve()}}). The first segment runs
 from \eqn{m = 0} (so rates below the shortest maturity equal the
 first rate) and the last forward rate is held flat beyond the
 longest maturity.}

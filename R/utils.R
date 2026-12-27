@@ -70,7 +70,51 @@ validate_rates <- function(r, n, arg = "rates") {
   if (any(!is.finite(r))) {
     cli_abort("{.arg {arg}} must contain only finite values.")
   }
+  warn_if_percent(r, arg)
   invisible(r)
+}
+
+#' Warn when a rate of 100% or more suggests per cent typed for a decimal
+#' @noRd
+warn_if_percent <- function(r, arg) {
+  if (any(abs(r) >= 1)) {
+    top <- format(signif(max(abs(r)), 3))
+    cli_warn(c(
+      "{.arg {arg}} has values as large as {top}, which is read as {signif(100 * max(abs(r)), 3)}%.",
+      "i" = "Rates are decimals: 4.5% is {.code 0.045}."
+    ))
+  }
+  invisible(r)
+}
+
+#' Validate a single finite rate, such as a coupon or a yield
+#' @noRd
+validate_rate <- function(x, arg) {
+  if (!is.numeric(x) || length(x) != 1 || !is.finite(x)) {
+    cli_abort("{.arg {arg}} must be a single finite number.")
+  }
+  warn_if_percent(x, arg)
+  invisible(x)
+}
+
+#' Validate an optional curve date
+#' @noRd
+validate_date <- function(date) {
+  if (is.null(date)) return(invisible(NULL))
+  if (!inherits(date, "Date") || length(date) != 1 || is.na(date)) {
+    cli_abort("{.arg date} must be a single {.cls Date} or NULL.")
+  }
+  invisible(date)
+}
+
+#' Validate a coupon frequency
+#' @noRd
+validate_frequency <- function(frequency) {
+  if (!is.numeric(frequency) || length(frequency) != 1 ||
+      !frequency %in% c(1, 2)) {
+    cli_abort("{.arg frequency} must be 1 (annual) or 2 (semi-annual).")
+  }
+  invisible(frequency)
 }
 
 #' Validate a yc_curve object
@@ -85,7 +129,7 @@ validate_yc_curve <- function(x, arg = "curve") {
 #' Validate positive scalar
 #' @noRd
 validate_positive_scalar <- function(x, arg = "x") {
-  if (!is.numeric(x) || length(x) != 1 || is.na(x) || x <= 0) {
+  if (!is.numeric(x) || length(x) != 1 || !is.finite(x) || x <= 0) {
     cli_abort("{.arg {arg}} must be a single positive number.")
   }
   invisible(x)
@@ -93,39 +137,49 @@ validate_positive_scalar <- function(x, arg = "x") {
 
 #' Nelson-Siegel factor loadings
 #'
-#' Compute the three NS factor loadings for given maturities and tau.
+#' Compute the three NS factor loadings for given maturities and tau. The
+#' model starts from the instantaneous forward rate,
+#' b0 + b1 exp(-x) + b2 x exp(-x) with x = m / tau, and the zero rate is its
+#' average from 0 to m, so the two have the same parameters and different
+#' loadings.
 #' @param m Numeric vector of maturities.
 #' @param tau Decay parameter.
+#' @param type Rate type. `"forward"` gives the forward-rate loadings; any
+#'   other type the zero-rate loadings.
 #' @return Matrix with columns: level, slope, curvature.
 #' @noRd
-ns_loadings <- function(m, tau) {
+ns_loadings <- function(m, tau, type = "zero") {
   x <- m / tau
   level <- rep(1, length(m))
-  slope <- (1 - exp(-x)) / x
-  curvature <- slope - exp(-x)
+  if (identical(type, "forward")) {
+    slope <- exp(-x)
+    curvature <- x * exp(-x)
+  } else {
+    slope <- (1 - exp(-x)) / x
+    curvature <- slope - exp(-x)
+  }
   cbind(level = level, slope = slope, curvature = curvature)
 }
 
 #' Nelson-Siegel rate computation
 #' @noRd
-ns_rate <- function(m, beta0, beta1, beta2, tau) {
-  L <- ns_loadings(m, tau)
+ns_rate <- function(m, beta0, beta1, beta2, tau, type = "zero") {
+  L <- ns_loadings(m, tau, type)
   as.numeric(beta0 * L[, 1] + beta1 * L[, 2] + beta2 * L[, 3])
 }
 
 #' Svensson factor loadings (adds second hump)
 #' @noRd
-sv_loadings <- function(m, tau1, tau2) {
-  L <- ns_loadings(m, tau1)
-  x2 <- m / tau2
-  curvature2 <- (1 - exp(-x2)) / x2 - exp(-x2)
-  cbind(L, curvature2 = curvature2)
+sv_loadings <- function(m, tau1, tau2, type = "zero") {
+  cbind(ns_loadings(m, tau1, type),
+        curvature2 = ns_loadings(m, tau2, type)[, "curvature"])
 }
 
 #' Svensson rate computation
 #' @noRd
-sv_rate <- function(m, beta0, beta1, beta2, beta3, tau1, tau2) {
-  L <- sv_loadings(m, tau1, tau2)
+sv_rate <- function(m, beta0, beta1, beta2, beta3, tau1, tau2,
+                    type = "zero") {
+  L <- sv_loadings(m, tau1, tau2, type)
   as.numeric(beta0 * L[, 1] + beta1 * L[, 2] + beta2 * L[, 3] + beta3 * L[, 4])
 }
 
@@ -230,7 +284,7 @@ warn_if_not_zero <- function(curve, fn) {
   if (!identical(curve$type, "zero")) {
     cli_warn(c(
       "{.fn {fn}} treats the curve's rates as zero rates, but this curve holds {curve$type} rates.",
-      "i" = "Convert par rates with {.fn yc_par_to_zero} first."
+      "i" = "Convert par rates with {.fn yc_par_to_zero} first, and tell the curve how they are compounded (see {.code ?yc_curve})."
     ))
   }
   invisible(curve)
@@ -238,7 +292,7 @@ warn_if_not_zero <- function(curve, fn) {
 
 #' Zero rates at cash-flow times from a curve argument
 #'
-#' A `yc_curve` is evaluated with [yc_predict()] (the fitted model, or
+#' A `yc_curve` is evaluated with `yc_predict()` (the fitted model, or
 #' linear interpolation held flat beyond the ends for an observed curve);
 #' a list or data frame of `maturities` and `rates` is interpolated
 #' linearly and held flat beyond its ends.
@@ -255,6 +309,59 @@ curve_zero_rates <- function(curve, times, fn) {
   validate_unique_maturities(curve$maturities, "curve$maturities")
   validate_rates(curve$rates, length(curve$maturities), "curve$rates")
   interp_flat(curve$maturities, curve$rates, times)
+}
+
+#' Names of the compounding conventions
+#' @noRd
+compounding_names <- c("continuous", "annual", "semi_annual")
+
+#' Validate the compounding a user states for a curve
+#' @noRd
+validate_compounding <- function(compounding) {
+  if (is.null(compounding)) return(NULL)
+  if (!is.character(compounding) || length(compounding) != 1 ||
+      !compounding %in% compounding_names) {
+    cli_abort("{.arg compounding} must be NULL or one of {.val {compounding_names}}.")
+  }
+  compounding
+}
+
+#' Compounding to read a curve's rates with
+#'
+#' A curve that states its compounding is always read that way, and asking
+#' for another is an error. Otherwise the argument decides, and failing that
+#' the function's own default.
+#' @param curve A `yc_curve`, or a plain list of maturities and rates.
+#' @param compounding The matched argument.
+#' @param given Did the caller pass `compounding`?
+#' @noRd
+curve_compounding <- function(curve, compounding, given) {
+  stated <- if (inherits(curve, "yc_curve")) curve$compounding else NULL
+  if (is.null(stated)) return(compounding)
+  if (given && !identical(stated, compounding)) {
+    cli_abort(c(
+      "{.arg compounding} is {.val {compounding}}, but the curve says its rates are {.val {stated}}.",
+      "i" = "Leave {.arg compounding} out to use the curve's own."
+    ))
+  }
+  stated
+}
+
+#' Convert a rate to continuous compounding, and back
+#' @noRd
+to_continuous <- function(r, compounding) {
+  switch(compounding,
+    continuous  = r,
+    annual      = log1p(r),
+    semi_annual = 2 * log1p(r / 2)
+  )
+}
+from_continuous <- function(r, compounding) {
+  switch(compounding,
+    continuous  = r,
+    annual      = expm1(r),
+    semi_annual = 2 * expm1(r / 2)
+  )
 }
 
 #' Discount factors for zero rates under a compounding convention

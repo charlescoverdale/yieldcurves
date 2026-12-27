@@ -10,3 +10,6 @@
 ^llms.*\.txt$
 ^paper$
 ^\.[^/]+$
+
+^data-raw$
+^README\.Rmd$

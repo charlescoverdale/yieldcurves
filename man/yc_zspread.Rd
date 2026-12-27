@@ -15,7 +15,8 @@ yc_zspread(
 )
 }
 \arguments{
-\item{price}{Numeric. Market price of the bond.}
+\item{price}{Numeric. Dirty (full) price of the bond, for the same nominal
+amount as \code{face}: the quoted clean price plus accrued interest.}
 
 \item{coupon_rate}{Numeric. Annual coupon rate as a decimal.}
 
@@ -36,7 +37,9 @@ flat beyond its ends.}
 
 \item{compounding}{Character. Compounding convention of the curve's zero
 rates, and of the spread added to them: \code{"annual"} (default),
-\code{"semi_annual"}, or \code{"continuous"}.}
+\code{"semi_annual"}, or \code{"continuous"}. Leave it out when the curve states
+its own (see \code{\link[=yc_curve]{yc_curve()}}): that one is used, and asking for another is
+an error.}
 }
 \value{
 A list with components \code{zspread} (the Z-spread as a decimal),

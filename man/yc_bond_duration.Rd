@@ -29,7 +29,8 @@ number of coupon periods.}
 
 \item{compounding}{Character. Compounding convention of \code{yield}:
 \code{"semi_annual"} (default), \code{"annual"}, or \code{"continuous"}. Sets how
-cash flows are discounted, independently of \code{frequency}.}
+cash flows are discounted, independently of \code{frequency}: for a bond with
+annual coupons and an annual yield, set both.}
 }
 \value{
 A list with components \code{macaulay_duration}, \code{modified_duration},

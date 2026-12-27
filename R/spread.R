@@ -4,7 +4,8 @@
 #' is the constant spread added to each zero rate on the benchmark curve
 #' that makes the discounted cash flows equal the market price.
 #'
-#' @param price Numeric. Market price of the bond.
+#' @param price Numeric. Dirty (full) price of the bond, for the same nominal
+#'   amount as `face`: the quoted clean price plus accrued interest.
 #' @param coupon_rate Numeric. Annual coupon rate as a decimal.
 #' @param maturity Numeric. Time to maturity in years. Need not be a whole
 #'   number of coupon periods: coupons fall every `1 / frequency` years
@@ -19,7 +20,9 @@
 #'   2 for semi-annual (default).
 #' @param compounding Character. Compounding convention of the curve's zero
 #'   rates, and of the spread added to them: `"annual"` (default),
-#'   `"semi_annual"`, or `"continuous"`.
+#'   `"semi_annual"`, or `"continuous"`. Leave it out when the curve states
+#'   its own (see [yc_curve()]): that one is used, and asking for another is
+#'   an error.
 #'
 #' @return A list with components `zspread` (the Z-spread as a decimal),
 #'   `price` (the input price), and `model_price` (the price implied by the
@@ -37,22 +40,13 @@ yc_zspread <- function(price, coupon_rate, maturity, curve,
                         face = 100, frequency = 2,
                         compounding = c("annual", "semi_annual",
                                         "continuous")) {
-  compounding <- match.arg(compounding)
-  if (!is.numeric(price) || length(price) != 1 || !is.finite(price) || price <= 0) {
-    cli_abort("{.arg price} must be a single positive number.")
-  }
-  if (!is.numeric(coupon_rate) || length(coupon_rate) != 1 || !is.finite(coupon_rate)) {
-    cli_abort("{.arg coupon_rate} must be a single numeric value.")
-  }
-  if (!is.numeric(maturity) || length(maturity) != 1 || !is.finite(maturity) || maturity <= 0) {
-    cli_abort("{.arg maturity} must be a single positive number.")
-  }
-  if (!is.numeric(face) || length(face) != 1 || !is.finite(face) || face <= 0) {
-    cli_abort("{.arg face} must be a single positive number.")
-  }
-  if (!frequency %in% c(1, 2)) {
-    cli_abort("{.arg frequency} must be 1 (annual) or 2 (semi-annual).")
-  }
+  given <- !missing(compounding)
+  compounding <- curve_compounding(curve, match.arg(compounding), given)
+  validate_positive_scalar(price, "price")
+  validate_rate(coupon_rate, "coupon_rate")
+  validate_positive_scalar(maturity, "maturity")
+  validate_positive_scalar(face, "face")
+  validate_frequency(frequency)
 
   # Cash flows on the true remaining payment dates
   sched <- bond_cash_flows(face, coupon_rate, maturity, frequency)
@@ -70,6 +64,12 @@ yc_zspread <- function(price, coupon_rate, maturity, curve,
   result <- uniroot(obj, interval = c(-0.05, 0.50), tol = 1e-12,
                      extendInt = "yes")
   zs <- result$root
+  if (abs(zs) >= 0.5) {
+    cli_warn(c(
+      "The Z-spread is {round(100 * zs)}%, far outside what bonds trade at.",
+      "i" = "Check that {.arg price} and {.arg face} are for the same nominal amount, and that rates are decimals."
+    ))
+  }
 
   # Verify model price
   model_price <- sum(cfs * discount_factors(z_rates + zs, cf_times,
@@ -103,13 +103,15 @@ yc_zspread <- function(price, coupon_rate, maturity, curve,
 #' @param key_rates Numeric vector of key rate tenors in years.
 #'   Default is `c(1, 2, 5, 10, 30)`.
 #' @param shift Numeric. Size of the rate bump in decimal (default 0.0001,
-#'   i.e. 1 basis point).
+#'   i.e. 1 basis point). The bond is priced with the curve bumped up and
+#'   bumped down by this much.
 #' @param face Numeric. Face value. Default is 100.
 #' @param frequency Integer. Coupon frequency: 1 (annual) or 2
 #'   (semi-annual, default).
 #' @param compounding Character. Compounding convention of the curve's zero
 #'   rates, and of the bump: `"annual"` (default), `"semi_annual"`, or
-#'   `"continuous"`.
+#'   `"continuous"`. Leave it out when the curve states its own (see
+#'   [yc_curve()]): that one is used, and asking for another is an error.
 #'
 #' @return A data frame with columns `tenor` and `key_rate_duration`.
 #'
@@ -124,26 +126,18 @@ yc_key_rate_duration <- function(coupon_rate, maturity, curve,
                                   frequency = 2,
                                   compounding = c("annual", "semi_annual",
                                                   "continuous")) {
-  compounding <- match.arg(compounding)
-  if (!is.numeric(coupon_rate) || length(coupon_rate) != 1 || !is.finite(coupon_rate)) {
-    cli_abort("{.arg coupon_rate} must be a single numeric value.")
-  }
-  if (!is.numeric(maturity) || length(maturity) != 1 || !is.finite(maturity) || maturity <= 0) {
-    cli_abort("{.arg maturity} must be a single positive number.")
-  }
+  given <- !missing(compounding)
+  compounding <- curve_compounding(curve, match.arg(compounding), given)
+  validate_rate(coupon_rate, "coupon_rate")
+  validate_positive_scalar(maturity, "maturity")
   if (!is.numeric(key_rates) || length(key_rates) < 1 ||
-      anyNA(key_rates) || any(key_rates <= 0) || anyDuplicated(key_rates)) {
+      any(!is.finite(key_rates)) || any(key_rates <= 0) ||
+      anyDuplicated(key_rates)) {
     cli_abort("{.arg key_rates} must be a vector of distinct positive tenors.")
   }
-  if (!is.numeric(shift) || length(shift) != 1 || !is.finite(shift) || shift <= 0) {
-    cli_abort("{.arg shift} must be a single positive number.")
-  }
-  if (!is.numeric(face) || length(face) != 1 || !is.finite(face) || face <= 0) {
-    cli_abort("{.arg face} must be a single positive number.")
-  }
-  if (!frequency %in% c(1, 2)) {
-    cli_abort("{.arg frequency} must be 1 (annual) or 2 (semi-annual).")
-  }
+  validate_positive_scalar(shift, "shift")
+  validate_positive_scalar(face, "face")
+  validate_frequency(frequency)
 
   key_rates <- sort(key_rates)
 
@@ -190,12 +184,11 @@ yc_key_rate_duration <- function(coupon_rate, maturity, curve,
       bump[right] <- (kr_right - cf_times[right]) / (kr_right - kr)
     }
 
-    # Compute bumped price
-    z_bumped <- z_base + bump * shift
-    price_up <- price_bond(z_bumped)
-
-    # Key rate duration = -(1/P) * dP/dr
-    krd[k] <- -(price_up - base_price) / (shift * base_price)
+    # Key rate duration = -(1/P) * dP/dr, by a central difference: a bump
+    # one way only would mix in half the convexity
+    price_up <- price_bond(z_base + bump * shift)
+    price_down <- price_bond(z_base - bump * shift)
+    krd[k] <- -(price_up - price_down) / (2 * shift * base_price)
   }
 
   data.frame(

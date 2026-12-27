@@ -8,8 +8,9 @@
 #'   \item{`"linear"`}{Linear in the rate, held flat beyond the shortest and
 #'     longest maturity.}
 #'   \item{`"log_linear"`}{Linear in the log discount factor
-#'     \eqn{-r m}, which gives piecewise-flat forward rates. Treats the
-#'     rates as continuously compounded zero rates. The first segment runs
+#'     \eqn{-r m}, which gives piecewise-flat forward rates. The rates are
+#'     read as continuously compounded zero rates unless the curve states
+#'     another compounding (see [yc_curve()]). The first segment runs
 #'     from \eqn{m = 0} (so rates below the shortest maturity equal the
 #'     first rate) and the last forward rate is held flat beyond the
 #'     longest maturity.}
@@ -24,7 +25,8 @@
 #' @param method Character. Interpolation method for observed curves:
 #'   `"linear"` (default), `"log_linear"`, or `"cubic"`.
 #'
-#' @return A data frame with columns `maturity` and `rate`.
+#' @return A data frame with columns `maturity` and `rate`. Rates have the
+#'   type and the compounding of the curve.
 #'
 #' @export
 #' @examples
@@ -60,7 +62,8 @@ yc_interpolate <- function(curve, maturities,
       # equal to the first rate. Beyond the last maturity the last forward
       # rate is held flat.
       node_m <- c(0, obs_m)
-      node_ldf <- c(0, -obs_r * obs_m)
+      basis <- curve_compounding(curve, "continuous", given = FALSE)
+      node_ldf <- c(0, -to_continuous(obs_r, basis) * obs_m)
       n <- length(node_m)
       ldf <- approx(node_m, node_ldf, xout = maturities, rule = 2)$y
       beyond <- maturities > node_m[n]
@@ -68,7 +71,7 @@ yc_interpolate <- function(curve, maturities,
         f_last <- (node_ldf[n - 1] - node_ldf[n]) / (node_m[n] - node_m[n - 1])
         ldf[beyond] <- node_ldf[n] - f_last * (maturities[beyond] - node_m[n])
       }
-      -ldf / maturities
+      from_continuous(-ldf / maturities, basis)
     },
     cubic = {
       if (length(obs_m) < 2) {

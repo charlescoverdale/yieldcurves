@@ -1,7 +1,10 @@
 # Paper and slides
 
 - `rj_submit/yieldcurves.Rmd` is the current paper, and `slides/slides.qmd` the
-  current slides. Both use the figures drawn by `make_figures.R`.
+  current slides.
+- `get_data.R` downloads the data. `make_figures.R` draws the figures and saves
+  every number that the paper and the slides quote; it also checks the
+  statements they make in words.
 - `rj/` is a draft from April 2026, kept for the record. Its numbers and its
   descriptions of other papers predate the corrections of December 2026, so
   do not quote it.

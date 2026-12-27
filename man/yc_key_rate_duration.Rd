@@ -32,7 +32,8 @@ flat beyond its ends.}
 Default is \code{c(1, 2, 5, 10, 30)}.}
 
 \item{shift}{Numeric. Size of the rate bump in decimal (default 0.0001,
-i.e. 1 basis point).}
+i.e. 1 basis point). The bond is priced with the curve bumped up and
+bumped down by this much.}
 
 \item{face}{Numeric. Face value. Default is 100.}
 
@@ -41,7 +42,8 @@ i.e. 1 basis point).}
 
 \item{compounding}{Character. Compounding convention of the curve's zero
 rates, and of the bump: \code{"annual"} (default), \code{"semi_annual"}, or
-\code{"continuous"}.}
+\code{"continuous"}. Leave it out when the curve states its own (see
+\code{\link[=yc_curve]{yc_curve()}}): that one is used, and asking for another is an error.}
 }
 \value{
 A data frame with columns \code{tenor} and \code{key_rate_duration}.

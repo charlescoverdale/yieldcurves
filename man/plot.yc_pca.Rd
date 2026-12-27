@@ -9,11 +9,12 @@
 \arguments{
 \item{x}{A \code{yc_pca} object.}
 
-\item{...}{Additional arguments passed to \code{\link[=plot]{plot()}}.}
+\item{...}{Arguments passed to \code{\link[=plot]{plot()}}, such as \code{main}, \code{ylab} or \code{ylim}.
+They replace the method's own.}
 }
 \value{
 The input object, invisibly.
 }
 \description{
-Plots the factor loadings for each principal component across tenors.
+Plots the loadings of the first five components at most, by tenor.
 }
