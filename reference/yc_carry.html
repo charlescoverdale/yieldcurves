@@ -69,8 +69,11 @@ exceed <code>horizon</code>.</p></dd>
 
 <dt id="arg-funding-rate">funding_rate<a class="anchor" aria-label="anchor" href="#arg-funding-rate"></a></dt>
 <dd><p>Optional numeric. Annualised funding rate for the
-holding period, as a decimal. If NULL, uses the curve's rate at
-<code>horizon</code> (the term rate for the holding period).</p></dd>
+holding period, as a decimal, with the same compounding as the curve. If
+NULL, uses the curve's rate at <code>horizon</code> (the term rate for the holding
+period). If the curve starts later than that, an observed or spline curve
+gives its shortest rate and a fitted model is extrapolated, with a
+warning when the curve starts more than three months after <code>horizon</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -80,9 +83,11 @@ holding period, as a decimal. If NULL, uses the curve's rate at
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Rates are treated as continuously compounded zero rates. For a bond
-with maturity \(m\) held for horizon \(h\), the log return in excess
-of funding splits exactly into
+    <p>The curve's rates are zero rates. They are read as continuously
+compounded unless the curve states another compounding (see
+<code><a href="yc_curve.html">yc_curve()</a></code>), in which case they are converted first. For a bond with
+maturity \(m\) held for horizon \(h\), the log return in excess of
+funding splits exactly into
 $$\text{carry} = (r(m) - f) h, \quad
 \text{rolldown} = (r(m) - r(m - h)) (m - h)$$
 where \(f\) is the funding rate. Both are returns over the horizon

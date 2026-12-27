@@ -2,45 +2,119 @@
 
 ## yieldcurves (development version)
 
-### Bug fixes
+These changes come from an audit of every function against independent
+calculations and against the curves published by the Federal Reserve
+Board and the ECB, which the package reproduces. Prices, durations and
+fits to zero rates do not change. The changes marked in bold do change
+results.
 
-These came from an audit of every exported function against independent
-calculations. No fitted curve, price, duration or spread was wrong, and
-none changes.
+### Compounding
 
-- The README’s FRED example now runs. It expected one column per series
-  and got one row, so the fit stopped. It also passed par yields to the
-  fit as zero rates. They are now converted with
+- A curve can now say how its rates are compounded:
+  [`yc_curve()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_curve.md),
+  [`yc_nelson_siegel()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_nelson_siegel.md),
+  [`yc_svensson()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_svensson.md),
+  [`yc_cubic_spline()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_cubic_spline.md)
+  and
+  [`yc_fit()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_fit.md)
+  have a `compounding` argument.
+  [`yc_discount()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_discount.md),
+  [`yc_duration()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_duration.md),
+  [`yc_forward()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_forward.md),
+  [`yc_carry()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_carry.md),
+  [`yc_interpolate()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_interpolate.md),
+  [`yc_zspread()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_zspread.md)
+  and
+  [`yc_key_rate_duration()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_key_rate_duration.md)
+  then all read the curve that way.
+
+  Before,
   [`yc_par_to_zero()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_par_to_zero.md)
-  first: on the values in the audit, the 20-year forward goes from 5.01%
-  to 5.49%.
+  returned rates compounded once or twice a year, the first five of
+  those functions read them as continuously compounded and the last two
+  as annual, and nothing said so. On US Treasury yields of 18 December
+  2026 the 30-year discount factor came out at 0.194 where the right one
+  is 0.199. A curve that does not state its compounding is read as
+  before, and [`print()`](https://rdrr.io/r/base/print.html) says that
+  it does not.
 
-- [`yc_level_slope_curvature()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_level_slope_curvature.md)
+### Fitting
+
+- **[`yc_nelson_siegel()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_nelson_siegel.md)
   and
   [`yc_svensson()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_svensson.md)
-  help now say that the fit does not order the two humps, so `curvature`
-  (`beta2`) is not comparable between Svensson curves. The help suggests
-  `butterfly_2s5s10s` from
-  [`yc_slope()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_slope.md)
-  instead.
+  with `type = "forward"` fit the models’ formula for forward rates.**
+  They fitted the formula for zero rates, so exact forward rates from a
+  model with `tau = 2` gave `tau = 1.23`.
+  [`yc_forward()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_forward.md)
+  now stops on a curve that already holds forward rates.
+
+### Measures
+
+- **[`yc_key_rate_duration()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_key_rate_duration.md)
+  bumps the curve both ways**, which removes the effect of convexity. At
+  the default bump of one basis point the results move in the third
+  decimal place.
+
+- [`yc_level_slope_curvature()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_level_slope_curvature.md)
+  warns when `level` is more than one percentage point outside the range
+  of the rates. For Svensson curves that is the usual case: fitted to
+  415 month-end US Treasury curves, `level` is negative in 52% of them.
+  The help says what these parameters can and cannot be used for. For an
+  observed curve with two maturities `curvature` is now `NA`.
+
+- [`yc_pca()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_pca.md)
+  calls a component level, slope or curvature only if its loadings have
+  that shape. It named the first three by position, so in a sample where
+  a steepening dominated, the steepening was printed as “PC1 (Level)”.
+
+- [`yc_carry()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_carry.md)
+  warns when it has no funding rate to use because the curve starts more
+  than three months after the horizon. It used the shortest rate without
+  saying so.
+
+- [`yc_zspread()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_zspread.md)
+  help says that `price` is the dirty price, for the same nominal amount
+  as `face`, and the function warns about a spread of 50% or more.
+
+### Input and charts
+
+- Rates of 100% or more give a warning, since they are usually per cent
+  typed for decimals.
+
+- [`plot()`](https://rdrr.io/r/graphics/plot.default.html) for curves
+  and for principal components accepts `main`, `xlab`, `ylab`, `ylim`,
+  `type` and `pch`, which stopped with an error. Two charts can share a
+  page. The key no longer covers the end of an upward-sloping curve.
 
 - [`yc_bond_duration()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_bond_duration.md),
   [`yc_zspread()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_zspread.md)
   and
   [`yc_key_rate_duration()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_key_rate_duration.md)
-  stop with a clear message on missing or infinite inputs. A missing
-  coupon or yield used to give `NA`.
+  stop with a clear message on missing or infinite inputs, and on a
+  `frequency` that is not a single 1 or 2. A missing coupon or yield
+  used to give `NA`.
 
 - [`yc_bond_duration()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_bond_duration.md)
   stops on a yield at or below -100% per compounding period (-200% for
   semi-annual). It returned a price of 107 million at -250%.
 
 - [`yc_par_to_zero()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_par_to_zero.md)
-  says which maturity has no solution,
+  says which maturity has no solution, and
   [`yc_pca()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_pca.md)
-  stops on data that do not vary instead of returning `NaN`, and
+  stops on data that do not vary instead of returning `NaN`.
   `yc_interpolate(method = "log_linear")` warns on par and forward
   curves, as other functions do.
+
+### Documentation
+
+- The README is built from code, on real Treasury yields. Its FRED
+  example did not run, and passed par yields to the fit as zero rates.
+
+- The README’s comparison with other packages is corrected: `YieldCurve`
+  takes plain vectors, `termstrc` weights its bond fits and computes
+  durations, and `fBonds`, `fixedincome`, `jrvFinance` and `ycevo` were
+  missing.
 
 ## yieldcurves 0.1.1
 

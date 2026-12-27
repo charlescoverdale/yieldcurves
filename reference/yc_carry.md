@@ -29,8 +29,11 @@ yc_carry(curve, maturities = NULL, horizon = 1/12, funding_rate = NULL)
 - funding_rate:
 
   Optional numeric. Annualised funding rate for the holding period, as a
-  decimal. If NULL, uses the curve's rate at `horizon` (the term rate
-  for the holding period).
+  decimal, with the same compounding as the curve. If NULL, uses the
+  curve's rate at `horizon` (the term rate for the holding period). If
+  the curve starts later than that, an observed or spline curve gives
+  its shortest rate and a fitted model is extrapolated, with a warning
+  when the curve starts more than three months after `horizon`.
 
 ## Value
 
@@ -39,12 +42,14 @@ A data frame with columns `maturity`, `carry`, `rolldown`, and `total`
 
 ## Details
 
-Rates are treated as continuously compounded zero rates. For a bond with
-maturity \\m\\ held for horizon \\h\\, the log return in excess of
-funding splits exactly into \$\$\text{carry} = (r(m) - f) h, \quad
-\text{rolldown} = (r(m) - r(m - h)) (m - h)\$\$ where \\f\\ is the
-funding rate. Both are returns over the horizon (not annualised), as
-decimals.
+The curve's rates are zero rates. They are read as continuously
+compounded unless the curve states another compounding (see
+[`yc_curve()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_curve.md)),
+in which case they are converted first. For a bond with maturity \\m\\
+held for horizon \\h\\, the log return in excess of funding splits
+exactly into \$\$\text{carry} = (r(m) - f) h, \quad \text{rolldown} =
+(r(m) - r(m - h)) (m - h)\$\$ where \\f\\ is the funding rate. Both are
+returns over the horizon (not annualised), as decimals.
 
 ## Examples
 

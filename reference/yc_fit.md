@@ -16,6 +16,7 @@ yc_fit(
   method = c("nelson_siegel", "svensson", "cubic_spline"),
   type = c("zero", "par", "forward"),
   date = NULL,
+  compounding = NULL,
   ...
 )
 ```
@@ -37,11 +38,20 @@ yc_fit(
 
 - type:
 
-  Character. Rate type: `"zero"` (default), `"par"`, or `"forward"`.
+  Character. Rate type: `"zero"` (default), `"par"`, or `"forward"`. See
+  [`yc_nelson_siegel()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_nelson_siegel.md)
+  for what it does to the fit.
 
 - date:
 
   Optional Date for the curve.
+
+- compounding:
+
+  How the rates are compounded: `"continuous"`, `"annual"`, or
+  `"semi_annual"`. Default is `NULL`, not stated. The fit is the same
+  either way; the functions that use the curve need it (see
+  [`yc_curve()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_curve.md)).
 
 - ...:
 
@@ -65,6 +75,7 @@ fit
 #> • Type: "zero"
 #> • Maturities: 7 (0.25Y to 30Y)
 #> • Rate range: 4% to 5.2%
+#> • Compounding: not stated (see ?yc_curve)
 #> • RMSE: 4.6 bps
 #> • Parameters: beta0=0.04481, beta1=0.00785, beta2=-0.02562, tau=3.228
 ```

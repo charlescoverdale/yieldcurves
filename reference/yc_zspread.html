@@ -61,7 +61,8 @@ that makes the discounted cash flows equal the market price.</p>
 
 
 <dl><dt id="arg-price">price<a class="anchor" aria-label="anchor" href="#arg-price"></a></dt>
-<dd><p>Numeric. Market price of the bond.</p></dd>
+<dd><p>Numeric. Dirty (full) price of the bond, for the same nominal
+amount as <code>face</code>: the quoted clean price plus accrued interest.</p></dd>
 
 
 <dt id="arg-coupon-rate">coupon_rate<a class="anchor" aria-label="anchor" href="#arg-coupon-rate"></a></dt>
@@ -94,7 +95,9 @@ flat beyond its ends.</p></dd>
 <dt id="arg-compounding">compounding<a class="anchor" aria-label="anchor" href="#arg-compounding"></a></dt>
 <dd><p>Character. Compounding convention of the curve's zero
 rates, and of the spread added to them: <code>"annual"</code> (default),
-<code>"semi_annual"</code>, or <code>"continuous"</code>.</p></dd>
+<code>"semi_annual"</code>, or <code>"continuous"</code>. Leave it out when the curve states
+its own (see <code><a href="yc_curve.html">yc_curve()</a></code>): that one is used, and asking for another is
+an error.</p></dd>
 
 </dl></div>
     <div class="section level2">

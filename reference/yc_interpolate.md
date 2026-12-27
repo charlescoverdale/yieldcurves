@@ -26,7 +26,8 @@ yc_interpolate(curve, maturities, method = c("linear", "log_linear", "cubic"))
 
 ## Value
 
-A data frame with columns `maturity` and `rate`.
+A data frame with columns `maturity` and `rate`. Rates have the type and
+the compounding of the curve.
 
 ## Details
 
@@ -40,7 +41,9 @@ For an observed curve the methods are:
 - `"log_linear"`:
 
   Linear in the log discount factor \\-r m\\, which gives piecewise-flat
-  forward rates. Treats the rates as continuously compounded zero rates.
+  forward rates. The rates are read as continuously compounded zero
+  rates unless the curve states another compounding (see
+  [`yc_curve()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_curve.md)).
   The first segment runs from \\m = 0\\ (so rates below the shortest
   maturity equal the first rate) and the last forward rate is held flat
   beyond the longest maturity.

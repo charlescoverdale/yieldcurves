@@ -13,7 +13,8 @@ yc_nelson_siegel(
   tau_init = 1,
   weights = NULL,
   type = c("zero", "par", "forward"),
-  date = NULL
+  date = NULL,
+  compounding = NULL
 )
 ```
 
@@ -41,11 +42,23 @@ yc_nelson_siegel(
 
 - type:
 
-  Character. Rate type: `"zero"` (default), `"par"`, or `"forward"`.
+  Character. Rate type: `"zero"` (default), `"par"`, or `"forward"`
+  (instantaneous forward rates). The model has one formula for zero
+  rates and another, with the same parameters, for forward rates;
+  `type = "forward"` fits the second. It has none for par rates: for
+  them the zero-rate formula is only a smoothing device, and the
+  parameters are not the model's.
 
 - date:
 
   Optional Date for the curve.
+
+- compounding:
+
+  How the rates are compounded: `"continuous"`, `"annual"`, or
+  `"semi_annual"`. Default is `NULL`, not stated. The fit is the same
+  either way; the functions that use the curve need it (see
+  [`yc_curve()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_curve.md)).
 
 ## Value
 
@@ -64,7 +77,9 @@ squares; \\\tau\\ is found by a dense grid search over 0.01 to 30 years
 followed by a one-dimensional refinement. Values of \\\tau\\ at which
 the factor loadings are nearly collinear (condition number above 1,000,
 typically \\\tau\\ far below the shortest maturity) are excluded, since
-there the betas explode in offsetting pairs.
+there the betas explode in offsetting pairs. Large offsetting betas can
+still occur below that limit. The fitted curve is not affected, but the
+parameters should then not be read one by one.
 
 ## References
 
@@ -85,6 +100,7 @@ fit
 #> • Type: "zero"
 #> • Maturities: 10 (0.25Y to 30Y)
 #> • Rate range: 4% to 5.2%
+#> • Compounding: not stated (see ?yc_curve)
 #> • RMSE: 4.2 bps
 #> • Parameters: beta0=0.04428, beta1=0.00852, beta2=-0.02382, tau=2.916
 ```

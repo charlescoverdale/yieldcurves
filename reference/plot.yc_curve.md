@@ -17,8 +17,9 @@ plot(x, ...)
 
 - ...:
 
-  Additional arguments passed to
-  [`plot()`](https://rdrr.io/r/graphics/plot.default.html).
+  Arguments passed to
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html), such as
+  `main`, `ylab`, `ylim`, `col` or `pch`. They replace the method's own.
 
 ## Value
 

@@ -44,7 +44,8 @@ yc_bond_duration(
 
   Character. Compounding convention of `yield`: `"semi_annual"`
   (default), `"annual"`, or `"continuous"`. Sets how cash flows are
-  discounted, independently of `frequency`.
+  discounted, independently of `frequency`: for a bond with annual
+  coupons and an annual yield, set both.
 
 ## Value
 

@@ -20,7 +20,7 @@ A named list with slope measures:
 
 - spread_2s10s:
 
-  10-year minus 2-year rate (the most common slope measure).
+  10-year minus 2-year rate.
 
 - spread_2s30s:
 
@@ -32,14 +32,14 @@ A named list with slope measures:
 
 - spread_3m10y:
 
-  10-year minus 3-month rate (the term spread).
+  10-year minus 3-month rate.
 
 - butterfly_2s5s10s:
 
-  2 \* 5-year minus 2-year minus 10-year (curvature measure).
+  2 \* 5-year minus 2-year minus 10-year rate, a measure of curvature.
 
-Returns NA for any measure whose required tenors fall outside the curve
-range.
+The spreads are positive when the curve slopes up. Any measure that
+needs a maturity outside the curve's range is NA.
 
 ## Examples
 

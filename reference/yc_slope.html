@@ -53,8 +53,7 @@
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A named list with slope measures:</p><dl><dt>spread_2s10s</dt>
-<dd><p>10-year minus 2-year rate (the most common slope
-measure).</p></dd>
+<dd><p>10-year minus 2-year rate.</p></dd>
 
 <dt>spread_2s30s</dt>
 <dd><p>30-year minus 2-year rate.</p></dd>
@@ -63,15 +62,15 @@ measure).</p></dd>
 <dd><p>30-year minus 5-year rate.</p></dd>
 
 <dt>spread_3m10y</dt>
-<dd><p>10-year minus 3-month rate (the term spread).</p></dd>
+<dd><p>10-year minus 3-month rate.</p></dd>
 
 <dt>butterfly_2s5s10s</dt>
-<dd><p>2 * 5-year minus 2-year minus 10-year
-(curvature measure).</p></dd>
+<dd><p>2 * 5-year minus 2-year minus 10-year rate,
+a measure of curvature.</p></dd>
 
 
-</dl><p>Returns NA for any measure whose required tenors fall outside the
-curve range.</p>
+</dl><p>The spreads are positive when the curve slopes up. Any measure that
+needs a maturity outside the curve's range is NA.</p>
     </div>
 
     <div class="section level2">

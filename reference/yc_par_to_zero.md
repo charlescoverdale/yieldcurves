@@ -29,7 +29,9 @@ yc_par_to_zero(maturities, par_rates, frequency = 1)
 - frequency:
 
   Integer. Coupon frequency per year: 1 for annual (default) or 2 for
-  semi-annual. Also the compounding frequency of the zero rates.
+  semi-annual. Also the compounding frequency of the zero rates: say so
+  when you make a curve from them, as the example does, or functions
+  that expect continuous compounding will misread them.
 
 ## Value
 
@@ -46,13 +48,24 @@ use the same instruments and interpolation, so each inverts the other.
 ``` r
 maturities <- c(1, 2, 3, 5, 10)
 par_rates <- c(0.040, 0.042, 0.043, 0.044, 0.045)
-yc_par_to_zero(maturities, par_rates)
+zeros <- yc_par_to_zero(maturities, par_rates)
+zeros
 #>   maturity  zero_rate
 #> 1        1 0.04000000
 #> 2        2 0.04204208
 #> 3        3 0.04307249
 #> 4        5 0.04411779
 #> 5       10 0.04520334
+
+# The zero rates are compounded once a year: tell the curve
+curve <- yc_curve(zeros$maturity, zeros$zero_rate, compounding = "annual")
+yc_discount(curve)
+#>   maturity discount_factor
+#> 1        1       0.9615385
+#> 2        2       0.9209361
+#> 3        3       0.8811636
+#> 4        5       0.8058469
+#> 5       10       0.6426760
 
 # Semi-annual coupons, starting with a 3-month bill
 yc_par_to_zero(c(0.25, 0.5, 1, 2), c(0.04, 0.041, 0.042, 0.043),

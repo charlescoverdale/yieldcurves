@@ -55,7 +55,8 @@ humps.</p>
 <span>  tau2_init <span class="op">=</span> <span class="fl">5</span>,</span>
 <span>  weights <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"zero"</span>, <span class="st">"par"</span>, <span class="st">"forward"</span><span class="op">)</span>,</span>
-<span>  date <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  date <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  compounding <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -91,11 +92,22 @@ observations are equally weighted.</p></dd>
 
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
 <dd><p>Character. Rate type: <code>"zero"</code> (default), <code>"par"</code>, or
-<code>"forward"</code>.</p></dd>
+<code>"forward"</code> (instantaneous forward rates). The model has one formula for
+zero rates and another, with the same parameters, for forward rates;
+<code>type = "forward"</code> fits the second. It has none for par rates: for them
+the zero-rate formula is only a smoothing device, and the parameters are
+not the model's.</p></dd>
 
 
 <dt id="arg-date">date<a class="anchor" aria-label="anchor" href="#arg-date"></a></dt>
 <dd><p>Optional Date for the curve.</p></dd>
+
+
+<dt id="arg-compounding">compounding<a class="anchor" aria-label="anchor" href="#arg-compounding"></a></dt>
+<dd><p>How the rates are compounded: <code>"continuous"</code>,
+<code>"annual"</code>, or <code>"semi_annual"</code>. Default is <code>NULL</code>, not stated. The fit is
+the same either way; the functions that use the curve need it (see
+<code><a href="yc_curve.html">yc_curve()</a></code>).</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -112,7 +124,9 @@ over 0.01 to 30 years followed by Nelder-Mead refinement. Decay
 parameters at which the factor loadings are nearly collinear (condition
 number above 1,000: \(\tau_1\) close to \(\tau_2\), or a decay
 parameter far below the shortest maturity) are excluded, since there the
-betas explode in offsetting pairs.</p>
+betas explode in offsetting pairs. Large offsetting betas can still occur
+below that limit. The fitted curve is not affected, but the parameters
+should not be read one by one: see <code><a href="yc_level_slope_curvature.html">yc_level_slope_curvature()</a></code>.</p>
 <p>The fit does not require \(\tau_1 &lt; \tau_2\). The model is not symmetric
 in the two humps, because \(\tau_1\) also sets the decay of the slope term,
 so both orders are searched and the closer fit is returned. Look at <code>tau1</code>
@@ -137,6 +151,7 @@ Rates: Sweden 1992–1994. <em>NBER Working Paper</em>, 4871.
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Type: <span style="color: #0000BB;">"zero"</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Maturities: <span style="color: #0000BB;">10</span> (0.25Y to 30Y)</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Rate range: <span style="color: #0000BB;">4</span>% to <span style="color: #0000BB;">5.2</span>%</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Compounding: not stated (see ?yc_curve)</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> RMSE: <span style="color: #0000BB;">2.6</span> bps</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Parameters: beta0=<span style="color: #0000BB;">0.04679</span>, beta1=<span style="color: #0000BB;">0.00723</span>, beta2=<span style="color: #0000BB;">-0.02804</span>, beta3=<span style="color: #0000BB;">-0.01133</span>,</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   tau1=<span style="color: #0000BB;">4.848</span>, tau2=<span style="color: #0000BB;">0.98</span></span>

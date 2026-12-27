@@ -66,8 +66,10 @@ the curve's own maturities.</p></dd>
 
 
 <dt id="arg-compounding">compounding<a class="anchor" aria-label="anchor" href="#arg-compounding"></a></dt>
-<dd><p>Character. Compounding convention: <code>"continuous"</code>
-(default), <code>"annual"</code>, or <code>"semi_annual"</code>.</p></dd>
+<dd><p>Character. How the curve's rates are compounded:
+<code>"continuous"</code> (default), <code>"annual"</code>, or <code>"semi_annual"</code>. Leave it out
+when the curve states its own (see <code><a href="yc_curve.html">yc_curve()</a></code>): that one is used, and
+asking for another is an error.</p></dd>
 
 </dl></div>
     <div class="section level2">

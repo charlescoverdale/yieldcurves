@@ -34,14 +34,39 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="yieldcurves-development-version">yieldcurves (development version)<a class="anchor" aria-label="anchor" href="#yieldcurves-development-version"></a></h2>
+<p>These changes come from an audit of every function against independent calculations and against the curves published by the Federal Reserve Board and the ECB, which the package reproduces. Prices, durations and fits to zero rates do not change. The changes marked in bold do change results.</p>
 <div class="section level3">
-<h3 id="bug-fixes-development-version">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-development-version"></a></h3>
-<p>These came from an audit of every exported function against independent calculations. No fitted curve, price, duration or spread was wrong, and none changes.</p>
-<ul><li><p>The README’s FRED example now runs. It expected one column per series and got one row, so the fit stopped. It also passed par yields to the fit as zero rates. They are now converted with <code><a href="../reference/yc_par_to_zero.html">yc_par_to_zero()</a></code> first: on the values in the audit, the 20-year forward goes from 5.01% to 5.49%.</p></li>
-<li><p><code><a href="../reference/yc_level_slope_curvature.html">yc_level_slope_curvature()</a></code> and <code><a href="../reference/yc_svensson.html">yc_svensson()</a></code> help now say that the fit does not order the two humps, so <code>curvature</code> (<code>beta2</code>) is not comparable between Svensson curves. The help suggests <code>butterfly_2s5s10s</code> from <code><a href="../reference/yc_slope.html">yc_slope()</a></code> instead.</p></li>
-<li><p><code><a href="../reference/yc_bond_duration.html">yc_bond_duration()</a></code>, <code><a href="../reference/yc_zspread.html">yc_zspread()</a></code> and <code><a href="../reference/yc_key_rate_duration.html">yc_key_rate_duration()</a></code> stop with a clear message on missing or infinite inputs. A missing coupon or yield used to give <code>NA</code>.</p></li>
+<h3 id="compounding-development-version">Compounding<a class="anchor" aria-label="anchor" href="#compounding-development-version"></a></h3>
+<ul><li>
+<p>A curve can now say how its rates are compounded: <code><a href="../reference/yc_curve.html">yc_curve()</a></code>, <code><a href="../reference/yc_nelson_siegel.html">yc_nelson_siegel()</a></code>, <code><a href="../reference/yc_svensson.html">yc_svensson()</a></code>, <code><a href="../reference/yc_cubic_spline.html">yc_cubic_spline()</a></code> and <code><a href="../reference/yc_fit.html">yc_fit()</a></code> have a <code>compounding</code> argument. <code><a href="../reference/yc_discount.html">yc_discount()</a></code>, <code><a href="../reference/yc_duration.html">yc_duration()</a></code>, <code><a href="../reference/yc_forward.html">yc_forward()</a></code>, <code><a href="../reference/yc_carry.html">yc_carry()</a></code>, <code><a href="../reference/yc_interpolate.html">yc_interpolate()</a></code>, <code><a href="../reference/yc_zspread.html">yc_zspread()</a></code> and <code><a href="../reference/yc_key_rate_duration.html">yc_key_rate_duration()</a></code> then all read the curve that way.</p>
+<p>Before, <code><a href="../reference/yc_par_to_zero.html">yc_par_to_zero()</a></code> returned rates compounded once or twice a year, the first five of those functions read them as continuously compounded and the last two as annual, and nothing said so. On US Treasury yields of 18 December 2026 the 30-year discount factor came out at 0.194 where the right one is 0.199. A curve that does not state its compounding is read as before, and <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> says that it does not.</p>
+</li>
+</ul></div>
+<div class="section level3">
+<h3 id="fitting-development-version">Fitting<a class="anchor" aria-label="anchor" href="#fitting-development-version"></a></h3>
+<ul><li>
+<strong><code><a href="../reference/yc_nelson_siegel.html">yc_nelson_siegel()</a></code> and <code><a href="../reference/yc_svensson.html">yc_svensson()</a></code> with <code>type = "forward"</code> fit the models’ formula for forward rates.</strong> They fitted the formula for zero rates, so exact forward rates from a model with <code>tau = 2</code> gave <code>tau = 1.23</code>. <code><a href="../reference/yc_forward.html">yc_forward()</a></code> now stops on a curve that already holds forward rates.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="measures-development-version">Measures<a class="anchor" aria-label="anchor" href="#measures-development-version"></a></h3>
+<ul><li><p><strong><code><a href="../reference/yc_key_rate_duration.html">yc_key_rate_duration()</a></code> bumps the curve both ways</strong>, which removes the effect of convexity. At the default bump of one basis point the results move in the third decimal place.</p></li>
+<li><p><code><a href="../reference/yc_level_slope_curvature.html">yc_level_slope_curvature()</a></code> warns when <code>level</code> is more than one percentage point outside the range of the rates. For Svensson curves that is the usual case: fitted to 415 month-end US Treasury curves, <code>level</code> is negative in 52% of them. The help says what these parameters can and cannot be used for. For an observed curve with two maturities <code>curvature</code> is now <code>NA</code>.</p></li>
+<li><p><code><a href="../reference/yc_pca.html">yc_pca()</a></code> calls a component level, slope or curvature only if its loadings have that shape. It named the first three by position, so in a sample where a steepening dominated, the steepening was printed as “PC1 (Level)”.</p></li>
+<li><p><code><a href="../reference/yc_carry.html">yc_carry()</a></code> warns when it has no funding rate to use because the curve starts more than three months after the horizon. It used the shortest rate without saying so.</p></li>
+<li><p><code><a href="../reference/yc_zspread.html">yc_zspread()</a></code> help says that <code>price</code> is the dirty price, for the same nominal amount as <code>face</code>, and the function warns about a spread of 50% or more.</p></li>
+</ul></div>
+<div class="section level3">
+<h3 id="input-and-charts-development-version">Input and charts<a class="anchor" aria-label="anchor" href="#input-and-charts-development-version"></a></h3>
+<ul><li><p>Rates of 100% or more give a warning, since they are usually per cent typed for decimals.</p></li>
+<li><p><code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> for curves and for principal components accepts <code>main</code>, <code>xlab</code>, <code>ylab</code>, <code>ylim</code>, <code>type</code> and <code>pch</code>, which stopped with an error. Two charts can share a page. The key no longer covers the end of an upward-sloping curve.</p></li>
+<li><p><code><a href="../reference/yc_bond_duration.html">yc_bond_duration()</a></code>, <code><a href="../reference/yc_zspread.html">yc_zspread()</a></code> and <code><a href="../reference/yc_key_rate_duration.html">yc_key_rate_duration()</a></code> stop with a clear message on missing or infinite inputs, and on a <code>frequency</code> that is not a single 1 or 2. A missing coupon or yield used to give <code>NA</code>.</p></li>
 <li><p><code><a href="../reference/yc_bond_duration.html">yc_bond_duration()</a></code> stops on a yield at or below -100% per compounding period (-200% for semi-annual). It returned a price of 107 million at -250%.</p></li>
-<li><p><code><a href="../reference/yc_par_to_zero.html">yc_par_to_zero()</a></code> says which maturity has no solution, <code><a href="../reference/yc_pca.html">yc_pca()</a></code> stops on data that do not vary instead of returning <code>NaN</code>, and <code>yc_interpolate(method = "log_linear")</code> warns on par and forward curves, as other functions do.</p></li>
+<li><p><code><a href="../reference/yc_par_to_zero.html">yc_par_to_zero()</a></code> says which maturity has no solution, and <code><a href="../reference/yc_pca.html">yc_pca()</a></code> stops on data that do not vary instead of returning <code>NaN</code>. <code>yc_interpolate(method = "log_linear")</code> warns on par and forward curves, as other functions do.</p></li>
+</ul></div>
+<div class="section level3">
+<h3 id="documentation-development-version">Documentation<a class="anchor" aria-label="anchor" href="#documentation-development-version"></a></h3>
+<ul><li><p>The README is built from code, on real Treasury yields. Its FRED example did not run, and passed par yields to the fit as zero rates.</p></li>
+<li><p>The README’s comparison with other packages is corrected: <code>YieldCurve</code> takes plain vectors, <code>termstrc</code> weights its bond fits and computes durations, and <code>fBonds</code>, <code>fixedincome</code>, <code>jrvFinance</code> and <code>ycevo</code> were missing.</p></li>
 </ul></div>
 </div>
     <div class="section level2">

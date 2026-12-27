@@ -13,7 +13,9 @@ yc_forward(curve, maturities = NULL, horizon = NULL)
 
 - curve:
 
-  A `yc_curve` object.
+  A `yc_curve` object of zero rates. For a curve that already holds
+  forward rates, use
+  [`yc_predict()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_predict.md).
 
 - maturities:
 
@@ -33,8 +35,13 @@ A data frame with columns `maturity` and `forward_rate`.
 
 The instantaneous forward rate is derived as: \$\$f(m) = r(m) + m \cdot
 r'(m)\$\$ and the forward-forward rate from \\t\\ to \\t + h\\ as
-\\\[r(t + h)(t + h) - r(t) t\] / h\\. Both treat the curve's rates as
-continuously compounded zero rates.
+\\\[r(t + h)(t + h) - r(t) t\] / h\\. Both formulas are for continuously
+compounded zero rates, and a curve that does not state its compounding
+is read that way. If the curve states another (see
+[`yc_curve()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_curve.md)),
+its rates are converted first and the forward rates are returned with
+the curve's own compounding, so a flat curve has forward rates equal to
+its zero rate.
 
 For Nelson-Siegel and Svensson curves \\r'(m)\\ is analytical, and for
 cubic splines it is the spline's derivative. An observed curve is linear

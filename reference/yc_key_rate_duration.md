@@ -51,7 +51,8 @@ yc_key_rate_duration(
 - shift:
 
   Numeric. Size of the rate bump in decimal (default 0.0001, i.e. 1
-  basis point).
+  basis point). The bond is priced with the curve bumped up and bumped
+  down by this much.
 
 - face:
 
@@ -65,6 +66,9 @@ yc_key_rate_duration(
 
   Character. Compounding convention of the curve's zero rates, and of
   the bump: `"annual"` (default), `"semi_annual"`, or `"continuous"`.
+  Leave it out when the curve states its own (see
+  [`yc_curve()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_curve.md)):
+  that one is used, and asking for another is an error.
 
 ## Value
 
@@ -77,9 +81,9 @@ curve <- yc_curve(c(1, 2, 5, 10, 30), c(0.03, 0.035, 0.04, 0.042, 0.045))
 yc_key_rate_duration(coupon_rate = 0.04, maturity = 10,
                      curve = curve, key_rates = c(1, 2, 5, 10, 30))
 #>   tenor key_rate_duration
-#> 1     1        0.04267076
-#> 2     2        0.18705915
-#> 3     5        0.69145153
-#> 4    10        7.05548982
+#> 1     1        0.04267416
+#> 2     2        0.18708059
+#> 3     5        0.69159923
+#> 4    10        7.05910066
 #> 5    30        0.00000000
 ```

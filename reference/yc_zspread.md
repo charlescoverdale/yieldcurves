@@ -22,7 +22,8 @@ yc_zspread(
 
 - price:
 
-  Numeric. Market price of the bond.
+  Numeric. Dirty (full) price of the bond, for the same nominal amount
+  as `face`: the quoted clean price plus accrued interest.
 
 - coupon_rate:
 
@@ -56,7 +57,9 @@ yc_zspread(
 
   Character. Compounding convention of the curve's zero rates, and of
   the spread added to them: `"annual"` (default), `"semi_annual"`, or
-  `"continuous"`.
+  `"continuous"`. Leave it out when the curve states its own (see
+  [`yc_curve()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_curve.md)):
+  that one is used, and asking for another is an error.
 
 ## Value
 

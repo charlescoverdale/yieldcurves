@@ -50,7 +50,8 @@ instantaneous forward rates or forward-forward rates between two tenors.</p>
 
 
 <dl><dt id="arg-curve">curve<a class="anchor" aria-label="anchor" href="#arg-curve"></a></dt>
-<dd><p>A <code>yc_curve</code> object.</p></dd>
+<dd><p>A <code>yc_curve</code> object of zero rates. For a curve that already
+holds forward rates, use <code><a href="yc_predict.html">yc_predict()</a></code>.</p></dd>
 
 
 <dt id="arg-maturities">maturities<a class="anchor" aria-label="anchor" href="#arg-maturities"></a></dt>
@@ -72,8 +73,11 @@ from each maturity to maturity + horizon (forward-forward rate).</p></dd>
     <p>The instantaneous forward rate is derived as:
 $$f(m) = r(m) + m \cdot r'(m)$$
 and the forward-forward rate from \(t\) to \(t + h\) as
-\([r(t + h)(t + h) - r(t) t] / h\). Both treat the curve's rates as
-continuously compounded zero rates.</p>
+\([r(t + h)(t + h) - r(t) t] / h\). Both formulas are for continuously
+compounded zero rates, and a curve that does not state its compounding is
+read that way. If the curve states another (see <code><a href="yc_curve.html">yc_curve()</a></code>), its rates
+are converted first and the forward rates are returned with the curve's
+own compounding, so a flat curve has forward rates equal to its zero rate.</p>
 <p>For Nelson-Siegel and Svensson curves \(r'(m)\) is analytical, and for
 cubic splines it is the spline's derivative. An observed curve is linear
 between maturities, so its instantaneous forward rate jumps at each

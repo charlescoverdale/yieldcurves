@@ -26,7 +26,8 @@ yc_zero_to_par(maturities, zero_rates, frequency = 1)
 - zero_rates:
 
   Numeric vector of zero rates as decimals, compounded `frequency` times
-  a year.
+  a year. Convert continuously compounded rates `r` first:
+  `frequency * (exp(r / frequency) - 1)`.
 
 - frequency:
 

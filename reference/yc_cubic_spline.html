@@ -53,7 +53,8 @@ at the end rates rather than extrapolating the end cubic.</p>
 <span>  <span class="va">rates</span>,</span>
 <span>  method <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"natural"</span>, <span class="st">"fmm"</span><span class="op">)</span>,</span>
 <span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"zero"</span>, <span class="st">"par"</span>, <span class="st">"forward"</span><span class="op">)</span>,</span>
-<span>  date <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  date <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  compounding <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -82,6 +83,13 @@ at the end rates rather than extrapolating the end cubic.</p>
 <dt id="arg-date">date<a class="anchor" aria-label="anchor" href="#arg-date"></a></dt>
 <dd><p>Optional Date for the curve.</p></dd>
 
+
+<dt id="arg-compounding">compounding<a class="anchor" aria-label="anchor" href="#arg-compounding"></a></dt>
+<dd><p>How the rates are compounded: <code>"continuous"</code>,
+<code>"annual"</code>, or <code>"semi_annual"</code>. Default is <code>NULL</code>, not stated. The fit is
+the same either way; the functions that use the curve need it (see
+<code><a href="yc_curve.html">yc_curve()</a></code>).</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -99,6 +107,7 @@ at the end rates rather than extrapolating the end cubic.</p>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Type: <span style="color: #0000BB;">"zero"</span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Maturities: <span style="color: #0000BB;">7</span> (0.25Y to 30Y)</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Rate range: <span style="color: #0000BB;">4</span>% to <span style="color: #0000BB;">5.2</span>%</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> Compounding: not stated (see ?yc_curve)</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">•</span> RMSE: <span style="color: #0000BB;">0</span> bps</span>
 </code></pre></div>
     </div>

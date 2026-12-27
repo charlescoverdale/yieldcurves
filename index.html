@@ -10,8 +10,8 @@
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="Yield Curve Fitting, Analysis, and Decomposition">
-<meta name="description" content="Fits yield curves using Nelson-Siegel (1987) &lt;doi:10.1086/296409&gt;, Svensson (1994) &lt;doi:10.3386/w4871&gt;, and cubic spline methods. Extracts forward rates and discount factors from fitted curves, and converts between par and zero rates. Computes duration and convexity risk measures. Computes Z-spread and key rate durations. Provides principal component decomposition following Litterman and Scheinkman (1991) &lt;doi:10.3905/jfi.1991.692347&gt;, carry and roll-down analysis, and slope measures. All methods are pure computation with no network access, depending only on cli beyond base R; works with yield data from any source.">
-<meta property="og:description" content="Fits yield curves using Nelson-Siegel (1987) &lt;doi:10.1086/296409&gt;, Svensson (1994) &lt;doi:10.3386/w4871&gt;, and cubic spline methods. Extracts forward rates and discount factors from fitted curves, and converts between par and zero rates. Computes duration and convexity risk measures. Computes Z-spread and key rate durations. Provides principal component decomposition following Litterman and Scheinkman (1991) &lt;doi:10.3905/jfi.1991.692347&gt;, carry and roll-down analysis, and slope measures. All methods are pure computation with no network access, depending only on cli beyond base R; works with yield data from any source.">
+<meta name="description" content="Fits yield curves using Nelson-Siegel (1987) &lt;doi:10.1086/296409&gt;, Svensson (1994) &lt;doi:10.3386/w4871&gt;, and cubic spline methods. Extracts forward rates and discount factors, and converts between par and zero rates. Computes duration, convexity, key rate durations, Z-spreads, and carry and roll-down. Provides principal component decomposition following Litterman and Scheinkman (1991) &lt;doi:10.3905/jfi.1991.692347&gt; and slope measures. Rates may be compounded continuously, annually, or semi-annually. All methods are pure computation with no network access, and work with yield data from any source.">
+<meta property="og:description" content="Fits yield curves using Nelson-Siegel (1987) &lt;doi:10.1086/296409&gt;, Svensson (1994) &lt;doi:10.3386/w4871&gt;, and cubic spline methods. Extracts forward rates and discount factors, and converts between par and zero rates. Computes duration, convexity, key rate durations, Z-spreads, and carry and roll-down. Provides principal component decomposition following Litterman and Scheinkman (1991) &lt;doi:10.3905/jfi.1991.692347&gt; and slope measures. Rates may be compounded continuously, annually, or semi-annually. All methods are pure computation with no network access, and work with yield data from any source.">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -60,378 +60,261 @@
 <span><span class="co"># Or install the development version from GitHub</span></span>
 <span><span class="co"># install.packages("devtools")</span></span>
 <span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"charlescoverdale/yieldcurves"</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="a-first-curve">A first curve<a class="anchor" aria-label="anchor" href="#a-first-curve"></a>
+</h2>
+<p>US Treasury yields on 18 December 2026, from the Federal Reserve’s H.15 release. These are par yields: the coupon at which a bond of that maturity is worth its face value. The first step is to turn them into zero rates.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://charlescoverdale.github.io/yieldcurves/">yieldcurves</a></span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># US Treasury yields: maturities in years, rates as decimals (5% = 0.05)</span></span>
-<span><span class="va">maturities</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.25</span>, <span class="fl">0.5</span>, <span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">5</span>, <span class="fl">10</span>, <span class="fl">30</span><span class="op">)</span></span>
-<span><span class="va">rates</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.052</span>, <span class="fl">0.050</span>, <span class="fl">0.048</span>, <span class="fl">0.045</span>, <span class="fl">0.042</span>, <span class="fl">0.040</span>, <span class="fl">0.043</span><span class="op">)</span></span>
+<span><span class="co"># Maturities in years, rates as decimals (4.42% = 0.0442)</span></span>
+<span><span class="va">maturities</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.25</span>, <span class="fl">0.5</span>, <span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span>, <span class="fl">5</span>, <span class="fl">7</span>, <span class="fl">10</span>, <span class="fl">20</span>, <span class="fl">30</span><span class="op">)</span></span>
+<span><span class="va">par_yields</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4.42</span>, <span class="fl">4.61</span>, <span class="fl">4.74</span>, <span class="fl">4.81</span>, <span class="fl">4.82</span>, <span class="fl">4.82</span>, <span class="fl">4.88</span>, <span class="fl">4.98</span>, <span class="fl">5.41</span>, <span class="fl">5.37</span><span class="op">)</span> <span class="op">/</span> <span class="fl">100</span></span>
 <span></span>
-<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/yc_nelson_siegel.html">yc_nelson_siegel</a></span><span class="op">(</span><span class="va">maturities</span>, <span class="va">rates</span><span class="op">)</span></span>
+<span><span class="co"># Treasury yields assume two coupons a year, and so do the zero rates</span></span>
+<span><span class="va">zeros</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/yc_par_to_zero.html">yc_par_to_zero</a></span><span class="op">(</span><span class="va">maturities</span>, <span class="va">par_yields</span>, frequency <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/yc_svensson.html">yc_svensson</a></span><span class="op">(</span><span class="va">zeros</span><span class="op">$</span><span class="va">maturity</span>, <span class="va">zeros</span><span class="op">$</span><span class="va">zero_rate</span>,</span>
+<span>                   date <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2026-12-18"</span><span class="op">)</span>, compounding <span class="op">=</span> <span class="st">"semi_annual"</span><span class="op">)</span></span>
 <span><span class="va">fit</span></span>
-<span><span class="co">#&gt; -- Yield Curve (Nelson-Siegel) -------------------------------------------------</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; -- Yield Curve (Svensson) ------------------------------------------------------</span></span>
 <span><span class="co">#&gt; * Type: "zero"</span></span>
-<span><span class="co">#&gt; * Maturities: 7 (0.25Y to 30Y)</span></span>
-<span><span class="co">#&gt; * Rate range: 4% to 5.2%</span></span>
-<span><span class="co">#&gt; * RMSE: 4.6 bps</span></span>
-<span><span class="co">#&gt; * Parameters: beta0=0.04481, beta1=0.00785, beta2=-0.02562, tau=3.228</span></span>
+<span><span class="co">#&gt; * Maturities: 10 (0.25Y to 30Y)</span></span>
+<span><span class="co">#&gt; * Rate range: 4.44% to 5.61%</span></span>
+<span><span class="co">#&gt; * Compounding: "semi_annual"</span></span>
+<span><span class="co">#&gt; * Date: 2026-12-18</span></span>
+<span><span class="co">#&gt; * RMSE: 2.4 bps</span></span>
+<span><span class="co">#&gt; * Parameters: beta0=-0.02757, beta1=0.07107, beta2=0.06269, beta3=0.24582,</span></span>
+<span><span class="co">#&gt;   tau1=2.008, tau2=15.749</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
+<p><img src="reference/figures/README-first-1.png"><!-- --></p>
+<p>The Federal Reserve Board’s staff estimate their own <a href="https://www.federalreserve.gov/data/nominal-yield-curve.htm" class="external-link">zero-coupon curve</a> from the prices of individual Treasury notes and bonds (Gurkaynak, Sack and Wright, 2006). For that day it gives a 10-year zero rate of 5.02%, continuously compounded. This fit, from ten published yields, gives 4.97% on the same basis.</p>
 </div>
 <div class="section level2">
 <h2 id="why-yieldcurves">Why yieldcurves?<a class="anchor" aria-label="anchor" href="#why-yieldcurves"></a>
 </h2>
-<p>Government bond yields are published daily at a handful of maturities: 1-month, 3-month, 1-year, 2-year, 5-year, 10-year, 30-year. But most questions in fixed income require yields at maturities that are not published, or require derived quantities (forward rates, discount factors, risk measures) that cannot be read off a table. If you need a discount factor at 7.5 years, or the implied rate for a 5-year loan starting in 5 years, you need a fitted model.</p>
-<p>The Nelson-Siegel (1987) and Svensson (1994) models are the standard solution. They fit the entire curve with 4 to 6 parameters that have economic meaning: level (long-run rate), slope (short rate minus long rate), and curvature (medium-term humps). Most of the central banks that report zero-coupon curves to the BIS estimate them with one of these two models (BIS Papers No 25, 2005). Once you have a fitted curve, you can extract forward rates, discount factors, carry and roll-down, duration and convexity, and Z-spreads.</p>
-<p>There are two existing R packages in this space. <code>YieldCurve</code> (last updated 2022) fits Nelson-Siegel and Svensson models but requires xts/zoo objects as input, does not compute duration, convexity, Z-spreads, or PCA, and has no carry/roll-down analysis. <code>termstrc</code> was more comprehensive (cubic splines, forward rates) but its last release was in 2013 and it was archived from CRAN in 2018 after check problems went uncorrected. Neither package covers the full workflow from curve fitting through to risk measures and portfolio analytics. <code>yieldcurves</code> fills this gap: it works with plain numeric vectors, has no heavy dependencies, and covers fitting, extraction, risk measures, and decomposition in one package.</p>
+<p>Government bond yields are published daily at a handful of maturities. Most questions in fixed income need a rate at a maturity in between, or something that cannot be read off a table: a forward rate, a discount factor, a duration. For those you need a curve.</p>
+<p>The Nelson-Siegel (1987) and Svensson (1994) models describe the whole curve with four and six parameters. Most of the central banks described in a BIS survey of zero-coupon curves used one of the two (BIS, 2005).</p>
+<p>Several other R packages cover part of this. <code>YieldCurve</code> (last updated in 2022) and <code>fBonds</code> (2017) fit Nelson-Siegel and Svensson curves. <code>fixedincome</code> adds interpolation, forward rates and day counts. <code>jrvFinance</code> prices bonds and computes their durations. <code>ycevo</code> estimates curves from bond prices without a formula. <code>termstrc</code> estimated curves from bond prices too, and was archived from CRAN in 2018. None of them computes Z-spreads, key rate durations, carry and roll-down, or principal components. <code>yieldcurves</code> puts these in one package that takes plain numeric vectors and needs only <code>cli</code> beyond base R.</p>
 </div>
 <div class="section level2">
-<h2 id="how-does-this-compare-to-existing-packages">How does this compare to existing packages?<a class="anchor" aria-label="anchor" href="#how-does-this-compare-to-existing-packages"></a>
+<h2 id="say-how-your-rates-are-compounded">Say how your rates are compounded<a class="anchor" aria-label="anchor" href="#say-how-your-rates-are-compounded"></a>
 </h2>
+<p>The same bond has a different yield under each convention: 5% compounded once a year is 4.94% twice a year and 4.88% continuously. Mixing them gives wrong prices without any error. Say which one your rates use when you create or fit a curve, as above, and every function reads them that way:</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="reference/yc_discount.html">yc_discount</a></span><span class="op">(</span><span class="va">fit</span>, maturities <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">5</span>, <span class="fl">10</span>, <span class="fl">30</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   maturity discount_factor</span></span>
+<span><span class="co">#&gt; 1        1       0.9544497</span></span>
+<span><span class="co">#&gt; 2        5       0.7882490</span></span>
+<span><span class="co">#&gt; 3       10       0.6080879</span></span>
+<span><span class="co">#&gt; 4       30       0.1985025</span></span></code></pre></div>
 <table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
 <thead><tr>
-<th>Feature</th>
-<th>yieldcurves</th>
-<th>YieldCurve</th>
-<th>termstrc</th>
+<th>Source</th>
+<th><code>compounding</code></th>
 </tr></thead>
 <tbody>
 <tr>
-<td>Nelson-Siegel fitting</td>
-<td>Yes</td>
-<td>Yes</td>
-<td>Yes</td>
+<td><code><a href="reference/yc_par_to_zero.html">yc_par_to_zero()</a></code></td>
+<td>
+<code>"annual"</code> or <code>"semi_annual"</code>, the <code>frequency</code> you gave it</td>
 </tr>
 <tr>
-<td>Svensson fitting</td>
-<td>Yes</td>
-<td>Yes</td>
-<td>Yes</td>
+<td>Bank of England zero-coupon curves</td>
+<td><code>"continuous"</code></td>
 </tr>
 <tr>
-<td>Cubic spline</td>
-<td>Yes</td>
-<td>No</td>
-<td>Yes</td>
+<td>ECB euro area curve</td>
+<td><code>"continuous"</code></td>
 </tr>
 <tr>
-<td>Weighted fitting</td>
-<td>Yes</td>
-<td>No</td>
-<td>No</td>
-</tr>
-<tr>
-<td>Forward rates (analytical)</td>
-<td>Yes</td>
-<td>No</td>
-<td>Yes</td>
-</tr>
-<tr>
-<td>Discount factors</td>
-<td>Yes</td>
-<td>No</td>
-<td>Yes</td>
-</tr>
-<tr>
-<td>Duration and convexity</td>
-<td>Yes</td>
-<td>No</td>
-<td>No</td>
-</tr>
-<tr>
-<td>Z-spread</td>
-<td>Yes</td>
-<td>No</td>
-<td>No</td>
-</tr>
-<tr>
-<td>Key rate durations</td>
-<td>Yes</td>
-<td>No</td>
-<td>No</td>
-</tr>
-<tr>
-<td>Par/zero conversions</td>
-<td>Yes</td>
-<td>No</td>
-<td>Yes</td>
-</tr>
-<tr>
-<td>PCA decomposition</td>
-<td>Yes</td>
-<td>No</td>
-<td>No</td>
-</tr>
-<tr>
-<td>Carry and roll-down</td>
-<td>Yes</td>
-<td>No</td>
-<td>No</td>
-</tr>
-<tr>
-<td>Slope measures</td>
-<td>Yes</td>
-<td>No</td>
-<td>No</td>
-</tr>
-<tr>
-<td>Works with plain vectors</td>
-<td>Yes</td>
-<td>No (needs xts/zoo)</td>
-<td>No</td>
-</tr>
-<tr>
-<td>Last updated</td>
-<td>2026</td>
-<td>2022</td>
-<td>2013</td>
+<td>Federal Reserve Board zero-coupon curve</td>
+<td><code>"continuous"</code></td>
 </tr>
 </tbody>
 </table>
+<p>A curve that does not say is read with each function’s own default: see <code><a href="reference/yc_curve.html">?yc_curve</a></code>.</p>
 </div>
 <div class="section level2">
 <h2 id="examples">Examples<a class="anchor" aria-label="anchor" href="#examples"></a>
 </h2>
 <div class="section level3">
-<h3 id="fit-a-yield-curve">Fit a yield curve<a class="anchor" aria-label="anchor" href="#fit-a-yield-curve"></a>
+<h3 id="forward-rates">Forward rates<a class="anchor" aria-label="anchor" href="#forward-rates"></a>
 </h3>
-<p>The Nelson-Siegel model takes two inputs: maturities (in years) and rates (as decimals, so 5% = 0.05). It returns a fitted curve you can query at any maturity.</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://charlescoverdale.github.io/yieldcurves/">yieldcurves</a></span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">maturities</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.25</span>, <span class="fl">0.5</span>, <span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span>, <span class="fl">5</span>, <span class="fl">7</span>, <span class="fl">10</span>, <span class="fl">20</span>, <span class="fl">30</span><span class="op">)</span></span>
-<span><span class="va">rates</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.052</span>, <span class="fl">0.050</span>, <span class="fl">0.048</span>, <span class="fl">0.045</span>, <span class="fl">0.043</span>, <span class="fl">0.042</span>, <span class="fl">0.041</span>,</span>
-<span>           <span class="fl">0.040</span>, <span class="fl">0.042</span>, <span class="fl">0.043</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/yc_nelson_siegel.html">yc_nelson_siegel</a></span><span class="op">(</span><span class="va">maturities</span>, <span class="va">rates</span><span class="op">)</span></span>
-<span><span class="va">fit</span></span>
-<span><span class="co">#&gt; -- Yield Curve (Nelson-Siegel) -------------------------------------------------</span></span>
-<span><span class="co">#&gt; * Type: "zero"</span></span>
-<span><span class="co">#&gt; * Maturities: 10 (0.25Y to 30Y)</span></span>
-<span><span class="co">#&gt; * Rate range: 4% to 5.2%</span></span>
-<span><span class="co">#&gt; * RMSE: 4.2 bps</span></span>
-<span><span class="co">#&gt; * Parameters: beta0=0.04428, beta1=0.00852, beta2=-0.02382, tau=2.916</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="extract-forward-rates-and-discount-factors">Extract forward rates and discount factors<a class="anchor" aria-label="anchor" href="#extract-forward-rates-and-discount-factors"></a>
-</h3>
-<p>Forward rates tell you what the market implies about future interest rates. Discount factors tell you what a future cash flow is worth today.</p>
+<p>What the curve implies for a five-year loan starting in five years (the “5y5y” forward rate), and for one year starting in 1, 5 and 9 years:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Forward rates at 1, 5, and 10 years</span></span>
-<span><span class="fu"><a href="reference/yc_forward.html">yc_forward</a></span><span class="op">(</span><span class="va">fit</span>, maturities <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">5</span>, <span class="fl">10</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;  maturity forward_rate</span></span>
-<span><span class="co">#&gt;         1   0.04453587</span></span>
-<span><span class="co">#&gt;         5   0.03846448</span></span>
-<span><span class="co">#&gt;        10   0.04191206</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="reference/yc_forward.html">yc_forward</a></span><span class="op">(</span><span class="va">fit</span>, maturities <span class="op">=</span> <span class="fl">5</span>, horizon <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   maturity forward_rate</span></span>
+<span><span class="co">#&gt; 1        5   0.05257815</span></span>
 <span></span>
-<span><span class="co"># Discount factors</span></span>
-<span><span class="fu"><a href="reference/yc_discount.html">yc_discount</a></span><span class="op">(</span><span class="va">fit</span>, maturities <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">5</span>, <span class="fl">10</span>, <span class="fl">30</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;  maturity discount_factor</span></span>
-<span><span class="co">#&gt;         1       0.9529055</span></span>
-<span><span class="co">#&gt;         5       0.8136025</span></span>
-<span><span class="co">#&gt;        10       0.6653830</span></span>
-<span><span class="co">#&gt;        30       0.2769468</span></span></code></pre></div>
+<span><span class="fu"><a href="reference/yc_forward.html">yc_forward</a></span><span class="op">(</span><span class="va">fit</span>, maturities <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">5</span>, <span class="fl">9</span><span class="op">)</span>, horizon <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   maturity forward_rate</span></span>
+<span><span class="co">#&gt; 1        1   0.04946043</span></span>
+<span><span class="co">#&gt; 2        5   0.04868655</span></span>
+<span><span class="co">#&gt; 3        9   0.05678630</span></span></code></pre></div>
 </div>
 <div class="section level3">
-<h3 id="compute-carry-and-roll-down">Compute carry and roll-down<a class="anchor" aria-label="anchor" href="#compute-carry-and-roll-down"></a>
+<h3 id="carry-and-roll-down">Carry and roll-down<a class="anchor" aria-label="anchor" href="#carry-and-roll-down"></a>
 </h3>
-<p>How much do you earn from holding a zero-coupon bond, assuming the curve does not move? Carry is the yield income minus the funding cost (by default the curve’s rate for the holding period). Roll-down is the capital gain as the bond’s remaining maturity shortens and it slides along the curve. Both are returns over the horizon (one month by default), not annualised.</p>
+<p>What a zero-coupon bond earns over three months if the curve does not move, in excess of the cost of funding it. Carry is the yield minus the funding rate (by default the curve’s own rate for the holding period). Roll-down is the gain as the bond gets shorter and slides along the curve. Both are returns over the period, not annualised.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="reference/yc_carry.html">yc_carry</a></span><span class="op">(</span><span class="va">fit</span>, maturities <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">5</span>, <span class="fl">10</span>, <span class="fl">30</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt;  maturity         carry      rolldown         total</span></span>
-<span><span class="co">#&gt;         2 -0.0005951662 -3.954360e-04 -0.0009906021</span></span>
-<span><span class="co">#&gt;         5 -0.0009247218 -2.344717e-04 -0.0011591935</span></span>
-<span><span class="co">#&gt;        10 -0.0009678402  9.582065e-05 -0.0008720196</span></span>
-<span><span class="co">#&gt;        30 -0.0007963053  1.231871e-04 -0.0006731182</span></span></code></pre></div>
-<p>The example curve is inverted (the short rate is above the long rate), so carry is negative at every maturity: the bond yields less than the cost of funding it. Roll-down is negative at 2 and 5 years, where the bond rolls towards the higher short end, and slightly positive further out.</p>
+<code class="sourceCode R"><span><span class="fu"><a href="reference/yc_carry.html">yc_carry</a></span><span class="op">(</span><span class="va">fit</span>, maturities <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2</span>, <span class="fl">5</span>, <span class="fl">10</span>, <span class="fl">30</span><span class="op">)</span>, horizon <span class="op">=</span> <span class="fl">0.25</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   maturity        carry      rolldown         total</span></span>
+<span><span class="co">#&gt; 1        2 0.0008640728  2.522932e-04  0.0011163660</span></span>
+<span><span class="co">#&gt; 2        5 0.0008262518 -4.887491e-05  0.0007773769</span></span>
+<span><span class="co">#&gt; 3       10 0.0013650845  1.748102e-03  0.0031131865</span></span>
+<span><span class="co">#&gt; 4       30 0.0024038000 -2.979633e-03 -0.0005758335</span></span></code></pre></div>
 </div>
 <div class="section level3">
-<h3 id="compute-duration-and-convexity-for-a-coupon-bond">Compute duration and convexity for a coupon bond<a class="anchor" aria-label="anchor" href="#compute-duration-and-convexity-for-a-coupon-bond"></a>
+<h3 id="duration-and-convexity-of-a-coupon-bond">Duration and convexity of a coupon bond<a class="anchor" aria-label="anchor" href="#duration-and-convexity-of-a-coupon-bond"></a>
 </h3>
-<p>Duration measures how sensitive a bond’s price is to rate changes. A modified duration of 7.86 means a 1% rate rise causes roughly a 7.86% price drop.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># 10-year bond with 5% coupon at 4.5% yield, semi-annual coupons</span></span>
-<span><span class="fu"><a href="reference/yc_bond_duration.html">yc_bond_duration</a></span><span class="op">(</span>face <span class="op">=</span> <span class="fl">100</span>, coupon_rate <span class="op">=</span> <span class="fl">0.05</span>, maturity <span class="op">=</span> <span class="fl">10</span>,</span>
-<span>                 yield <span class="op">=</span> <span class="fl">0.045</span>, frequency <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
-<span><span class="co">#&gt; $macaulay_duration</span></span>
-<span><span class="co">#&gt; [1] 8.035564</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; $modified_duration</span></span>
-<span><span class="co">#&gt; [1] 7.858742</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; $convexity</span></span>
-<span><span class="co">#&gt; [1] 74.55061</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; $price</span></span>
-<span><span class="co">#&gt; [1] 103.9909</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="co"># 10-year bond with a 5% coupon at a yield of 4.5%, two coupons a year</span></span>
+<span><span class="va">bond</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/yc_bond_duration.html">yc_bond_duration</a></span><span class="op">(</span>coupon_rate <span class="op">=</span> <span class="fl">0.05</span>, maturity <span class="op">=</span> <span class="fl">10</span>, yield <span class="op">=</span> <span class="fl">0.045</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/str.html" class="external-link">str</a></span><span class="op">(</span><span class="va">bond</span><span class="op">)</span></span>
+<span><span class="co">#&gt; List of 4</span></span>
+<span><span class="co">#&gt;  $ macaulay_duration: num 8.04</span></span>
+<span><span class="co">#&gt;  $ modified_duration: num 7.86</span></span>
+<span><span class="co">#&gt;  $ convexity        : num 74.6</span></span>
+<span><span class="co">#&gt;  $ price            : num 104</span></span></code></pre></div>
+<p>If the yield rises by one percentage point, the price falls by about 7.86%. Convexity makes the fall a little smaller.</p>
 </div>
 <div class="section level3">
-<h3 id="compute-the-z-spread-on-a-bond">Compute the Z-spread on a bond<a class="anchor" aria-label="anchor" href="#compute-the-z-spread-on-a-bond"></a>
+<h3 id="z-spread">Z-spread<a class="anchor" aria-label="anchor" href="#z-spread"></a>
 </h3>
-<p>The Z-spread is the constant spread over the benchmark zero curve that reprices a bond to its market price. A positive Z-spread means the bond yields more than the benchmark.</p>
+<p>The constant spread over the zero curve that reprices a bond to its market price. The price is the dirty price: the quoted clean price plus accrued interest.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Benchmark zero curve</span></span>
-<span><span class="va">curve</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/yc_curve.html">yc_curve</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">5</span>, <span class="fl">10</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.03</span>, <span class="fl">0.035</span>, <span class="fl">0.04</span>, <span class="fl">0.042</span>, <span class="fl">0.045</span><span class="op">)</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># Bond trading below par</span></span>
-<span><span class="va">result</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/yc_zspread.html">yc_zspread</a></span><span class="op">(</span>price <span class="op">=</span> <span class="fl">95</span>, coupon_rate <span class="op">=</span> <span class="fl">0.04</span>, maturity <span class="op">=</span> <span class="fl">5</span>,</span>
-<span>                     curve <span class="op">=</span> <span class="va">curve</span>, frequency <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
-<span><span class="va">result</span><span class="op">$</span><span class="va">zspread</span></span>
-<span><span class="co">#&gt; [1] 0.01029722</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="reference/yc_zspread.html">yc_zspread</a></span><span class="op">(</span>price <span class="op">=</span> <span class="fl">95</span>, coupon_rate <span class="op">=</span> <span class="fl">0.04</span>, maturity <span class="op">=</span> <span class="fl">5</span>, curve <span class="op">=</span> <span class="va">fit</span><span class="op">)</span><span class="op">$</span><span class="va">zspread</span></span>
+<span><span class="co">#&gt; [1] 0.003309386</span></span></code></pre></div>
 </div>
 <div class="section level3">
-<h3 id="decompose-yield-curve-movements-with-pca">Decompose yield curve movements with PCA<a class="anchor" aria-label="anchor" href="#decompose-yield-curve-movements-with-pca"></a>
+<h3 id="key-rate-durations">Key rate durations<a class="anchor" aria-label="anchor" href="#key-rate-durations"></a>
 </h3>
-<p>Principal component analysis decomposes a time series of yield curves into orthogonal factors. Litterman and Scheinkman (1991) found that three factors (level, steepness and curvature) account for most of the variation in bond returns.</p>
+<p>Which part of the curve a bond is exposed to. They add up to the bond’s duration for a parallel shift.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Simulate a time series of yield curves (200 days, 5 tenors)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
-<span><span class="va">n_days</span> <span class="op">&lt;-</span> <span class="fl">200</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="reference/yc_key_rate_duration.html">yc_key_rate_duration</a></span><span class="op">(</span>coupon_rate <span class="op">=</span> <span class="fl">0.05</span>, maturity <span class="op">=</span> <span class="fl">10</span>, curve <span class="op">=</span> <span class="va">fit</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   tenor key_rate_duration</span></span>
+<span><span class="co">#&gt; 1     1        0.05231487</span></span>
+<span><span class="co">#&gt; 2     2        0.22665548</span></span>
+<span><span class="co">#&gt; 3     5        0.82653985</span></span>
+<span><span class="co">#&gt; 4    10        6.67866936</span></span>
+<span><span class="co">#&gt; 5    30        0.00000000</span></span></code></pre></div>
+</div>
+<div class="section level3">
+<h3 id="principal-components">Principal components<a class="anchor" aria-label="anchor" href="#principal-components"></a>
+</h3>
+<p>Litterman and Scheinkman (1991) found that three factors (level, steepness and curvature) account for most of the variation in bond returns. <code><a href="reference/yc_pca.html">yc_pca()</a></code> finds the components of a series of curves. This one is simulated:</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">42</span><span class="op">)</span></span>
 <span><span class="va">tenors</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">5</span>, <span class="fl">10</span>, <span class="fl">30</span><span class="op">)</span></span>
-<span><span class="va">base</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.045</span>, <span class="fl">0.043</span>, <span class="fl">0.042</span>, <span class="fl">0.040</span>, <span class="fl">0.043</span><span class="op">)</span></span>
-<span><span class="co"># Random-walk level, slope and curvature factors, with Nelson-Siegel</span></span>
-<span><span class="co"># loadings (tau = 2) for slope and curvature</span></span>
+<span><span class="co"># Daily changes in level, slope and curvature, with Nelson-Siegel loadings</span></span>
 <span><span class="va">slope_load</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="fl">1</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="op">-</span><span class="va">tenors</span> <span class="op">/</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span> <span class="op">/</span> <span class="op">(</span><span class="va">tenors</span> <span class="op">/</span> <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="va">curve_load</span> <span class="op">&lt;-</span> <span class="va">slope_load</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="op">-</span><span class="va">tenors</span> <span class="op">/</span> <span class="fl">2</span><span class="op">)</span></span>
-<span><span class="va">level</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cumsum.html" class="external-link">cumsum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n_days</span>, <span class="fl">0</span>, <span class="fl">0.0010</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">slope</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cumsum.html" class="external-link">cumsum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n_days</span>, <span class="fl">0</span>, <span class="fl">0.0015</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">curv</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/cumsum.html" class="external-link">cumsum</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n_days</span>, <span class="fl">0</span>, <span class="fl">0.0015</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">curves</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="cn">NA</span>, <span class="va">n_days</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">tenors</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_days</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">curves</span><span class="op">[</span><span class="va">i</span>, <span class="op">]</span> <span class="op">&lt;-</span> <span class="va">base</span> <span class="op">+</span> <span class="va">level</span><span class="op">[</span><span class="va">i</span><span class="op">]</span> <span class="op">+</span> <span class="va">slope</span><span class="op">[</span><span class="va">i</span><span class="op">]</span> <span class="op">*</span> <span class="va">slope_load</span> <span class="op">+</span> <span class="va">curv</span><span class="op">[</span><span class="va">i</span><span class="op">]</span> <span class="op">*</span> <span class="va">curve_load</span></span>
-<span><span class="op">}</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">curves</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="va">tenors</span>, <span class="st">"Y"</span><span class="op">)</span></span>
+<span><span class="va">changes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">500</span>, <span class="fl">0</span>, <span class="fl">0.0010</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/outer.html" class="external-link">%o%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">5</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">500</span>, <span class="fl">0</span>, <span class="fl">0.0008</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/outer.html" class="external-link">%o%</a></span> <span class="va">slope_load</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">500</span>, <span class="fl">0</span>, <span class="fl">0.0008</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/outer.html" class="external-link">%o%</a></span> <span class="va">curve_load</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">changes</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="va">tenors</span>, <span class="st">"Y"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">pca</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/yc_pca.html">yc_pca</a></span><span class="op">(</span><span class="va">curves</span><span class="op">)</span></span>
+<span><span class="va">pca</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/yc_pca.html">yc_pca</a></span><span class="op">(</span><span class="va">changes</span><span class="op">)</span></span>
 <span><span class="va">pca</span></span>
+<span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; -- Yield Curve PCA -------------------------------------------------------------</span></span>
 <span><span class="co">#&gt; * Components: 3</span></span>
 <span><span class="co">#&gt; * Tenors: 5 (1Y, 2Y, 5Y, 10Y, 30Y)</span></span>
-<span><span class="co">#&gt; * PC1 (Level): 97.7% variance</span></span>
-<span><span class="co">#&gt; * PC2 (Slope): 1.8% variance</span></span>
-<span><span class="co">#&gt; * PC3 (Curvature): 0.4% variance</span></span>
+<span><span class="co">#&gt; * PC1 (level): 96% of variance</span></span>
+<span><span class="co">#&gt; * PC2 (slope): 3.8% of variance</span></span>
+<span><span class="co">#&gt; * PC3 (curvature): 0.2% of variance</span></span>
 <span><span class="co">#&gt; * Cumulative: 100%</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">pca</span><span class="op">)</span></span></code></pre></div>
+<p><img src="reference/figures/README-pca-1.png"><!-- --></p>
+<p>With real data, pass the changes in yields, <code>diff(curves)</code>, to follow Litterman and Scheinkman. A component is named only when its loadings have the shape the name stands for.</p>
 </div>
+</div>
+<div class="section level2">
+<h2 id="getting-yield-data">Getting yield data<a class="anchor" aria-label="anchor" href="#getting-yield-data"></a>
+</h2>
+<p>All of these report per cent, so divide by 100.</p>
+<table class="table">
+<colgroup>
+<col width="25%">
+<col width="25%">
+<col width="25%">
+<col width="25%">
+</colgroup>
+<thead><tr>
+<th>Country</th>
+<th>Source</th>
+<th>R package</th>
+<th>Function</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>US</td>
+<td>Federal Reserve H.15, via FRED</td>
+<td><a href="https://cran.r-project.org/package=fred" class="external-link">fred</a></td>
+<td>
+<code>fred_series()</code> with <code>DGS3MO</code>, <code>DGS1</code>, <code>DGS2</code>, <code>DGS5</code>, <code>DGS10</code>, <code>DGS30</code> (par yields)</td>
+</tr>
+<tr>
+<td>UK</td>
+<td>Bank of England</td>
+<td><a href="https://cran.r-project.org/package=boe" class="external-link">boe</a></td>
+<td>
+<code>boe_curve()</code> (zero rates every half year)</td>
+</tr>
+<tr>
+<td>Euro area</td>
+<td>European Central Bank</td>
+<td><a href="https://cran.r-project.org/package=readecb" class="external-link">readecb</a></td>
+<td>
+<code>ecb_yield_curve(tenor = c("1Y", "2Y", "5Y", "10Y", "30Y"))</code> (zero rates)</td>
+</tr>
+</tbody>
+</table>
+<p>For example, with a free <a href="https://fred.stlouisfed.org/docs/api/api_key.html" class="external-link">FRED API key</a> set by <code>fred::fred_set_key()</code>:</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">ids</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"DGS1"</span>, <span class="st">"DGS2"</span>, <span class="st">"DGS5"</span>, <span class="st">"DGS10"</span>, <span class="st">"DGS30"</span><span class="op">)</span></span>
+<span><span class="va">treasury</span> <span class="op">&lt;-</span> <span class="fu">fred</span><span class="fu">::</span><span class="fu">fred_series</span><span class="op">(</span><span class="va">ids</span>, from <span class="op">=</span> <span class="st">"2026-12-01"</span>, format <span class="op">=</span> <span class="st">"wide"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># The last day with every maturity</span></span>
+<span><span class="va">latest</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">tail</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/na.fail.html" class="external-link">na.omit</a></span><span class="op">(</span><span class="va">treasury</span><span class="op">)</span>, <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">par_yields</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="va">latest</span><span class="op">[</span>, <span class="va">ids</span><span class="op">]</span><span class="op">)</span> <span class="op">/</span> <span class="fl">100</span></span>
+<span></span>
+<span><span class="va">zeros</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/yc_par_to_zero.html">yc_par_to_zero</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">5</span>, <span class="fl">10</span>, <span class="fl">30</span><span class="op">)</span>, <span class="va">par_yields</span>, frequency <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="reference/yc_nelson_siegel.html">yc_nelson_siegel</a></span><span class="op">(</span><span class="va">zeros</span><span class="op">$</span><span class="va">maturity</span>, <span class="va">zeros</span><span class="op">$</span><span class="va">zero_rate</span>, date <span class="op">=</span> <span class="va">latest</span><span class="op">$</span><span class="va">date</span>,</span>
+<span>                 compounding <span class="op">=</span> <span class="st">"semi_annual"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; -- Yield Curve (Nelson-Siegel) -------------------------------------------------</span></span>
+<span><span class="co">#&gt; * Type: "zero"</span></span>
+<span><span class="co">#&gt; * Maturities: 5 (1Y to 30Y)</span></span>
+<span><span class="co">#&gt; * Rate range: 4.74% to 5.65%</span></span>
+<span><span class="co">#&gt; * Compounding: "semi_annual"</span></span>
+<span><span class="co">#&gt; * Date: 2026-12-22</span></span>
+<span><span class="co">#&gt; * RMSE: 3 bps</span></span>
+<span><span class="co">#&gt; * Parameters: beta0=0.07801, beta1=-0.03056, beta2=-0.02024, tau=19.395</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="key-terms">Key terms<a class="anchor" aria-label="anchor" href="#key-terms"></a>
 </h2>
 <ul>
 <li>
-<strong>Zero rates</strong> (spot rates): yields on zero-coupon bonds. These are the building blocks of the yield curve.</li>
+<strong>Zero rates</strong> (spot rates): yields on bonds that pay nothing until they mature. Discount factors and forward rates come from these.</li>
 <li>
-<strong>Par rates</strong>: the coupon rate at which a bond prices at par (100). This is what the news means by “the 10-year yield.”</li>
+<strong>Par rates</strong>: the coupon rate at which a bond is worth its face value. Close to what the news means by “the 10-year yield”.</li>
 <li>
-<strong>Forward rates</strong>: rates implied by the curve for a future period. The “5y5y forward” is the rate the market implies for a 5-year loan starting in 5 years.</li>
+<strong>Forward rates</strong>: rates implied by the curve for a future period.</li>
 <li>
 <strong>Basis points (bps)</strong>: 1 bp = 0.01%. All rates in this package are decimals: 5% = <code>0.05</code>, 50 bps = <code>0.005</code>.</li>
 </ul>
-</div>
-<div class="section level2">
-<h2 id="what-data-do-i-need">What data do I need?<a class="anchor" aria-label="anchor" href="#what-data-do-i-need"></a>
-</h2>
-<p>You supply two numeric vectors: <strong>maturities</strong> (in years) and <strong>rates</strong> (as decimals, so 5% = 0.05). You can type them in directly or pull them from a data source.</p>
-<div class="section level3">
-<h3 id="option-1-type-rates-in-directly">Option 1: Type rates in directly<a class="anchor" aria-label="anchor" href="#option-1-type-rates-in-directly"></a>
-</h3>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://charlescoverdale.github.io/yieldcurves/">yieldcurves</a></span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">maturities</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.25</span>, <span class="fl">0.5</span>, <span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">3</span>, <span class="fl">5</span>, <span class="fl">7</span>, <span class="fl">10</span>, <span class="fl">20</span>, <span class="fl">30</span><span class="op">)</span></span>
-<span><span class="va">rates</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.052</span>, <span class="fl">0.050</span>, <span class="fl">0.048</span>, <span class="fl">0.045</span>, <span class="fl">0.043</span>, <span class="fl">0.042</span>, <span class="fl">0.041</span>,</span>
-<span>           <span class="fl">0.040</span>, <span class="fl">0.042</span>, <span class="fl">0.043</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/yc_nelson_siegel.html">yc_nelson_siegel</a></span><span class="op">(</span><span class="va">maturities</span>, <span class="va">rates</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="option-2-pull-us-treasury-yields-from-fred">Option 2: Pull US Treasury yields from FRED<a class="anchor" aria-label="anchor" href="#option-2-pull-us-treasury-yields-from-fred"></a>
-</h3>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># 1. Install the fred package (one time)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"fred"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># 2. Get a free API key from https://fred.stlouisfed.org/docs/api/api_key.html</span></span>
-<span><span class="fu">fred</span><span class="fu">::</span><span class="fu">fred_set_key</span><span class="op">(</span><span class="st">"your_api_key_here"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># 3. Download Treasury constant maturity rates, one column per series</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://charlescoverdale.github.io/fred/" class="external-link">fred</a></span><span class="op">)</span></span>
-<span><span class="va">ids</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"DGS1"</span>, <span class="st">"DGS2"</span>, <span class="st">"DGS5"</span>, <span class="st">"DGS10"</span>, <span class="st">"DGS30"</span><span class="op">)</span></span>
-<span><span class="va">treasury</span> <span class="op">&lt;-</span> <span class="fu">fred_series</span><span class="op">(</span><span class="va">ids</span>, format <span class="op">=</span> <span class="st">"wide"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># 4. Extract the most recent day with every maturity</span></span>
-<span><span class="va">latest</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">tail</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/na.fail.html" class="external-link">na.omit</a></span><span class="op">(</span><span class="va">treasury</span><span class="op">)</span>, <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="va">maturities</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">5</span>, <span class="fl">10</span>, <span class="fl">30</span><span class="op">)</span></span>
-<span><span class="va">par_rates</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/unlist.html" class="external-link">unlist</a></span><span class="op">(</span><span class="va">latest</span><span class="op">[</span>, <span class="va">ids</span><span class="op">]</span><span class="op">)</span> <span class="op">/</span> <span class="fl">100</span>  <span class="co"># FRED reports percent, convert to decimal</span></span>
-<span></span>
-<span><span class="co"># 5. These are par yields with semi-annual coupons: convert them to zero rates</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://charlescoverdale.github.io/yieldcurves/">yieldcurves</a></span><span class="op">)</span></span>
-<span><span class="va">zeros</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/yc_par_to_zero.html">yc_par_to_zero</a></span><span class="op">(</span><span class="va">maturities</span>, <span class="va">par_rates</span>, frequency <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># 6. Fit a yield curve</span></span>
-<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/yc_nelson_siegel.html">yc_nelson_siegel</a></span><span class="op">(</span><span class="va">zeros</span><span class="op">$</span><span class="va">maturity</span>, <span class="va">zeros</span><span class="op">$</span><span class="va">zero_rate</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span></span></code></pre></div>
-</div>
-<div class="section level3">
-<h3 id="where-to-find-yield-data">Where to find yield data<a class="anchor" aria-label="anchor" href="#where-to-find-yield-data"></a>
-</h3>
-<table class="table">
-<colgroup>
-<col width="19%">
-<col width="17%">
-<col width="23%">
-<col width="40%">
-</colgroup>
-<thead><tr>
-<th>Country</th>
-<th>Source</th>
-<th>R package</th>
-<th>Series / function</th>
-</tr></thead>
-<tbody>
-<tr>
-<td>US</td>
-<td>US Treasury / FRED</td>
-<td><a href="https://cran.r-project.org/package=fred" class="external-link">fred</a></td>
-<td>DGS1MO, DGS3MO, DGS1, DGS2, DGS5, DGS10, DGS30</td>
-</tr>
-<tr>
-<td>UK</td>
-<td>Bank of England</td>
-<td><a href="https://cran.r-project.org/package=boe" class="external-link">boe</a></td>
-<td><code>boe_yield_curve()</code></td>
-</tr>
-<tr>
-<td>Euro area</td>
-<td>European Central Bank</td>
-<td><a href="https://cran.r-project.org/package=readecb" class="external-link">readecb</a></td>
-<td><code>ecb_yield_curve()</code></td>
-</tr>
-<tr>
-<td>Japan</td>
-<td>Ministry of Finance</td>
-<td>Download CSV</td>
-<td>mof.go.jp</td>
-</tr>
-<tr>
-<td>Australia</td>
-<td>RBA</td>
-<td>Download CSV</td>
-<td>rba.gov.au</td>
-</tr>
-<tr>
-<td>Canada</td>
-<td>Bank of Canada</td>
-<td>Download CSV</td>
-<td>bankofcanada.ca</td>
-</tr>
-</tbody>
-</table>
-</div>
 </div>
 <div class="section level2">
 <h2 id="functions">Functions<a class="anchor" aria-label="anchor" href="#functions"></a>
@@ -440,6 +323,10 @@
 <h3 id="curve-construction-and-fitting">Curve construction and fitting<a class="anchor" aria-label="anchor" href="#curve-construction-and-fitting"></a>
 </h3>
 <table class="table">
+<colgroup>
+<col width="28%">
+<col width="71%">
+</colgroup>
 <thead><tr>
 <th>Function</th>
 <th>Description</th>
@@ -473,8 +360,8 @@
 </h3>
 <table class="table">
 <colgroup>
-<col width="43%">
-<col width="56%">
+<col width="50%">
+<col width="50%">
 </colgroup>
 <thead><tr>
 <th>Function</th>
@@ -505,8 +392,8 @@
 </h3>
 <table class="table">
 <colgroup>
-<col width="43%">
-<col width="56%">
+<col width="27%">
+<col width="72%">
 </colgroup>
 <thead><tr>
 <th>Function</th>
@@ -515,7 +402,7 @@
 <tbody>
 <tr>
 <td><code><a href="reference/yc_par_to_zero.html">yc_par_to_zero()</a></code></td>
-<td>Convert par rates to zero rates via bootstrap stripping</td>
+<td>Convert par rates to zero rates (bootstrapping)</td>
 </tr>
 <tr>
 <td><code><a href="reference/yc_zero_to_par.html">yc_zero_to_par()</a></code></td>
@@ -529,8 +416,8 @@
 </h3>
 <table class="table">
 <colgroup>
-<col width="43%">
-<col width="56%">
+<col width="50%">
+<col width="50%">
 </colgroup>
 <thead><tr>
 <th>Function</th>
@@ -547,7 +434,7 @@
 </tr>
 <tr>
 <td><code><a href="reference/yc_zspread.html">yc_zspread()</a></code></td>
-<td>Z-spread (zero-volatility spread) computation</td>
+<td>Z-spread (zero-volatility spread) of a bond from its dirty price</td>
 </tr>
 <tr>
 <td><code><a href="reference/yc_key_rate_duration.html">yc_key_rate_duration()</a></code></td>
@@ -561,8 +448,8 @@
 </h3>
 <table class="table">
 <colgroup>
-<col width="43%">
-<col width="56%">
+<col width="50%">
+<col width="50%">
 </colgroup>
 <thead><tr>
 <th>Function</th>
@@ -583,7 +470,7 @@
 </tr>
 <tr>
 <td><code><a href="reference/yc_level_slope_curvature.html">yc_level_slope_curvature()</a></code></td>
-<td>Level, slope, and curvature factor extraction</td>
+<td>Nelson-Siegel level, slope, and curvature parameters, or simple measures for an observed curve</td>
 </tr>
 </tbody>
 </table>
@@ -591,14 +478,18 @@
 </div>
 </div>
 <div class="section level2">
-<h2 id="academic-references">Academic references<a class="anchor" aria-label="anchor" href="#academic-references"></a>
+<h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
 <ul>
+<li>BIS (2005). Zero-coupon yield curves: technical documentation. <em>BIS Papers</em>, No 25. <a href="https://www.bis.org/publ/bppdf/bispap25.htm" class="external-link uri">https://www.bis.org/publ/bppdf/bispap25.htm</a>
+</li>
+<li>Gurkaynak, R.S., Sack, B. and Wright, J.H. (2006). The U.S. Treasury Yield Curve: 1961 to the Present. <em>Finance and Economics Discussion Series</em>, 2006-28. <a href="https://www.federalreserve.gov/pubs/feds/2006/200628/200628abs.html" class="external-link uri">https://www.federalreserve.gov/pubs/feds/2006/200628/200628abs.html</a>
+</li>
+<li>Litterman, R. and Scheinkman, J. (1991). Common Factors Affecting Bond Returns. <em>The Journal of Fixed Income</em>, 1(1), 54-61. <a href="https://doi.org/10.3905/jfi.1991.692347" class="external-link">doi:10.3905/jfi.1991.692347</a>
+</li>
 <li>Nelson, C.R. and Siegel, A.F. (1987). Parsimonious Modeling of Yield Curves. <em>The Journal of Business</em>, 60(4), 473-489. <a href="https://doi.org/10.1086/296409" class="external-link">doi:10.1086/296409</a>
 </li>
 <li>Svensson, L.E.O. (1994). Estimating and Interpreting Forward Interest Rates: Sweden 1992-1994. <em>NBER Working Paper</em>, 4871. <a href="https://doi.org/10.3386/w4871" class="external-link">doi:10.3386/w4871</a>
-</li>
-<li>Litterman, R. and Scheinkman, J. (1991). Common Factors Affecting Bond Returns. <em>The Journal of Fixed Income</em>, 1(1), 54-61. <a href="https://doi.org/10.3905/jfi.1991.692347" class="external-link">doi:10.3905/jfi.1991.692347</a>
 </li>
 </ul>
 </div>
@@ -607,8 +498,8 @@
 </h2>
 <table class="table">
 <colgroup>
-<col width="40%">
-<col width="59%">
+<col width="50%">
+<col width="50%">
 </colgroup>
 <thead><tr>
 <th>Package</th>
@@ -684,6 +575,7 @@
 <div class="dev-status">
 <h2 data-toc-skip>Dev status</h2>
 <ul class="list-unstyled">
+<li><a href="https://github.com/charlescoverdale/yieldcurves/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/charlescoverdale/yieldcurves/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a></li>
 <li><a href="https://CRAN.R-project.org/package=yieldcurves" class="external-link"><img src="https://www.r-pkg.org/badges/version/yieldcurves" alt="CRAN status"></a></li>
 <li><a href="https://CRAN.R-project.org/package=yieldcurves" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/yieldcurves" alt="CRAN downloads"></a></li>
 <li><a href="https://CRAN.R-project.org/package=yieldcurves" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/grand-total/yieldcurves" alt="Total Downloads"></a></li>

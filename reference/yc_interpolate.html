@@ -64,7 +64,8 @@ yield curve.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame with columns <code>maturity</code> and <code>rate</code>.</p>
+    <p>A data frame with columns <code>maturity</code> and <code>rate</code>. Rates have the
+type and the compounding of the curve.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -74,8 +75,9 @@ longest maturity.</p></dd>
 
 <dt><code>"log_linear"</code></dt>
 <dd><p>Linear in the log discount factor
-\(-r m\), which gives piecewise-flat forward rates. Treats the
-rates as continuously compounded zero rates. The first segment runs
+\(-r m\), which gives piecewise-flat forward rates. The rates are
+read as continuously compounded zero rates unless the curve states
+another compounding (see <code><a href="yc_curve.html">yc_curve()</a></code>). The first segment runs
 from \(m = 0\) (so rates below the shortest maturity equal the
 first rate) and the last forward rate is held flat beyond the
 longest maturity.</p></dd>

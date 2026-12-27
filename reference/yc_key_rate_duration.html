@@ -95,7 +95,8 @@ Default is <code>c(1, 2, 5, 10, 30)</code>.</p></dd>
 
 <dt id="arg-shift">shift<a class="anchor" aria-label="anchor" href="#arg-shift"></a></dt>
 <dd><p>Numeric. Size of the rate bump in decimal (default 0.0001,
-i.e. 1 basis point).</p></dd>
+i.e. 1 basis point). The bond is priced with the curve bumped up and
+bumped down by this much.</p></dd>
 
 
 <dt id="arg-face">face<a class="anchor" aria-label="anchor" href="#arg-face"></a></dt>
@@ -110,7 +111,8 @@ i.e. 1 basis point).</p></dd>
 <dt id="arg-compounding">compounding<a class="anchor" aria-label="anchor" href="#arg-compounding"></a></dt>
 <dd><p>Character. Compounding convention of the curve's zero
 rates, and of the bump: <code>"annual"</code> (default), <code>"semi_annual"</code>, or
-<code>"continuous"</code>.</p></dd>
+<code>"continuous"</code>. Leave it out when the curve states its own (see
+<code><a href="yc_curve.html">yc_curve()</a></code>): that one is used, and asking for another is an error.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -124,10 +126,10 @@ rates, and of the bump: <code>"annual"</code> (default), <code>"semi_annual"</co
 <span class="r-in"><span><span class="fu">yc_key_rate_duration</span><span class="op">(</span>coupon_rate <span class="op">=</span> <span class="fl">0.04</span>, maturity <span class="op">=</span> <span class="fl">10</span>,</span></span>
 <span class="r-in"><span>                     curve <span class="op">=</span> <span class="va">curve</span>, key_rates <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">5</span>, <span class="fl">10</span>, <span class="fl">30</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   tenor key_rate_duration</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1     1        0.04267076</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2     2        0.18705915</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3     5        0.69145153</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4    10        7.05548982</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1     1        0.04267416</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2     2        0.18708059</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3     5        0.69159923</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4    10        7.05910066</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5    30        0.00000000</span>
 </code></pre></div>
     </div>

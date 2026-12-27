@@ -15,7 +15,8 @@ yc_svensson(
   tau2_init = 5,
   weights = NULL,
   type = c("zero", "par", "forward"),
-  date = NULL
+  date = NULL,
+  compounding = NULL
 )
 ```
 
@@ -49,11 +50,23 @@ yc_svensson(
 
 - type:
 
-  Character. Rate type: `"zero"` (default), `"par"`, or `"forward"`.
+  Character. Rate type: `"zero"` (default), `"par"`, or `"forward"`
+  (instantaneous forward rates). The model has one formula for zero
+  rates and another, with the same parameters, for forward rates;
+  `type = "forward"` fits the second. It has none for par rates: for
+  them the zero-rate formula is only a smoothing device, and the
+  parameters are not the model's.
 
 - date:
 
   Optional Date for the curve.
+
+- compounding:
+
+  How the rates are compounded: `"continuous"`, `"annual"`, or
+  `"semi_annual"`. Default is `NULL`, not stated. The fit is the same
+  either way; the functions that use the curve need it (see
+  [`yc_curve()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_curve.md)).
 
 ## Value
 
@@ -69,7 +82,10 @@ over 0.01 to 30 years followed by Nelder-Mead refinement. Decay
 parameters at which the factor loadings are nearly collinear (condition
 number above 1,000: \\\tau_1\\ close to \\\tau_2\\, or a decay parameter
 far below the shortest maturity) are excluded, since there the betas
-explode in offsetting pairs.
+explode in offsetting pairs. Large offsetting betas can still occur
+below that limit. The fitted curve is not affected, but the parameters
+should not be read one by one: see
+[`yc_level_slope_curvature()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_level_slope_curvature.md).
 
 The fit does not require \\\tau_1 \< \tau_2\\. The model is not
 symmetric in the two humps, because \\\tau_1\\ also sets the decay of
@@ -96,6 +112,7 @@ fit
 #> • Type: "zero"
 #> • Maturities: 10 (0.25Y to 30Y)
 #> • Rate range: 4% to 5.2%
+#> • Compounding: not stated (see ?yc_curve)
 #> • RMSE: 2.6 bps
 #> • Parameters: beta0=0.04679, beta1=0.00723, beta2=-0.02804, beta3=-0.01133,
 #>   tau1=4.848, tau2=0.98

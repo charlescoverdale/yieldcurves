@@ -27,8 +27,11 @@ yc_discount(
 
 - compounding:
 
-  Character. Compounding convention: `"continuous"` (default),
-  `"annual"`, or `"semi_annual"`.
+  Character. How the curve's rates are compounded: `"continuous"`
+  (default), `"annual"`, or `"semi_annual"`. Leave it out when the curve
+  states its own (see
+  [`yc_curve()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_curve.md)):
+  that one is used, and asking for another is an error.
 
 ## Value
 

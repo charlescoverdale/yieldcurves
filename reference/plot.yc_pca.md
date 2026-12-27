@@ -1,6 +1,6 @@
 # Plot Method for Yield Curve PCA Objects
 
-Plots the factor loadings for each principal component across tenors.
+Plots the loadings of the first five components at most, by tenor.
 
 ## Usage
 
@@ -17,8 +17,9 @@ plot(x, ...)
 
 - ...:
 
-  Additional arguments passed to
-  [`plot()`](https://rdrr.io/r/graphics/plot.default.html).
+  Arguments passed to
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html), such as
+  `main`, `ylab` or `ylim`. They replace the method's own.
 
 ## Value
 

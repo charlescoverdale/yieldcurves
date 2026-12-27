@@ -1,6 +1,6 @@
 # Predict Rates from a Fitted Yield Curve
 
-Evaluate a fitted yield curve at new maturities.
+Evaluate a yield curve at new maturities.
 
 ## Usage
 
@@ -12,7 +12,7 @@ yc_predict(curve, maturities)
 
 - curve:
 
-  A `yc_curve` object from a fitting function.
+  A `yc_curve` object, observed or fitted.
 
 - maturities:
 
@@ -20,7 +20,18 @@ yc_predict(curve, maturities)
 
 ## Value
 
-A data frame with columns `maturity` and `rate`.
+A data frame with columns `maturity` and `rate`. Rates have the type and
+the compounding of the curve.
+
+## Details
+
+Between the shortest and longest maturity an observed curve is linear, a
+cubic spline is the spline, and a Nelson-Siegel or Svensson curve is the
+fitted formula. Beyond them the first two are held flat at the end rate.
+Nelson-Siegel and Svensson curves are extrapolated with the formula,
+which can move well away from the data within a few years, Svensson
+above all: do not rely on a fitted rate beyond the longest maturity used
+in the fit.
 
 ## Examples
 
