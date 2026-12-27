@@ -79,6 +79,10 @@ results.
 
 ### Input and charts
 
+- `rlang` is now installed with the package. On a computer without it,
+  every error message was replaced by “there is no package called
+  ‘rlang’”.
+
 - Rates of 100% or more give a warning, since they are usually per cent
   typed for decimals.
 

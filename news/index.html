@@ -57,7 +57,8 @@
 </ul></div>
 <div class="section level3">
 <h3 id="input-and-charts-development-version">Input and charts<a class="anchor" aria-label="anchor" href="#input-and-charts-development-version"></a></h3>
-<ul><li><p>Rates of 100% or more give a warning, since they are usually per cent typed for decimals.</p></li>
+<ul><li><p><code>rlang</code> is now installed with the package. On a computer without it, every error message was replaced by “there is no package called ‘rlang’”.</p></li>
+<li><p>Rates of 100% or more give a warning, since they are usually per cent typed for decimals.</p></li>
 <li><p><code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> for curves and for principal components accepts <code>main</code>, <code>xlab</code>, <code>ylab</code>, <code>ylim</code>, <code>type</code> and <code>pch</code>, which stopped with an error. Two charts can share a page. The key no longer covers the end of an upward-sloping curve.</p></li>
 <li><p><code><a href="../reference/yc_bond_duration.html">yc_bond_duration()</a></code>, <code><a href="../reference/yc_zspread.html">yc_zspread()</a></code> and <code><a href="../reference/yc_key_rate_duration.html">yc_key_rate_duration()</a></code> stop with a clear message on missing or infinite inputs, and on a <code>frequency</code> that is not a single 1 or 2. A missing coupon or yield used to give <code>NA</code>.</p></li>
 <li><p><code><a href="../reference/yc_bond_duration.html">yc_bond_duration()</a></code> stops on a yield at or below -100% per compounding period (-200% for semi-annual). It returned a price of 107 million at -250%.</p></li>

@@ -79,10 +79,10 @@ rates <- c(0.052, 0.050, 0.048, 0.045, 0.042, 0.040, 0.043)
 fit <- yc_nelson_siegel(maturities, rates)
 yc_level_slope_curvature(fit)
 #> $level
-#> [1] 0.04480943
+#> [1] 0.04480942
 #> 
 #> $slope
-#> [1] 0.007851684
+#> [1] 0.007851685
 #> 
 #> $curvature
 #> [1] -0.02562109
