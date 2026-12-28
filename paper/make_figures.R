@@ -371,6 +371,7 @@ stopifnot(
 )
 
 # The paper's folder is self-contained
+out$version <- as.character(packageVersion("yieldcurves"))  # the version the paper describes
 saveRDS(out, "paper/rj_submit/numbers.rds")
 file.copy(list.files(fig_dir, "[.]pdf$", full.names = TRUE),
           "paper/rj_submit/figures", overwrite = TRUE)

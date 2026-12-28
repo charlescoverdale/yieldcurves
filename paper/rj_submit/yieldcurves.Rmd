@@ -62,12 +62,19 @@ Several R packages cover part of this ground. \CRANpkg{YieldCurve}
 Svensson models. \CRANpkg{fixedincome} has the same two models, further
 interpolation methods, forward rates, and day-count conventions.
 \CRANpkg{jrvFinance} prices bonds and computes their durations.
+\CRANpkg{RQuantLib} gives access to part of the QuantLib library, with exact
+calendars, curves from bond prices or swap rates, and options.
 \CRANpkg{ycevo} estimates curves from bond prices without a functional form.
 \pkg{termstrc} estimated curves from bond prices, with parametric models and
-splines, and was archived from CRAN in 2018. None of them computes Z-spreads,
-key rate durations, carry and roll-down, or principal components of curves.
-\CRANpkg{yieldcurves} provides these together with the fitting, for users who
-start from published yields and not from the prices of individual bonds.
+splines, and was archived from CRAN in 2018. In December 2026 none of them had a
+function for Z-spreads, key rate durations, carry and roll-down, or principal
+components of curves. \CRANpkg{yieldcurves} provides these together with the
+fitting, for users who start from published yields and not from the prices of
+individual bonds.
+
+This paper describes the development version, `r o$version`. In version 0.1.1 on
+CRAN a curve cannot say how its rates are compounded, so some results differ. The
+package's change log lists the changes.
 
 # Background
 

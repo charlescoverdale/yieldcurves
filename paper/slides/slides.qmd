@@ -75,12 +75,13 @@ Four uses, and the package covers each. 45 seconds.
 - **`YieldCurve`**, **`fBonds`**: Nelson-Siegel and Svensson fits
 - **`fixedincome`**: the same models, other interpolation methods, forward rates, day counts
 - **`jrvFinance`**: bond prices and durations
+- **`RQuantLib`**: exact calendars, curves from bond prices or swap rates, options
 - **`ycevo`**: curves from bond prices, without a formula
 - **`termstrc`**: curves from bond prices; archived from CRAN in 2018
 
 \vspace{0.5em}
 
-None of them computes Z-spreads, key rate durations, carry and roll-down, or principal components of curves.
+None of them has a function for Z-spreads, key rate durations, carry and roll-down, or principal components of curves (December 2026).
 
 ::: notes
 Respect the existing packages: each does something this one does not. If you
@@ -97,7 +98,7 @@ yields. 45 seconds.
 
 \vspace{0.5em}
 
-On CRAN since March 2026. Pure R; needs only `cli` and `rlang`.
+On CRAN since March 2026. Pure R; needs only `cli` and `rlang`. These slides describe version `r o$version`; in the one on CRAN, 0.1.1, a curve cannot record its compounding.
 
 ::: notes
 Compounding is the point to stress. Treasury yields assume two coupons a year;

@@ -247,9 +247,12 @@ plot(pca, ylim = c(-0.8, 1))
 
 <img src="man/figures/README-pca-1.png" alt="Loadings of the first three principal components of monthly changes in US Treasury yields since 1976, by maturity. The first is positive and fairly flat, the second rises from negative to positive with maturity, and the third is highest in the middle."  />
 
-93 per cent of the variation in monthly changes since 1976 is the whole
-curve moving up or down together. That is why one number, duration, goes
-a long way in describing the risk of a bond.
+93 per cent of the variation in these monthly changes, from one to ten
+years, is the whole curve moving up or down together. That is why one
+number, duration, goes a long way in describing the risk of a bond. The
+share is lower when the very short and very long rates are included: 77
+per cent from three months to thirty years, in the
+[paper](https://github.com/charlescoverdale/yieldcurves/blob/main/paper/rj_submit/RJwrapper.pdf).
 
 ## Functions
 

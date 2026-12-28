@@ -178,10 +178,12 @@ plot(pca, ylim = c(-0.8, 1))
 saved <- Reduce(merge, lapply(ids, function(i) read.csv(sprintf("paper/data/%s.csv", i))))
 stopifnot(!anyNA(changes), nrow(yields) == 606)
 last <- function(i) { d <- na.omit(read.csv(sprintf("paper/data/%s.csv", i))); tapply(d[[2]], substr(d[[1]], 1, 7), function(v) v[length(v)]) }
+wide <- readRDS("paper/rj_submit/numbers.rds")
+stopifnot(wide$pca[1] < pca$variance_explained[1])
 for (i in ids) { v <- last(i); stopifnot(max(abs(v[format(yields$date, "%Y-%m")] - yields[[i]])) < 0.005) }
 ```
 
-`r fmt(100 * pca$variance_explained[1])` per cent of the variation in monthly changes since 1976 is the whole curve moving up or down together. That is why one number, duration, goes a long way in describing the risk of a bond.
+`r fmt(100 * pca$variance_explained[1])` per cent of the variation in these monthly changes, from one to ten years, is the whole curve moving up or down together. That is why one number, duration, goes a long way in describing the risk of a bond. The share is lower when the very short and very long rates are included: `r fmt(100 * wide$pca[1])` per cent from three months to thirty years, in the [paper](https://github.com/charlescoverdale/yieldcurves/blob/main/paper/rj_submit/RJwrapper.pdf).
 
 ## Functions
 
