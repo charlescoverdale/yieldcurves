@@ -73,16 +73,16 @@ Several packages on CRAN cover part of this:
 - [YieldCurve](https://CRAN.R-project.org/package=YieldCurve) and
   [fBonds](https://CRAN.R-project.org/package=fBonds) fit the two
   standard curves, Nelson-Siegel and Svensson
-- [fixedincome](https://CRAN.R-project.org/package=fixedincome) has
-  careful classes for rates, day counts and forward rates, and several
-  ways to interpolate
+- [fixedincome](https://CRAN.R-project.org/package=fixedincome) fits the
+  same two curves, and has careful classes for rates, day counts and
+  forward rates, and several ways to interpolate
 - [jrvFinance](https://CRAN.R-project.org/package=jrvFinance) prices
   bonds between coupon dates and gives their durations
 - [ycevo](https://CRAN.R-project.org/package=ycevo) estimates curves
   from the prices of individual bonds, without a formula
 - [RQuantLib](https://CRAN.R-project.org/package=RQuantLib) brings in
-  the QuantLib library: exact calendars, options, callable and
-  convertible bonds
+  the QuantLib library: exact calendars, curves from bond prices or swap
+  rates, options, callable and convertible bonds
 
 To price a bond on an exact date, use jrvFinance or RQuantLib.
 `yieldcurves` is for analysis from published rates. It covers the whole
@@ -101,8 +101,9 @@ install.packages("yieldcurves")
 devtools::install_github("charlescoverdale/yieldcurves")
 ```
 
-This page describes the development version. The version on CRAN has no
-`compounding` argument, so some results differ: see the [change
+This page describes the development version. In the version on CRAN a
+curve cannot say how its rates are compounded, so the examples below
+need the development version: see the [change
 log](https://charlescoverdale.github.io/yieldcurves/news/).
 
 ## Examples
@@ -139,7 +140,7 @@ curve
 plot(curve)
 ```
 
-<img src="man/figures/README-first-1.png" alt="Zero rates from US Treasury yields on 18 December 2026, with the fitted Svensson curve. Rates rise from about 4.4 per cent at three months to 4.8 at two years, stay flat to seven, then rise to a peak of about 5.6 per cent near 20 years and fall slightly to 30."  />
+<img src="man/figures/README-first-1.png" alt="Zero rates from US Treasury yields on 18 December 2026, with the fitted Svensson curve. Rates rise from about 4.4 per cent at three months to 4.8 at two years, stay flat to seven, then rise to a peak of about 5.6 per cent between 20 and 25 years and fall slightly to 30."  />
 
 The Svensson formula draws the whole curve with six numbers. The line
 misses the ten points by a typical 2.4 basis points (hundredths of a

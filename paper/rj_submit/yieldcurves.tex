@@ -7,7 +7,7 @@
 \maketitle
 
 \abstract{%
-The yieldcurves package fits yield curves in R and derives from them the quantities used in fixed-income work. It fits the Nelson-Siegel (1987) and Svensson (1994) models and interpolates with cubic splines. From a curve it computes forward rates, discount factors, and par or zero rates; duration, convexity, Z-spreads, and key rate durations; and carry and roll-down. It also computes principal components of a series of curves and common slope measures. Each curve can state how its rates are compounded, and every function reads them that way. Given the zero rates published by the Federal Reserve Board, it reproduces the Board's curves. It depends on nothing beyond base R and cli, and is available on CRAN with source on GitHub.
+The yieldcurves package fits yield curves in R and derives from them the quantities used in fixed-income work. It fits the Nelson-Siegel (1987) and Svensson (1994) models and interpolates with cubic splines. From a curve it computes forward rates, discount factors, and par or zero rates; duration, convexity, Z-spreads, and key rate durations; and carry and roll-down. It also computes principal components of a series of curves and common slope measures. Each curve can state how its rates are compounded, and every function reads them that way. Given the zero rates published by the Federal Reserve Board, it reproduces the Board's curves. It depends on nothing beyond base R, cli, and rlang, and is available on CRAN with source on GitHub.
 }
 
 \section{Introduction}\label{introduction}
@@ -38,7 +38,7 @@ parameters: a level, a slope that decays with maturity, a hump, and the rate of
 decay. \citet{svensson1994estimating} added a second hump with its own decay. Most of
 the thirteen central banks described by the Bank for International Settlements
 in 2005 used one of the two, while Canada, Japan, the United Kingdom, and the
-United States used smoothing splines \citep{bis2005zero}. \citet{gurkaynak2007us} estimate
+United States used variants of smoothing splines \citep{bis2005zero}. \citet{gurkaynak2007us} estimate
 daily curves for US Treasury securities from 1961, with Svensson's formula for
 the later years, and the Federal Reserve Board publishes them.
 \citet{diebold2006forecasting} read the three Nelson-Siegel terms as a level, a slope,

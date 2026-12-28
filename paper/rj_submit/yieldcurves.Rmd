@@ -10,8 +10,8 @@ abstract: >
   also computes principal components of a series of curves and common slope
   measures. Each curve can state how its rates are compounded, and every
   function reads them that way. Given the zero rates published by the Federal
-  Reserve Board, it reproduces the Board's curves. It depends on nothing beyond base R
-  and cli, and is available on CRAN with source on GitHub.
+  Reserve Board, it reproduces the Board's curves. It depends on nothing beyond base R,
+  cli, and rlang, and is available on CRAN with source on GitHub.
 draft: false
 author:
   - name: Charles Coverdale
@@ -76,7 +76,7 @@ parameters: a level, a slope that decays with maturity, a hump, and the rate of
 decay. @svensson1994estimating added a second hump with its own decay. Most of
 the thirteen central banks described by the Bank for International Settlements
 in 2005 used one of the two, while Canada, Japan, the United Kingdom, and the
-United States used smoothing splines [@bis2005zero]. @gurkaynak2007us estimate
+United States used variants of smoothing splines [@bis2005zero]. @gurkaynak2007us estimate
 daily curves for US Treasury securities from 1961, with Svensson's formula for
 the later years, and the Federal Reserve Board publishes them.
 @diebold2006forecasting read the three Nelson-Siegel terms as a level, a slope,

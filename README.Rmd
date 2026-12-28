@@ -62,10 +62,10 @@ curve <- yc_svensson(zeros$maturity, zeros$zero_rate, compounding = "semi_annual
 Several packages on CRAN cover part of this:
 
 - [YieldCurve](https://CRAN.R-project.org/package=YieldCurve) and [fBonds](https://CRAN.R-project.org/package=fBonds) fit the two standard curves, Nelson-Siegel and Svensson
-- [fixedincome](https://CRAN.R-project.org/package=fixedincome) has careful classes for rates, day counts and forward rates, and several ways to interpolate
+- [fixedincome](https://CRAN.R-project.org/package=fixedincome) fits the same two curves, and has careful classes for rates, day counts and forward rates, and several ways to interpolate
 - [jrvFinance](https://CRAN.R-project.org/package=jrvFinance) prices bonds between coupon dates and gives their durations
 - [ycevo](https://CRAN.R-project.org/package=ycevo) estimates curves from the prices of individual bonds, without a formula
-- [RQuantLib](https://CRAN.R-project.org/package=RQuantLib) brings in the QuantLib library: exact calendars, options, callable and convertible bonds
+- [RQuantLib](https://CRAN.R-project.org/package=RQuantLib) brings in the QuantLib library: exact calendars, curves from bond prices or swap rates, options, callable and convertible bonds
 
 To price a bond on an exact date, use jrvFinance or RQuantLib. `yieldcurves` is for analysis from published rates. It covers the whole route in one place, including four steps that none of these has a function for: Z-spreads, key rate durations, carry and roll-down, and principal components. It takes plain numbers, and it needs no package beyond `cli` and `rlang`. Checked in December 2026.
 
@@ -79,7 +79,7 @@ install.packages("yieldcurves")
 devtools::install_github("charlescoverdale/yieldcurves")
 ```
 
-This page describes the development version. The version on CRAN has no `compounding` argument, so some results differ: see the [change log](https://charlescoverdale.github.io/yieldcurves/news/).
+This page describes the development version. In the version on CRAN a curve cannot say how its rates are compounded, so the examples below need the development version: see the [change log](https://charlescoverdale.github.io/yieldcurves/news/).
 
 ## Examples
 
@@ -87,7 +87,7 @@ This page describes the development version. The version on CRAN has no `compoun
 
 US Treasury yields on 18 December 2026, from the Federal Reserve's [H.15 release](https://www.federalreserve.gov/releases/h15/):
 
-```{r first, fig.alt = "Zero rates from US Treasury yields on 18 December 2026, with the fitted Svensson curve. Rates rise from about 4.4 per cent at three months to 4.8 at two years, stay flat to seven, then rise to a peak of about 5.6 per cent near 20 years and fall slightly to 30."}
+```{r first, fig.alt = "Zero rates from US Treasury yields on 18 December 2026, with the fitted Svensson curve. Rates rise from about 4.4 per cent at three months to 4.8 at two years, stay flat to seven, then rise to a peak of about 5.6 per cent between 20 and 25 years and fall slightly to 30."}
 library(yieldcurves)
 
 # Maturities in years, rates as decimals (4.42% = 0.0442)

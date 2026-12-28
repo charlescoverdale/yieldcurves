@@ -97,7 +97,7 @@ yields. 45 seconds.
 
 \vspace{0.5em}
 
-On CRAN since March 2026. Pure R; needs only `cli`.
+On CRAN since March 2026. Pure R; needs only `cli` and `rlang`.
 
 ::: notes
 Compounding is the point to stress. Treasury yields assume two coupons a year;
