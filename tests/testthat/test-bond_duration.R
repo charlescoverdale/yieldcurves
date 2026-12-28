@@ -155,3 +155,36 @@ test_that("yc_bond_duration: floating-point noise adds no extra coupon", {
   expect_equal(noisy_low$price, exact$price, tolerance = 1e-10)
   expect_equal(noisy_high$price, exact$price, tolerance = 1e-10)
 })
+
+test_that("bond functions refuse missing and infinite inputs", {
+  curve <- yc_curve(c(1, 5, 10), c(0.03, 0.04, 0.045))
+  for (bad in c(NA_real_, Inf)) {
+    expect_error(yc_bond_duration(coupon_rate = bad, maturity = 5, yield = 0.04),
+                 "coupon_rate")
+    expect_error(yc_bond_duration(coupon_rate = 0.04, maturity = bad, yield = 0.04),
+                 "maturity")
+    expect_error(yc_bond_duration(coupon_rate = 0.04, maturity = 5, yield = bad),
+                 "yield")
+    expect_error(yc_bond_duration(bad, 0.04, 5, 0.04), "face")
+    expect_error(yc_zspread(bad, 0.04, 5, curve), "price")
+    expect_error(yc_zspread(100, bad, 5, curve), "coupon_rate")
+    expect_error(yc_zspread(100, 0.04, bad, curve), "maturity")
+    expect_error(yc_key_rate_duration(0.04, bad, curve), "maturity")
+    expect_error(yc_key_rate_duration(bad, 5, curve), "coupon_rate")
+    expect_error(yc_key_rate_duration(0.04, 5, curve, shift = bad), "shift")
+  }
+})
+
+test_that("yields that leave no discount factor are refused", {
+  # (yields this size also give the warning about per cent)
+  suppressWarnings({
+    expect_error(yc_bond_duration(coupon_rate = 0.04, maturity = 5,
+                                  yield = -2.5), "above -200%")
+    expect_error(yc_bond_duration(coupon_rate = 0.04, maturity = 5, yield = -1,
+                                  compounding = "annual"), "above -100%")
+  })
+  # Negative yields themselves are fine: a 5-year zero at -0.5%
+  b <- yc_bond_duration(coupon_rate = 0, maturity = 5, yield = -0.005,
+                        compounding = "annual")
+  expect_equal(b$price, 100 * 0.995^-5)
+})

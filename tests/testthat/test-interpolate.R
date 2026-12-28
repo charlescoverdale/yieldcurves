@@ -34,3 +34,11 @@ test_that("yc_interpolate rejects bad inputs", {
   curve <- yc_curve(d$maturities, d$rates)
   expect_error(yc_interpolate(curve, c(-1)), "positive")
 })
+
+test_that("log-linear interpolation warns on par and forward curves", {
+  par <- yc_curve(c(1, 5, 10), c(0.03, 0.04, 0.045), type = "par")
+  expect_warning(yc_interpolate(par, 3, method = "log_linear"), "par rates")
+  expect_no_warning(yc_interpolate(par, 3, method = "linear"))
+  zero <- yc_curve(c(1, 5, 10), c(0.03, 0.04, 0.045))
+  expect_no_warning(yc_interpolate(zero, 3, method = "log_linear"))
+})

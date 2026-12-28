@@ -91,3 +91,9 @@ test_that("summary.yc_pca runs without error", {
   result <- yc_pca(curves)
   expect_no_error(summary(result))
 })
+
+test_that("yc_pca() refuses data that do not vary", {
+  expect_error(yc_pca(matrix(0.043, 10, 3)), "does not vary")
+  one <- cbind(0.04, 0.05, seq(0.01, 0.05, length.out = 10))
+  expect_equal(yc_pca(one)$variance_explained[1], 1)
+})
