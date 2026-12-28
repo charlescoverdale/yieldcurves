@@ -1,10 +1,10 @@
 # yieldcurves
 
-> Fits yield curves using Nelson-Siegel (1987), Svensson (1994), and cubic spline methods. Install with `install.packages("yieldcurves")`.
+> Fits yield curves using Nelson-Siegel (1987) <doi:10.1086/296409>, Svensson (1994) <doi:10.3386/w4871>, and cubic spline methods. Extracts forward rates and discount factors, and converts between par and zero rates. Computes duration, convexity, key rate durations, Z-spreads, and carry and roll-down. Provides principal component decomposition following Litterman and Scheinkman (1991) <doi:10.3905/jfi.1991.692347> and slope measures. Rates may be compounded continuously, annually, or semi-annually. All methods are pure computation with no network access, and work with yield data from any source. Install with `install.packages("yieldcurves")`.
 
 Full API reference (for agents): https://raw.githubusercontent.com/charlescoverdale/yieldcurves/main/llms-full.txt
 
-Version: 0.1.1. License: MIT.
+Version: 0.1.1.9000. License: MIT.
 
 ## Functions
 
@@ -28,9 +28,11 @@ Version: 0.1.1. License: MIT.
 - [`yc_zero_to_par()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_zero_to_par.html): Convert Zero Rates to Par Rates
 - [`yc_zspread()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_zspread.html): Z-Spread
 
+## Guides
+
+
 ## Documentation
 
 - [Full reference](https://charlescoverdale.github.io/yieldcurves/reference/)
 - [GitHub](https://github.com/charlescoverdale/yieldcurves)
 - [CRAN](https://CRAN.R-project.org/package=yieldcurves)
-
