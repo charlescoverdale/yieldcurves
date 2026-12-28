@@ -1,8 +1,78 @@
 # yieldcurves
 
-**An R package for working with yield curves: fit smooth curves to bond
-yields, extract forward rates and discount factors, compute duration and
-convexity, and decompose curve movements.**
+Fit a yield curve to published interest rates, and read off what you
+need: discount factors, forward rates, bond risk, and what moves the
+curve.
+
+## What is a million dollars in 25 years worth today?
+
+A pension fund has to pay out USD 1 million in 25 years. How much must
+it set aside now, if it invests in US government debt? It sounds like
+one line of arithmetic: look up the interest rate, and discount.
+
+The difficulty is the rate. The US Treasury’s yields come out every
+working day for a short list of maturities, and a **yield curve** is the
+line drawn through them. Between the list and the answer there are three
+traps:
+
+- **The maturity you need is missing.** There is a rate for 20 years and
+  one for 30, and nothing for 25
+- **The rates are for a different kind of bond.** They are *par yields*,
+  for bonds that pay a coupon twice a year. A single payment in 25 years
+  needs a *zero rate*, for a bond that pays nothing until the end. That
+  has to be worked out from the whole curve
+- **Rates are quoted in different ways.** 5% compounded once a year is
+  the same rate as 4.94% twice a year or 4.88% continuously. Central
+  banks and markets do not all use the same one, and nothing warns you
+  when you mix them
+
+On 18 December 2026, taking the point halfway between the 20-year and
+30-year yields gives USD 264,567. Fitting the curve properly gives USD
+250,746. The Federal Reserve Board’s staff publish a curve of their own,
+estimated from individual bonds, and it gives USD 250,863. The quick
+answer is out by more than 5 per cent.
+
+`yieldcurves` does the steps in between. The curve it fits also answers
+the other questions people ask of bond markets: what they expect rates
+to be, how much a bond would lose if rates rose, and what has been
+driving yields.
+
+## How is this different from what already exists?
+
+``` r
+
+# Without yieldcurves: a yield halfway between two others, used as if it were a zero rate
+yield <- approx(maturities, par_yields, xout = 25)$y
+1e6 / (1 + yield / 2)^50
+
+# With yieldcurves
+zeros <- yc_par_to_zero(maturities, par_yields, frequency = 2)
+curve <- yc_svensson(zeros$maturity, zeros$zero_rate, compounding = "semi_annual")
+1e6 * yc_discount(curve, 25)$discount_factor
+```
+
+Several packages on CRAN cover part of this:
+
+- [YieldCurve](https://CRAN.R-project.org/package=YieldCurve) and
+  [fBonds](https://CRAN.R-project.org/package=fBonds) fit the two
+  standard curves, Nelson-Siegel and Svensson
+- [fixedincome](https://CRAN.R-project.org/package=fixedincome) fits the
+  same two curves, and has careful classes for rates, day counts and
+  forward rates, and several ways to interpolate
+- [jrvFinance](https://CRAN.R-project.org/package=jrvFinance) prices
+  bonds between coupon dates and gives their durations
+- [ycevo](https://CRAN.R-project.org/package=ycevo) estimates curves
+  from the prices of individual bonds, without a formula
+- [RQuantLib](https://CRAN.R-project.org/package=RQuantLib) brings in
+  the QuantLib library: exact calendars, curves from bond prices or swap
+  rates, options, callable and convertible bonds
+
+To price a bond on an exact date, use jrvFinance or RQuantLib.
+`yieldcurves` is for analysis from published rates. It covers the whole
+route in one place, including four steps that none of these has a
+function for: Z-spreads, key rate durations, carry and roll-down, and
+principal components. It takes plain numbers, and it needs no package
+beyond `cli` and `rlang`. Checked in December 2026.
 
 ## Installation
 
@@ -15,12 +85,17 @@ install.packages("yieldcurves")
 devtools::install_github("charlescoverdale/yieldcurves")
 ```
 
-## A first curve
+This page describes the development version. In the version on CRAN a
+curve cannot say how its rates are compounded, so the examples below
+need the development version: see the [change
+log](https://charlescoverdale.github.io/yieldcurves/news/).
 
-US Treasury yields on 18 December 2026, from the Federal Reserve’s H.15
-release. These are par yields: the coupon at which a bond of that
-maturity is worth its face value. The first step is to turn them into
-zero rates.
+## Examples
+
+### 1. What does the curve look like today?
+
+US Treasury yields on 18 December 2026, from the Federal Reserve’s [H.15
+release](https://www.federalreserve.gov/releases/h15/):
 
 ``` r
 
@@ -30,12 +105,12 @@ library(yieldcurves)
 maturities <- c(0.25, 0.5, 1, 2, 3, 5, 7, 10, 20, 30)
 par_yields <- c(4.42, 4.61, 4.74, 4.81, 4.82, 4.82, 4.88, 4.98, 5.41, 5.37) / 100
 
-# Treasury yields assume two coupons a year, and so do the zero rates
+# From yields on bonds with coupons to zero rates. Treasury yields assume two coupons a year
 zeros <- yc_par_to_zero(maturities, par_yields, frequency = 2)
 
-fit <- yc_svensson(zeros$maturity, zeros$zero_rate,
-                   date = as.Date("2026-12-18"), compounding = "semi_annual")
-fit
+curve <- yc_svensson(zeros$maturity, zeros$zero_rate,
+                     date = as.Date("2026-12-18"), compounding = "semi_annual")
+curve
 #> 
 #> -- Yield Curve (Svensson) ------------------------------------------------------
 #> * Type: "zero"
@@ -47,328 +122,249 @@ fit
 #> * Parameters: beta0=-0.02757, beta1=0.07107, beta2=0.06269, beta3=0.24582,
 #>   tau1=2.008, tau2=15.749
 
-plot(fit)
+plot(curve)
 ```
 
-![](reference/figures/README-first-1.png)
+![Zero rates from US Treasury yields on 18 December 2026, with the
+fitted Svensson curve. Rates rise from about 4.4 per cent at three
+months to 4.8 at two years, stay flat to seven, then rise to a peak of
+about 5.6 per cent between 20 and 25 years and fall slightly to
+30.](reference/figures/README-first-1.png)
 
-The Federal Reserve Board’s staff estimate their own [zero-coupon
-curve](https://www.federalreserve.gov/data/nominal-yield-curve.htm) from
-the prices of individual Treasury notes and bonds (Gurkaynak, Sack and
-Wright, 2006). For that day it gives a 10-year zero rate of 5.02%,
-continuously compounded. This fit, from ten published yields, gives
-4.97% on the same basis.
+The Svensson formula draws the whole curve with six numbers. The line
+misses the ten points by a typical 2.4 basis points (hundredths of a
+percentage point). At ten years it gives 4.97 per cent, continuously
+compounded, against 5.02 on the [Federal Reserve Board staff’s
+curve](https://www.federalreserve.gov/data/nominal-yield-curve.htm).
 
-## Why yieldcurves?
-
-Government bond yields are published daily at a handful of maturities.
-Most questions in fixed income need a rate at a maturity in between, or
-something that cannot be read off a table: a forward rate, a discount
-factor, a duration. For those you need a curve.
-
-The Nelson-Siegel (1987) and Svensson (1994) models describe the whole
-curve with four and six parameters. Most of the central banks described
-in a BIS survey of zero-coupon curves used one of the two (BIS, 2005).
-
-Several other R packages cover part of this. `YieldCurve` (last updated
-in 2022) and `fBonds` (2017) fit Nelson-Siegel and Svensson curves.
-`fixedincome` adds interpolation, forward rates and day counts.
-`jrvFinance` prices bonds and computes their durations. `ycevo`
-estimates curves from bond prices without a formula. `termstrc`
-estimated curves from bond prices too, and was archived from CRAN in
-2018. None of them computes Z-spreads, key rate durations, carry and
-roll-down, or principal components. `yieldcurves` puts these in one
-package that takes plain numeric vectors and needs only `cli` beyond
-base R.
-
-## Say how your rates are compounded
-
-The same bond has a different yield under each convention: 5% compounded
-once a year is 4.94% twice a year and 4.88% continuously. Mixing them
-gives wrong prices without any error. Say which one your rates use when
-you create or fit a curve, as above, and every function reads them that
-way:
+### 2. What is a future payment worth?
 
 ``` r
 
-yc_discount(fit, maturities = c(1, 5, 10, 30))
+yc_discount(curve, maturities = c(1, 5, 10, 25))
 #>   maturity discount_factor
 #> 1        1       0.9544497
 #> 2        5       0.7882490
 #> 3       10       0.6080879
-#> 4       30       0.1985025
+#> 4       25       0.2507455
 ```
 
-| Source | `compounding` |
-|----|----|
-| [`yc_par_to_zero()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_par_to_zero.md) | `"annual"` or `"semi_annual"`, the `frequency` you gave it |
-| Bank of England zero-coupon curves | `"continuous"` |
-| ECB euro area curve | `"continuous"` |
-| Federal Reserve Board zero-coupon curve | `"continuous"` |
+The last line is the answer to the question at the top: USD 1 paid in 25
+years is worth 25.1 cents today.
 
-A curve that does not say is read with each function’s own default: see
-[`?yc_curve`](https://charlescoverdale.github.io/yieldcurves/reference/yc_curve.md).
+### 3. What does the market expect rates to be?
 
-## Examples
-
-### Forward rates
-
-What the curve implies for a five-year loan starting in five years (the
-“5y5y” forward rate), and for one year starting in 1, 5 and 9 years:
+The curve holds rates for the future. Borrowing for ten years must cost
+about the same as borrowing for five and then for five more, so the two
+published rates imply the one in the middle. Here is the rate for one
+year starting in 1, 2, 5 and 9 years, and for five years starting in
+five, a favourite of central banks known as the “5y5y”:
 
 ``` r
 
-yc_forward(fit, maturities = 5, horizon = 5)
-#>   maturity forward_rate
-#> 1        5   0.05257815
-
-yc_forward(fit, maturities = c(1, 5, 9), horizon = 1)
+yc_forward(curve, maturities = c(1, 2, 5, 9), horizon = 1)
 #>   maturity forward_rate
 #> 1        1   0.04946043
-#> 2        5   0.04868655
-#> 3        9   0.05678630
+#> 2        2   0.04865880
+#> 3        5   0.04868655
+#> 4        9   0.05678630
+
+yc_forward(curve, maturities = 5, horizon = 5)
+#>   maturity forward_rate
+#> 1        5   0.05257815
 ```
 
-### Carry and roll-down
+Read these as what the market charges, not as a pure forecast. They
+include a reward for the risk of lending for longer.
 
-What a zero-coupon bond earns over three months if the curve does not
-move, in excess of the cost of funding it. Carry is the yield minus the
-funding rate (by default the curve’s own rate for the holding period).
-Roll-down is the gain as the bond gets shorter and slides along the
-curve. Both are returns over the period, not annualised.
+### 4. How much could a bond lose?
 
 ``` r
 
-yc_carry(fit, maturities = c(2, 5, 10, 30), horizon = 0.25)
-#>   maturity        carry      rolldown         total
-#> 1        2 0.0008640728  2.522932e-04  0.0011163660
-#> 2        5 0.0008262518 -4.887491e-05  0.0007773769
-#> 3       10 0.0013650845  1.748102e-03  0.0031131865
-#> 4       30 0.0024038000 -2.979633e-03 -0.0005758335
-```
+# A new ten-year bond, bought at its face value
+bond <- yc_bond_duration(coupon_rate = 0.0498, maturity = 10, yield = 0.0498)
+bond$modified_duration
+#> [1] 7.801949
 
-### Duration and convexity of a coupon bond
-
-``` r
-
-# 10-year bond with a 5% coupon at a yield of 4.5%, two coupons a year
-bond <- yc_bond_duration(coupon_rate = 0.05, maturity = 10, yield = 0.045)
-str(bond)
-#> List of 4
-#>  $ macaulay_duration: num 8.04
-#>  $ modified_duration: num 7.86
-#>  $ convexity        : num 74.6
-#>  $ price            : num 104
-```
-
-If the yield rises by one percentage point, the price falls by about
-7.86%. Convexity makes the fall a little smaller.
-
-### Z-spread
-
-The constant spread over the zero curve that reprices a bond to its
-market price. The price is the dirty price: the quoted clean price plus
-accrued interest.
-
-``` r
-
-yc_zspread(price = 95, coupon_rate = 0.04, maturity = 5, curve = fit)$zspread
-#> [1] 0.003309386
-```
-
-### Key rate durations
-
-Which part of the curve a bond is exposed to. They add up to the bond’s
-duration for a parallel shift.
-
-``` r
-
-yc_key_rate_duration(coupon_rate = 0.05, maturity = 10, curve = fit)
+# Which part of the curve is it exposed to?
+yc_key_rate_duration(coupon_rate = 0.0498, maturity = 10, curve = curve)
 #>   tenor key_rate_duration
-#> 1     1        0.05231487
-#> 2     2        0.22665548
-#> 3     5        0.82653985
-#> 4    10        6.67866936
+#> 1     1        0.05218742
+#> 2     2        0.22610329
+#> 3     5        0.82452620
+#> 4    10        6.68616248
 #> 5    30        0.00000000
 ```
 
-### Principal components
+If its yield rises by one percentage point, the bond loses about 7.8 per
+cent of its value. (Pricing it again gives a loss of 7.4: the rule of
+thumb slightly overstates large rises.) The second table splits that by
+maturity: 86 per cent of the exposure is to the ten-year rate.
 
-Litterman and Scheinkman (1991) found that three factors (level,
-steepness and curvature) account for most of the variation in bond
-returns.
-[`yc_pca()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_pca.md)
-finds the components of a series of curves. This one is simulated:
+For a bond with credit risk,
+[`yc_zspread()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_zspread.md)
+gives the extra yield it pays over the curve, and
+[`yc_carry()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_carry.md)
+shows what you earn if the curve stays where it is.
+
+### 5. What moves the curve?
+
+Litterman and Scheinkman (1991) found that three kinds of movement
+account for most of what happens to US government bonds: the whole curve
+shifts, it gets steeper or flatter, or its middle bends. Fifty years of
+data say the same. This takes a free [FRED API
+key](https://fred.stlouisfed.org/docs/api/api_key.html) and the
+[fred](https://CRAN.R-project.org/package=fred) package:
 
 ``` r
 
-set.seed(42)
-tenors <- c(1, 2, 5, 10, 30)
-# Daily changes in level, slope and curvature, with Nelson-Siegel loadings
-slope_load <- (1 - exp(-tenors / 2)) / (tenors / 2)
-curve_load <- slope_load - exp(-tenors / 2)
-changes <- rnorm(500, 0, 0.0010) %o% rep(1, 5) +
-  rnorm(500, 0, 0.0008) %o% slope_load +
-  rnorm(500, 0, 0.0008) %o% curve_load
-colnames(changes) <- paste0(tenors, "Y")
+ids <- c("DGS1", "DGS2", "DGS3", "DGS5", "DGS7", "DGS10")
+yields <- fred::fred_series(ids, from = "1976-06-01", to = "2026-11-30", format = "wide",
+                            frequency = "m", aggregation = "eop")
+changes <- diff(as.matrix(yields[ids]))
+colnames(changes) <- c("1Y", "2Y", "3Y", "5Y", "7Y", "10Y")
+```
+
+``` r
 
 pca <- yc_pca(changes)
 pca
 #> 
 #> -- Yield Curve PCA -------------------------------------------------------------
 #> * Components: 3
-#> * Tenors: 5 (1Y, 2Y, 5Y, 10Y, 30Y)
-#> * PC1 (level): 96% of variance
-#> * PC2 (slope): 3.8% of variance
-#> * PC3 (curvature): 0.2% of variance
-#> * Cumulative: 100%
+#> * Tenors: 6 (1Y, 2Y, 3Y, 5Y, 7Y, 10Y)
+#> * PC1 (level): 93.1% of variance
+#> * PC2 (slope): 5.7% of variance
+#> * PC3 (curvature): 0.8% of variance
+#> * Cumulative: 99.6%
 
-plot(pca)
+plot(pca, ylim = c(-0.8, 1))
 ```
 
-![](reference/figures/README-pca-1.png)
+![Loadings of the first three principal components of monthly changes in
+US Treasury yields since 1976, by maturity. The first is positive and
+fairly flat, the second rises from negative to positive with maturity,
+and the third is highest in the
+middle.](reference/figures/README-pca-1.png)
 
-With real data, pass the changes in yields, `diff(curves)`, to follow
-Litterman and Scheinkman. A component is named only when its loadings
-have the shape the name stands for.
-
-## Getting yield data
-
-All of these report per cent, so divide by 100.
-
-| Country | Source | R package | Function |
-|----|----|----|----|
-| US | Federal Reserve H.15, via FRED | [fred](https://cran.r-project.org/package=fred) | `fred_series()` with `DGS3MO`, `DGS1`, `DGS2`, `DGS5`, `DGS10`, `DGS30` (par yields) |
-| UK | Bank of England | [boe](https://cran.r-project.org/package=boe) | `boe_curve()` (zero rates every half year) |
-| Euro area | European Central Bank | [readecb](https://cran.r-project.org/package=readecb) | `ecb_yield_curve(tenor = c("1Y", "2Y", "5Y", "10Y", "30Y"))` (zero rates) |
-
-For example, with a free [FRED API
-key](https://fred.stlouisfed.org/docs/api/api_key.html) set by
-`fred::fred_set_key()`:
-
-``` r
-
-ids <- c("DGS1", "DGS2", "DGS5", "DGS10", "DGS30")
-treasury <- fred::fred_series(ids, from = "2026-12-01", format = "wide")
-
-# The last day with every maturity
-latest <- tail(na.omit(treasury), 1)
-par_yields <- unlist(latest[, ids]) / 100
-
-zeros <- yc_par_to_zero(c(1, 2, 5, 10, 30), par_yields, frequency = 2)
-```
-
-``` r
-
-yc_nelson_siegel(zeros$maturity, zeros$zero_rate, date = latest$date,
-                 compounding = "semi_annual")
-#> 
-#> -- Yield Curve (Nelson-Siegel) -------------------------------------------------
-#> * Type: "zero"
-#> * Maturities: 5 (1Y to 30Y)
-#> * Rate range: 4.74% to 5.65%
-#> * Compounding: "semi_annual"
-#> * Date: 2026-12-22
-#> * RMSE: 3 bps
-#> * Parameters: beta0=0.07801, beta1=-0.03056, beta2=-0.02024, tau=19.395
-```
-
-## Key terms
-
-- **Zero rates** (spot rates): yields on bonds that pay nothing until
-  they mature. Discount factors and forward rates come from these.
-- **Par rates**: the coupon rate at which a bond is worth its face
-  value. Close to what the news means by “the 10-year yield”.
-- **Forward rates**: rates implied by the curve for a future period.
-- **Basis points (bps)**: 1 bp = 0.01%. All rates in this package are
-  decimals: 5% = `0.05`, 50 bps = `0.005`.
+93 per cent of the variation in monthly changes since 1976 is the whole
+curve moving up or down together. That is why one number, duration, goes
+a long way in describing the risk of a bond.
 
 ## Functions
 
-### Curve construction and fitting
+### Fit a curve
 
 | Function | Description |
 |----|----|
-| [`yc_curve()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_curve.md) | Create a yield curve object from maturity-rate pairs |
-| [`yc_nelson_siegel()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_nelson_siegel.md) | Fit a Nelson-Siegel (1987) model |
-| [`yc_svensson()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_svensson.md) | Fit a Svensson (1994) model |
-| [`yc_cubic_spline()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_cubic_spline.md) | Fit a cubic spline |
-| [`yc_fit()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_fit.md) | Unified fitting interface (dispatches to the above) |
+| [`yc_nelson_siegel()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_nelson_siegel.md) | Nelson-Siegel curve: four numbers, one hump |
+| [`yc_svensson()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_svensson.md) | Svensson curve: six numbers, two humps |
+| [`yc_cubic_spline()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_cubic_spline.md) | A smooth line through every point, with no formula |
+| [`yc_fit()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_fit.md) | Any of the three, chosen by name |
+| [`yc_curve()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_curve.md) | The published rates as they are, without fitting |
 
-### Evaluation and extraction
-
-| Function | Description |
-|----|----|
-| [`yc_predict()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_predict.md) | Evaluate a fitted curve at new maturities |
-| [`yc_forward()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_forward.md) | Extract instantaneous or forward-forward rates |
-| [`yc_discount()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_discount.md) | Compute discount factors (continuous, annual, or semi-annual) |
-| [`yc_interpolate()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_interpolate.md) | Interpolate between observed rates (linear, log-linear, or cubic), flat beyond the data |
-
-### Rate conversions
+### Read rates from it
 
 | Function | Description |
 |----|----|
-| [`yc_par_to_zero()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_par_to_zero.md) | Convert par rates to zero rates (bootstrapping) |
-| [`yc_zero_to_par()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_zero_to_par.md) | Convert zero rates to par rates (the exact inverse) |
+| [`yc_predict()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_predict.md) | The rate at any maturity |
+| [`yc_forward()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_forward.md) | Rates for loans that start in the future |
+| [`yc_discount()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_discount.md) | Today’s value of one unit paid later |
+| [`yc_interpolate()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_interpolate.md) | Rates between the published ones, without fitting |
+| [`yc_par_to_zero()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_par_to_zero.md) | From yields on bonds with coupons to zero rates |
+| [`yc_zero_to_par()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_zero_to_par.md) | And back |
 
-### Risk measures
-
-| Function | Description |
-|----|----|
-| [`yc_duration()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_duration.md) | Macaulay/modified duration and convexity for zero-coupon bonds |
-| [`yc_bond_duration()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_bond_duration.md) | Duration and convexity for coupon-bearing bonds |
-| [`yc_zspread()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_zspread.md) | Z-spread (zero-volatility spread) of a bond from its dirty price |
-| [`yc_key_rate_duration()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_key_rate_duration.md) | Key rate durations with triangular bump profiles |
-
-### Analysis and decomposition
+### Risk and return of a bond
 
 | Function | Description |
 |----|----|
-| [`yc_carry()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_carry.md) | Carry and roll-down decomposition |
-| [`yc_pca()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_pca.md) | Principal component analysis of yield curve time series |
-| [`yc_slope()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_slope.md) | Spread measures (2s10s, 2s30s, butterfly, etc.) |
-| [`yc_level_slope_curvature()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_level_slope_curvature.md) | Nelson-Siegel level, slope, and curvature parameters, or simple measures for an observed curve |
+| [`yc_bond_duration()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_bond_duration.md) | Price, duration and convexity of a bond with coupons |
+| [`yc_duration()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_duration.md) | Duration and convexity of a zero-coupon bond |
+| [`yc_key_rate_duration()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_key_rate_duration.md) | Which maturities the bond is exposed to |
+| [`yc_zspread()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_zspread.md) | The spread over the curve that explains a bond’s price |
+| [`yc_carry()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_carry.md) | What a zero-coupon bond earns if the curve does not move |
 
-All `yc_curve` and `yc_pca` objects have
+### Describe how the curve moves
+
+| Function | Description |
+|----|----|
+| [`yc_slope()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_slope.md) | Differences between maturities, such as 10-year less 2-year |
+| [`yc_level_slope_curvature()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_level_slope_curvature.md) | Level, slope and curvature of one curve |
+| [`yc_pca()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_pca.md) | Principal components of a history of curves |
+
+Curves and principal components have
 [`print()`](https://rdrr.io/r/base/print.html),
-[`summary()`](https://rdrr.io/r/base/summary.html), and
+[`summary()`](https://rdrr.io/r/base/summary.html) and
 [`plot()`](https://rdrr.io/r/graphics/plot.default.html) methods.
 
-## References
+### Good to know
 
-- BIS (2005). Zero-coupon yield curves: technical documentation. *BIS
-  Papers*, No 25. <https://www.bis.org/publ/bppdf/bispap25.htm>
-- Gurkaynak, R.S., Sack, B. and Wright, J.H. (2006). The U.S. Treasury
-  Yield Curve: 1961 to the Present. *Finance and Economics Discussion
-  Series*, 2006-28.
-  <https://www.federalreserve.gov/pubs/feds/2006/200628/200628abs.html>
-- Litterman, R. and Scheinkman, J. (1991). Common Factors Affecting Bond
-  Returns. *The Journal of Fixed Income*, 1(1), 54-61.
-  [doi:10.3905/jfi.1991.692347](https://doi.org/10.3905/jfi.1991.692347)
-- Nelson, C.R. and Siegel, A.F. (1987). Parsimonious Modeling of Yield
-  Curves. *The Journal of Business*, 60(4), 473-489.
-  [doi:10.1086/296409](https://doi.org/10.1086/296409)
-- Svensson, L.E.O. (1994). Estimating and Interpreting Forward Interest
-  Rates: Sweden 1992-1994. *NBER Working Paper*, 4871.
-  [doi:10.3386/w4871](https://doi.org/10.3386/w4871)
+- **Rates are decimals.** 5% is `0.05`, and 50 basis points is `0.005`.
+  Most sources publish per cent, so divide by 100
+- **Say how your rates are compounded.**
+  [`yc_par_to_zero()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_par_to_zero.md)
+  returns `"annual"` or `"semi_annual"` rates, to match the `frequency`
+  you give it. The zero-coupon curves of the Bank of England, the ECB
+  and the Federal Reserve Board are `"continuous"`. A curve that does
+  not say is read with each function’s own default: see
+  [`?yc_curve`](https://charlescoverdale.github.io/yieldcurves/reference/yc_curve.md)
+- **Par or zero?** Treasury yields in the news are par yields. Turn them
+  into zero rates before you discount
+- **Don’t read much into the parameters.** The rate a Svensson curve
+  tends to at the far end is often nowhere near any real rate, though
+  the fitted curve is fine. To follow a curve over time use
+  [`yc_slope()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_slope.md)
+- **Prices are dirty prices.**
+  [`yc_zspread()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_zspread.md)
+  needs the quoted price plus accrued interest
+- **Where to get yields:**
+  [fred](https://CRAN.R-project.org/package=fred) for the US (`DGS1` to
+  `DGS30`, par yields), [boe](https://CRAN.R-project.org/package=boe)
+  for the UK (zero rates) and
+  [readecb](https://CRAN.R-project.org/package=readecb) for the euro
+  area (zero rates)
+
+## Academic references
+
+- Nelson, C. R. and Siegel, A. F. (1987). Parsimonious modeling of yield
+  curves. *The Journal of Business*, 60(4), 473-489.
+  [doi:10.1086/296409](https://doi.org/10.1086/296409). The curve behind
+  [`yc_nelson_siegel()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_nelson_siegel.md).
+- Svensson, L. E. O. (1994). Estimating and interpreting forward
+  interest rates: Sweden 1992-1994. *NBER Working Paper*, 4871.
+  [doi:10.3386/w4871](https://doi.org/10.3386/w4871). Adds the second
+  hump, and explains how to use forward rates in monetary policy.
+- Gürkaynak, R. S., Sack, B. and Wright, J. H. (2007). The U.S. Treasury
+  yield curve: 1961 to the present. *Journal of Monetary Economics*,
+  54(8), 2291-2304.
+  [doi:10.1016/j.jmoneco.2007.06.029](https://doi.org/10.1016/j.jmoneco.2007.06.029).
+  The Federal Reserve Board staff’s daily curve, used as a check above.
+- Litterman, R. and Scheinkman, J. (1991). Common factors affecting bond
+  returns. *The Journal of Fixed Income*, 1(1), 54-61.
+  [doi:10.3905/jfi.1991.692347](https://doi.org/10.3905/jfi.1991.692347).
+  The three movements of the curve.
 
 ## Related packages
 
-| Package | Description |
+| Package | What it adds |
 |----|----|
-| [boe](https://github.com/charlescoverdale/boe) | Bank of England data (includes official yield curves) |
-| [fred](https://github.com/charlescoverdale/fred) | Federal Reserve Economic Data (includes Treasury rates) |
-| [readecb](https://github.com/charlescoverdale/readecb) | European Central Bank data (includes euro area yield curves) |
-| [debtkit](https://github.com/charlescoverdale/debtkit) | Debt sustainability analysis and fiscal projections |
-| [mpshock](https://github.com/charlescoverdale/mpshock) | Monetary policy shock series (US/UK/AU) |
+| [fred](https://github.com/charlescoverdale/fred) | US Treasury yields from the Federal Reserve Bank of St. Louis |
+| [boe](https://github.com/charlescoverdale/boe) | The Bank of England’s yield curves |
+| [readecb](https://github.com/charlescoverdale/readecb) | The ECB’s euro area yield curve |
+| [debtkit](https://github.com/charlescoverdale/debtkit) | What interest rates mean for government debt |
+| [mpshock](https://github.com/charlescoverdale/mpshock) | Monetary policy surprises for the US, UK and Australia |
+| [RQuantLib](https://CRAN.R-project.org/package=RQuantLib) | Bond and option pricing with exact market conventions |
 
-## Issues
+## Licence
 
-Found a bug or have a feature request? Open an issue at
-[github.com/charlescoverdale/yieldcurves/issues](https://github.com/charlescoverdale/yieldcurves/issues).
+MIT. The examples use US Treasury yields published by the Federal
+Reserve Board and distributed by [FRED](https://fred.stlouisfed.org/).
+
+Please report problems at [GitHub
+Issues](https://github.com/charlescoverdale/yieldcurves/issues).
 
 ## Keywords
 
-r, r-package, yield-curve, fixed-income, nelson-siegel, svensson,
-term-structure, interest-rates, bond-math, finance, duration, convexity,
-z-spread
+yield curve, term structure, interest rates, bonds, Nelson-Siegel,
+Svensson, zero rates, forward rates, discount factors, duration,
+convexity, key rate duration, Z-spread, principal components
