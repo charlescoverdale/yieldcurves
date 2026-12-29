@@ -286,7 +286,10 @@ the same sign at every maturity: rates move together, those at two to five
 years most. The second raises long rates and lowers short ones. The third raises
 the middle against both ends. They account for `r p1(o$pca[1])`, `r p1(o$pca[2])`, and `r p1(o$pca[3])` per cent of the variance, `r p1(sum(o$pca[1:3]))` together. From 2019 on the shares are `r p1(o$pca_recent[1])`, `r p1(o$pca_recent[2])`, and `r p1(o$pca_recent[3])`.
 
-Two choices matter. Applied to the rates themselves and not to their changes,
+Three choices matter. The shares depend on the maturities. For yields of one to
+ten years only, from 1976, the first component accounts for
+`r p1(o$pca_mid[1])` per cent, because the shortest and longest rates move most
+on their own. Applied to the rates themselves and not to their changes,
 the first component accounts for `r p1(o$pca_levels[1])` per cent, because
 rates of all maturities fell together over most of these decades. That is a
 statement about the trend and not about how the curve moves from month to month.

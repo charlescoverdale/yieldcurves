@@ -237,6 +237,14 @@ out$pca <- pca$variance_explained
 out$pca_loadings <- pca$loadings
 out$pca_levels <- levels_pca$variance_explained
 out$pca_recent <- recent$variance_explained
+# One to ten years only, from the yields as published, as in the README
+mid <- Reduce(function(a, b) merge(a, b, by = "date"),
+              series[c("DGS1", "DGS2", "DGS3", "DGS5", "DGS7", "DGS10")])
+mid <- mid[order(mid$date), ]
+mid <- mid[mid$date >= "1976-06-01" & mid$date <= "2026-11-30", ]
+mid <- mid[!duplicated(substr(mid$date, 1, 7), fromLast = TRUE), ]
+stopifnot(all(diff(month(as.Date(mid$date))) == 1))
+out$pca_mid <- yc_pca(diff(as.matrix(mid[-1])))$variance_explained
 keys <- sprintf("PC%d (%s, %.1f%%)", 1:3, pca$shape,
                 100 * pca$variance_explained)
 df <- do.call(rbind, lapply(1:3, function(j) {

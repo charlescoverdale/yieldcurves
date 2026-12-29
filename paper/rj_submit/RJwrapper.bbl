@@ -21,6 +21,7 @@ A.~Ang and M.~Piazzesi.
 {Bank for International Settlements}.
 \newblock Zero-coupon yield curves: Technical documentation.
 \newblock BIS Papers~25, Bank for International Settlements, 2005.
+\newblock URL \url{https://www.bis.org/publ/bppdf/bispap25.htm}.
 
 \bibitem[Christensen et~al.(2011)Christensen, Diebold, and Rudebusch]{christensen2011affine}
 J.~H.~E. Christensen, F.~X. Diebold, and G.~D. Rudebusch.
@@ -44,6 +45,7 @@ F.~X. Diebold and C.~Li.
 F.~X. Diebold and G.~D. Rudebusch.
 \newblock \emph{Yield Curve Modeling and Forecasting: The Dynamic {N}elson-{S}iegel Approach}.
 \newblock Princeton University Press, Princeton, 2013.
+\newblock \doi{10.23943/princeton/9780691146805.001.0001}.
 
 \bibitem[Fisher et~al.(1995)Fisher, Nychka, and Zervos]{fisher1995fitting}
 M.~Fisher, D.~Nychka, and D.~Zervos.
@@ -77,6 +79,7 @@ R.~Litterman and J.~Scheinkman.
 F.~R. Macaulay.
 \newblock \emph{Some Theoretical Problems Suggested by the Movements of Interest Rates, Bond Yields and Stock Prices in the {U}nited {S}tates since 1856}.
 \newblock National Bureau of Economic Research, New York, 1938.
+\newblock URL \url{https://www.nber.org/books-and-chapters/some-theoretical-problems-suggested-movements-interest-rates-bond-yields-and-stock-prices-united}.
 
 \bibitem[McCulloch(1971)]{mcculloch1971measuring}
 J.~H. McCulloch.
