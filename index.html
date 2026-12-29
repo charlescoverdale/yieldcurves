@@ -366,7 +366,7 @@
 </h3>
 <ul>
 <li>
-<strong>Rates are decimals.</strong> 5% is <code>0.05</code>, and 50 basis points is <code>0.005</code>. Most sources publish per cent, so divide by 100</li>
+<strong>Rates are decimals.</strong> 5% is <code>0.05</code>, and 50 basis points is <code>0.005</code>. Most sources publish per cent, so divide by 100. Rates of 30% or more give a warning, but a yield below 0.3 per cent that is typed as per cent passes without one</li>
 <li>
 <strong>Say how your rates are compounded.</strong> <code><a href="reference/yc_par_to_zero.html">yc_par_to_zero()</a></code> returns <code>"annual"</code> or <code>"semi_annual"</code> rates, to match the <code>frequency</code> you give it. The zero-coupon curves of the Bank of England, the ECB and the Federal Reserve Board are <code>"continuous"</code>. A curve that does not say is read with each function’s own default: see <code><a href="reference/yc_curve.html">?yc_curve</a></code>
 </li>

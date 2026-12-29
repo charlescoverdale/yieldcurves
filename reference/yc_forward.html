@@ -56,7 +56,8 @@ holds forward rates, use <code><a href="yc_predict.html">yc_predict()</a></code>
 
 <dt id="arg-maturities">maturities<a class="anchor" aria-label="anchor" href="#arg-maturities"></a></dt>
 <dd><p>Optional numeric vector of maturities at which to
-compute forward rates. If NULL, uses the curve's own maturities.</p></dd>
+compute forward rates. If NULL, uses the curve's own maturities, and with
+<code>horizon</code> only those that plus the horizon are still on the curve.</p></dd>
 
 
 <dt id="arg-horizon">horizon<a class="anchor" aria-label="anchor" href="#arg-horizon"></a></dt>

@@ -20,7 +20,8 @@ yc_forward(curve, maturities = NULL, horizon = NULL)
 - maturities:
 
   Optional numeric vector of maturities at which to compute forward
-  rates. If NULL, uses the curve's own maturities.
+  rates. If NULL, uses the curve's own maturities, and with `horizon`
+  only those that plus the horizon are still on the curve.
 
 - horizon:
 

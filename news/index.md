@@ -93,6 +93,12 @@ change. The changes marked in bold do change results.
   typed for decimals. When rates are below 1%, as in 2020, a mistake
   like that is easy to miss: 0.52 for 0.52% is read as 52%.
 
+- **[`yc_forward()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_forward.md)
+  with a `horizon` and no `maturities` leaves out those from which it
+  would go past the end of the curve.** With `horizon = 1` on a curve to
+  30 years, the last row was the forward rate from 30 to 31 years, with
+  no data behind it.
+
 - [`yc_forward()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_forward.md)
   warns when it goes past the longest maturity on the curve, and
   [`yc_par_to_zero()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_par_to_zero.md)
