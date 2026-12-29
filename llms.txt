@@ -249,7 +249,10 @@ middle.](reference/figures/README-pca-1.png)
 
 93 per cent of the variation in monthly changes since 1976 is the whole
 curve moving up or down together. That is why one number, duration, goes
-a long way in describing the risk of a bond.
+a long way in describing the risk of a bond. The share is lower when
+very short and very long rates are added: 77 per cent in the
+[paper](https://github.com/charlescoverdale/yieldcurves/blob/main/paper/rj_submit/RJwrapper.pdf),
+which goes from three months to thirty years.
 
 ## Functions
 
