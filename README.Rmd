@@ -71,7 +71,9 @@ Several packages on CRAN cover part of this:
 - [ycevo](https://CRAN.R-project.org/package=ycevo) estimates curves from the prices of individual bonds, without a formula
 - [RQuantLib](https://CRAN.R-project.org/package=RQuantLib) brings in the QuantLib library: exact calendars, curves from bond prices or swap rates, options, callable and convertible bonds
 
-To price a bond on an exact date, use jrvFinance or RQuantLib. `yieldcurves` is for analysis from published rates. It covers the whole route in one place, including four steps that none of these has a function for: Z-spreads, key rate durations, carry and roll-down, and principal components. It takes plain numbers, and it needs no package beyond `cli` and `rlang`. Checked in December 2026.
+To price a bond on an exact date, use jrvFinance or RQuantLib.
+
+We built `yieldcurves` for analysis from published rates. It covers the whole route in one place, including four steps that none of these has a function for: Z-spreads, key rate durations, carry and roll-down, and principal components. It takes plain numbers, and it needs no package beyond `cli` and `rlang`. Checked in December 2026.
 
 ## Installation
 

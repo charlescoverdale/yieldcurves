@@ -76,8 +76,9 @@ Several packages on CRAN cover part of this:
   rates, options, callable and convertible bonds
 
 To price a bond on an exact date, use jrvFinance or RQuantLib.
-`yieldcurves` is for analysis from published rates. It covers the whole
-route in one place, including four steps that none of these has a
+
+We built `yieldcurves` for analysis from published rates. It covers the
+whole route in one place, including four steps that none of these has a
 function for: Z-spreads, key rate durations, carry and roll-down, and
 principal components. It takes plain numbers, and it needs no package
 beyond `cli` and `rlang`. Checked in December 2026.
