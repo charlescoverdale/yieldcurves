@@ -76,7 +76,7 @@ yc_par_to_zero <- function(maturities, par_rates, frequency = 1) {
     i <- far[which.max(abs(zero_rates - par_rates)[far])]
     cli_warn(c(
       "The zero rate at {maturities[i]}Y is {round(100 * zero_rates[i], 1)}%, against a par rate of {round(100 * par_rates[i], 1)}%.",
-      "i" = "Gaps this wide do not occur on real curves. Check {.arg par_rates}."
+      "i" = "Gaps this wide are rare on real curves. Check {.arg par_rates}."
     ))
   }
 

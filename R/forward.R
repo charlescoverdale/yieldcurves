@@ -23,7 +23,8 @@
 #' @param curve A `yc_curve` object of zero rates. For a curve that already
 #'   holds forward rates, use [yc_predict()].
 #' @param maturities Optional numeric vector of maturities at which to
-#'   compute forward rates. If NULL, uses the curve's own maturities.
+#'   compute forward rates. If NULL, uses the curve's own maturities, and with
+#'   `horizon` only those that plus the horizon are still on the curve.
 #' @param horizon Optional numeric. If provided, computes the forward rate
 #'   from each maturity to maturity + horizon (forward-forward rate).
 #'
@@ -47,15 +48,19 @@ yc_forward <- function(curve, maturities = NULL, horizon = NULL) {
   warn_if_not_zero(curve, "yc_forward")
   basis <- curve_compounding(curve, "continuous", given = FALSE)
 
+  if (!is.null(horizon)) validate_positive_scalar(horizon, "horizon")
+  ahead <- if (is.null(horizon)) 0 else horizon
+  longest <- max(curve$maturities)
   if (is.null(maturities)) {
     maturities <- curve$maturities
+    # If the horizon goes past the curve from every maturity, the warning says so
+    inside <- maturities + ahead <= longest * (1 + 1e-9)
+    if (any(inside)) maturities <- maturities[inside]
   } else {
     validate_maturities(maturities)
   }
 
-  if (!is.null(horizon)) validate_positive_scalar(horizon, "horizon")
-  longest <- max(curve$maturities)
-  reach <- max(maturities) + if (is.null(horizon)) 0 else horizon
+  reach <- max(maturities) + ahead
   if (reach > longest * (1 + 1e-9)) {
     cli_warn(c(
       "Forward rates out to {signif(reach, 3)}Y go past the curve's longest maturity, {signif(longest, 3)}Y.",

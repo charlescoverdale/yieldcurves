@@ -54,7 +54,12 @@ test_that("yc_forward() says when it goes past the data", {
   curve <- yc_curve(c(1, 5, 10, 30), c(0.04, 0.041, 0.042, 0.043))
   expect_no_warning(yc_forward(curve))
   expect_no_warning(yc_forward(curve, c(5, 20), horizon = 10))
-  expect_warning(yc_forward(curve, horizon = 10), "40Y.*30Y")
+  # The maturities it picks itself stay on the curve
+  expect_no_warning(own <- yc_forward(curve, horizon = 10))
+  expect_equal(own$maturity, curve$maturities[curve$maturities <= 20])
+  expect_equal(own, yc_forward(curve, own$maturity, horizon = 10))
+  expect_warning(yc_forward(curve, c(5, 30), horizon = 10), "40Y.*30Y")
+  expect_warning(yc_forward(curve, horizon = 40), "longest maturity")
   expect_warning(yc_forward(curve, 40), "longest maturity")
 })
 

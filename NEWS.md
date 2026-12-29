@@ -66,6 +66,11 @@ zero rates do not change. The changes marked in bold do change results.
   for decimals. When rates are below 1%, as in 2020, a mistake like that is easy
   to miss: 0.52 for 0.52% is read as 52%.
 
+* **`yc_forward()` with a `horizon` and no `maturities` leaves out those from
+  which it would go past the end of the curve.** With `horizon = 1` on a curve to
+  30 years, the last row was the forward rate from 30 to 31 years, with no data
+  behind it.
+
 * `yc_forward()` warns when it goes past the longest maturity on the curve, and
   `yc_par_to_zero()` when a zero rate comes out more than five percentage points
   from the par rate.

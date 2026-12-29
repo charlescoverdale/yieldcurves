@@ -11,7 +11,8 @@ yc_forward(curve, maturities = NULL, horizon = NULL)
 holds forward rates, use \code{\link[=yc_predict]{yc_predict()}}.}
 
 \item{maturities}{Optional numeric vector of maturities at which to
-compute forward rates. If NULL, uses the curve's own maturities.}
+compute forward rates. If NULL, uses the curve's own maturities, and with
+\code{horizon} only those that plus the horizon are still on the curve.}
 
 \item{horizon}{Optional numeric. If provided, computes the forward rate
 from each maturity to maturity + horizon (forward-forward rate).}

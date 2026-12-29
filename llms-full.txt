@@ -328,7 +328,7 @@ yc_forward(curve, maturities = NULL, horizon = NULL)
 **Arguments**
 
 - `curve`: A `yc_curve` object of zero rates. For a curve that already holds forward rates, use `yc_predict()`.
-- `maturities`: Optional numeric vector of maturities at which to compute forward rates. If NULL, uses the curve's own maturities.
+- `maturities`: Optional numeric vector of maturities at which to compute forward rates. If NULL, uses the curve's own maturities, and with `horizon` only those that plus the horizon are still on the curve.
 - `horizon`: Optional numeric. If provided, computes the forward rate from each maturity to maturity + horizon (forward-forward rate).
 
 **Returns**

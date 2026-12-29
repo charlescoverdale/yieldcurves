@@ -305,7 +305,9 @@ methods.
 ### Good to know
 
 - **Rates are decimals.** 5% is `0.05`, and 50 basis points is `0.005`.
-  Most sources publish per cent, so divide by 100
+  Most sources publish per cent, so divide by 100. Rates of 30% or more
+  give a warning, but a yield below 0.3 per cent that is typed as per
+  cent passes without one
 - **Say how your rates are compounded.** `yc_par_to_zero()` returns
   `"annual"` or `"semi_annual"` rates, to match the `frequency` you give
   it. The zero-coupon curves of the Bank of England, the ECB and the
