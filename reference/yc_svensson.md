@@ -75,15 +75,18 @@ A `yc_curve` object with `method = "svensson"` and `params` containing
 
 ## Details
 
-Parameters minimise the (weighted) sum of squared rate errors. For given
-decay parameters the betas are linear and solved exactly by weighted
-least squares; the decay parameters are found by a dense grid search
-over 0.01 to 30 years followed by Nelder-Mead refinement. Decay
-parameters at which the factor loadings are nearly collinear (condition
-number above 1,000: \\\tau_1\\ close to \\\tau_2\\, or a decay parameter
-far below the shortest maturity) are excluded, since there the betas
-explode in offsetting pairs. Large offsetting betas can still occur
-below that limit. The fitted curve is not affected, but the parameters
+Parameters minimise the (weighted) sum of squared rate errors, within
+the limits below. For given decay parameters the betas are linear and
+solved exactly by weighted least squares; the decay parameters are found
+by a dense grid search over 0.01 to 30 years followed by Nelder-Mead
+refinement. Decay parameters at which the factor loadings are nearly
+collinear (condition number above 1,000: \\\tau_1\\ close to \\\tau_2\\,
+or a decay parameter far below the shortest maturity) are excluded,
+since there the betas explode in offsetting pairs. That limit often
+binds on US Treasury curves. On the days tested it cost up to 1.5 basis
+points of root mean squared error.
+[`print()`](https://rdrr.io/r/base/print.html) says when it binds. Large
+offsetting betas can still occur below the limit, so the parameters
 should not be read one by one: see
 [`yc_level_slope_curvature()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_level_slope_curvature.md).
 

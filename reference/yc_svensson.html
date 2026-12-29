@@ -117,16 +117,19 @@ containing <code>beta0</code>, <code>beta1</code>, <code>beta2</code>, <code>bet
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>Parameters minimise the (weighted) sum of squared rate errors. For given
+    <p>Parameters minimise the (weighted) sum of squared rate errors, within the
+limits below. For given
 decay parameters the betas are linear and solved exactly by weighted
 least squares; the decay parameters are found by a dense grid search
 over 0.01 to 30 years followed by Nelder-Mead refinement. Decay
 parameters at which the factor loadings are nearly collinear (condition
 number above 1,000: \(\tau_1\) close to \(\tau_2\), or a decay
 parameter far below the shortest maturity) are excluded, since there the
-betas explode in offsetting pairs. Large offsetting betas can still occur
-below that limit. The fitted curve is not affected, but the parameters
-should not be read one by one: see <code><a href="yc_level_slope_curvature.html">yc_level_slope_curvature()</a></code>.</p>
+betas explode in offsetting pairs. That limit often binds on US Treasury
+curves. On the days tested it cost up to 1.5 basis points of root mean
+squared error. <code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> says when it binds. Large offsetting betas can still occur below the
+limit, so the parameters should not be read one by one: see
+<code><a href="yc_level_slope_curvature.html">yc_level_slope_curvature()</a></code>.</p>
 <p>The fit does not require \(\tau_1 &lt; \tau_2\). The model is not symmetric
 in the two humps, because \(\tau_1\) also sets the decay of the slope term,
 so both orders are searched and the closer fit is returned. Look at <code>tau1</code>

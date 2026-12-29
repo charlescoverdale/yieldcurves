@@ -3,10 +3,10 @@
 ## yieldcurves (development version)
 
 These changes come from an audit of every function against independent
-calculations and against the curves published by the Federal Reserve
-Board and the ECB, which the package reproduces. Prices, durations and
-fits to zero rates do not change. The changes marked in bold do change
-results.
+calculations, against the zero, forward and par rates published by the
+staff of the Federal Reserve Board on 42 dates, and against the ECB’s
+spot and forward rates. Prices, durations and fits to zero rates do not
+change. The changes marked in bold do change results.
 
 ### Compounding
 
@@ -49,6 +49,12 @@ results.
   [`yc_forward()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_forward.md)
   now stops on a curve that already holds forward rates.
 
+- [`print()`](https://rdrr.io/r/base/print.html) says when the search
+  for a decay parameter stopped at a limit. The help said that the
+  limits do not affect the fitted curve. They can. On US Treasury curves
+  the cost is usually below one basis point of root mean squared error,
+  and 3.4 in the worst month.
+
 ### Measures
 
 - **[`yc_key_rate_duration()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_key_rate_duration.md)
@@ -83,8 +89,15 @@ results.
   every error message was replaced by “there is no package called
   ‘rlang’”.
 
-- Rates of 100% or more give a warning, since they are usually per cent
-  typed for decimals.
+- Rates of 30% or more give a warning, since they are usually per cent
+  typed for decimals. When rates are below 1%, as in 2020, a mistake
+  like that is easy to miss: 0.52 for 0.52% is read as 52%.
+
+- [`yc_forward()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_forward.md)
+  warns when it goes past the longest maturity on the curve, and
+  [`yc_par_to_zero()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_par_to_zero.md)
+  when a zero rate comes out more than five percentage points from the
+  par rate.
 
 - [`plot()`](https://rdrr.io/r/graphics/plot.default.html) for curves
   and for principal components accepts `main`, `xlab`, `ylab`, `ylim`,

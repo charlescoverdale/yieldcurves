@@ -71,15 +71,19 @@ The Nelson-Siegel model is: \$\$r(m) = \beta_0 + \beta_1 \frac{1 -
 e^{-m/\tau}}{m/\tau} + \beta_2 \left(\frac{1 - e^{-m/\tau}}{m/\tau} -
 e^{-m/\tau}\right)\$\$
 
-Parameters minimise the (weighted) sum of squared rate errors. For a
-given \\\tau\\ the betas are linear and solved exactly by weighted least
-squares; \\\tau\\ is found by a dense grid search over 0.01 to 30 years
-followed by a one-dimensional refinement. Values of \\\tau\\ at which
-the factor loadings are nearly collinear (condition number above 1,000,
-typically \\\tau\\ far below the shortest maturity) are excluded, since
-there the betas explode in offsetting pairs. Large offsetting betas can
-still occur below that limit. The fitted curve is not affected, but the
-parameters should then not be read one by one.
+Parameters minimise the (weighted) sum of squared rate errors, within
+the limits below. For a given \\\tau\\ the betas are linear and solved
+exactly by weighted least squares; \\\tau\\ is found by a dense grid
+search over 0.01 to 30 years followed by a one-dimensional refinement.
+Values of \\\tau\\ at which the factor loadings are nearly collinear
+(condition number above 1,000, typically \\\tau\\ far below the shortest
+maturity) are excluded, since there the betas explode in offsetting
+pairs. On US Treasury curves \\\tau\\ reaches the 30-year limit in about
+one month in eight; a longer search would fit better there, usually by
+less than one basis point of root mean squared error.
+[`print()`](https://rdrr.io/r/base/print.html) says when a limit binds.
+Large offsetting betas can still occur below the limits, so do not read
+the parameters one by one.
 
 ## References
 

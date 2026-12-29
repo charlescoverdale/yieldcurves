@@ -34,7 +34,7 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="yieldcurves-development-version">yieldcurves (development version)<a class="anchor" aria-label="anchor" href="#yieldcurves-development-version"></a></h2>
-<p>These changes come from an audit of every function against independent calculations and against the curves published by the Federal Reserve Board and the ECB, which the package reproduces. Prices, durations and fits to zero rates do not change. The changes marked in bold do change results.</p>
+<p>These changes come from an audit of every function against independent calculations, against the zero, forward and par rates published by the staff of the Federal Reserve Board on 42 dates, and against the ECB’s spot and forward rates. Prices, durations and fits to zero rates do not change. The changes marked in bold do change results.</p>
 <div class="section level3">
 <h3 id="compounding-development-version">Compounding<a class="anchor" aria-label="anchor" href="#compounding-development-version"></a></h3>
 <ul><li>
@@ -44,8 +44,8 @@
 </ul></div>
 <div class="section level3">
 <h3 id="fitting-development-version">Fitting<a class="anchor" aria-label="anchor" href="#fitting-development-version"></a></h3>
-<ul><li>
-<strong><code><a href="../reference/yc_nelson_siegel.html">yc_nelson_siegel()</a></code> and <code><a href="../reference/yc_svensson.html">yc_svensson()</a></code> with <code>type = "forward"</code> fit the models’ formula for forward rates.</strong> They fitted the formula for zero rates, so exact forward rates from a model with <code>tau = 2</code> gave <code>tau = 1.23</code>. <code><a href="../reference/yc_forward.html">yc_forward()</a></code> now stops on a curve that already holds forward rates.</li>
+<ul><li><p><strong><code><a href="../reference/yc_nelson_siegel.html">yc_nelson_siegel()</a></code> and <code><a href="../reference/yc_svensson.html">yc_svensson()</a></code> with <code>type = "forward"</code> fit the models’ formula for forward rates.</strong> They fitted the formula for zero rates, so exact forward rates from a model with <code>tau = 2</code> gave <code>tau = 1.23</code>. <code><a href="../reference/yc_forward.html">yc_forward()</a></code> now stops on a curve that already holds forward rates.</p></li>
+<li><p><code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> says when the search for a decay parameter stopped at a limit. The help said that the limits do not affect the fitted curve. They can. On US Treasury curves the cost is usually below one basis point of root mean squared error, and 3.4 in the worst month.</p></li>
 </ul></div>
 <div class="section level3">
 <h3 id="measures-development-version">Measures<a class="anchor" aria-label="anchor" href="#measures-development-version"></a></h3>
@@ -58,7 +58,8 @@
 <div class="section level3">
 <h3 id="input-and-charts-development-version">Input and charts<a class="anchor" aria-label="anchor" href="#input-and-charts-development-version"></a></h3>
 <ul><li><p><code>rlang</code> is now installed with the package. On a computer without it, every error message was replaced by “there is no package called ‘rlang’”.</p></li>
-<li><p>Rates of 100% or more give a warning, since they are usually per cent typed for decimals.</p></li>
+<li><p>Rates of 30% or more give a warning, since they are usually per cent typed for decimals. When rates are below 1%, as in 2020, a mistake like that is easy to miss: 0.52 for 0.52% is read as 52%.</p></li>
+<li><p><code><a href="../reference/yc_forward.html">yc_forward()</a></code> warns when it goes past the longest maturity on the curve, and <code><a href="../reference/yc_par_to_zero.html">yc_par_to_zero()</a></code> when a zero rate comes out more than five percentage points from the par rate.</p></li>
 <li><p><code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> for curves and for principal components accepts <code>main</code>, <code>xlab</code>, <code>ylab</code>, <code>ylim</code>, <code>type</code> and <code>pch</code>, which stopped with an error. Two charts can share a page. The key no longer covers the end of an upward-sloping curve.</p></li>
 <li><p><code><a href="../reference/yc_bond_duration.html">yc_bond_duration()</a></code>, <code><a href="../reference/yc_zspread.html">yc_zspread()</a></code> and <code><a href="../reference/yc_key_rate_duration.html">yc_key_rate_duration()</a></code> stop with a clear message on missing or infinite inputs, and on a <code>frequency</code> that is not a single 1 or 2. A missing coupon or yield used to give <code>NA</code>.</p></li>
 <li><p><code><a href="../reference/yc_bond_duration.html">yc_bond_duration()</a></code> stops on a yield at or below -100% per compounding period (-200% for semi-annual). It returned a price of 107 million at -250%.</p></li>
