@@ -51,6 +51,10 @@ print.yc_curve <- function(x, ...) {
       "*" = "Parameters: beta0={.val {round(x$params$beta0, 5)}}, beta1={.val {round(x$params$beta1, 5)}}, beta2={.val {round(x$params$beta2, 5)}}, beta3={.val {round(x$params$beta3, 5)}}, tau1={.val {round(x$params$tau1, 3)}}, tau2={.val {round(x$params$tau2, 3)}}"
     ))
   }
+  limit <- fit_limit(x)
+  if (!is.null(limit)) {
+    cli_bullets(c("i" = "Read the curve, not the parameters: {limit}."))
+  }
 
   invisible(x)
 }

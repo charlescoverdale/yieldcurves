@@ -55,16 +55,19 @@ The Nelson-Siegel model is:
 \deqn{r(m) = \beta_0 + \beta_1 \frac{1 - e^{-m/\tau}}{m/\tau} +
 \beta_2 \left(\frac{1 - e^{-m/\tau}}{m/\tau} - e^{-m/\tau}\right)}
 
-Parameters minimise the (weighted) sum of squared rate errors. For a
+Parameters minimise the (weighted) sum of squared rate errors, within the
+limits below. For a
 given \eqn{\tau} the betas are linear and solved exactly by weighted
 least squares; \eqn{\tau} is found by a dense grid search over 0.01 to
 30 years followed by a one-dimensional refinement. Values of
 \eqn{\tau} at which the factor loadings are nearly collinear (condition
 number above 1,000, typically \eqn{\tau} far below the shortest
 maturity) are excluded, since there the betas explode in offsetting
-pairs. Large offsetting betas can still occur below that limit. The
-fitted curve is not affected, but the parameters should then not be read
-one by one.
+pairs. On US Treasury curves \eqn{\tau} reaches the 30-year limit in about one
+month in eight; a longer search would fit better there, usually by less than
+one basis point of root mean squared error. \code{print()} says when a limit binds.
+Large offsetting betas can still occur below the limits, so do not read the
+parameters one by one.
 }
 \examples{
 maturities <- c(0.25, 0.5, 1, 2, 3, 5, 7, 10, 20, 30)

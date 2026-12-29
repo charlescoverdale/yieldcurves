@@ -17,7 +17,8 @@
 #' between maturities, so its instantaneous forward rate jumps at each
 #' observed maturity: there the slope of the segment to the right is used
 #' (the left segment at the longest maturity). Beyond the observed range
-#' the curve is flat, so the forward rate equals the zero rate.
+#' the curve is flat, so the forward rate equals the zero rate. The function
+#' warns when it reads a curve past its longest maturity.
 #'
 #' @param curve A `yc_curve` object of zero rates. For a curve that already
 #'   holds forward rates, use [yc_predict()].
@@ -52,8 +53,17 @@ yc_forward <- function(curve, maturities = NULL, horizon = NULL) {
     validate_maturities(maturities)
   }
 
+  if (!is.null(horizon)) validate_positive_scalar(horizon, "horizon")
+  longest <- max(curve$maturities)
+  reach <- max(maturities) + if (is.null(horizon)) 0 else horizon
+  if (reach > longest * (1 + 1e-9)) {
+    cli_warn(c(
+      "Forward rates out to {signif(reach, 3)}Y go past the curve's longest maturity, {signif(longest, 3)}Y.",
+      "i" = "Beyond it there are no data behind them. Pass shorter {.arg maturities}."
+    ))
+  }
+
   if (!is.null(horizon)) {
-    validate_positive_scalar(horizon, "horizon")
     # Forward-forward rate: f(t, t+h) = [r(t+h)*(t+h) - r(t)*t] / h
     r_t <- to_continuous(yc_predict(curve, maturities)$rate, basis)
     r_th <- to_continuous(yc_predict(curve, maturities + horizon)$rate, basis)

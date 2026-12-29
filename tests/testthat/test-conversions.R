@@ -77,5 +77,5 @@ test_that("yc_par_to_zero rejects bad inputs", {
 
 test_that("yc_par_to_zero() names the par rate that has no solution", {
   # Two coupons of 90% already discount to more than par at any final rate
-  expect_error(yc_par_to_zero(1:3, c(0.02, 0.02, 0.90)), "3Y.*90%")
+  expect_error(suppressWarnings(yc_par_to_zero(1:3, c(0.02, 0.02, 0.90))), "3Y.*90%")
 })

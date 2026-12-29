@@ -187,7 +187,8 @@ test_that("observed-curve forwards use the data's own segments", {
   expect_equal(fwd[4], 0.040 + 10 * (0.003 / 20))
   expect_equal(fwd[5], 0.043 + 30 * (0.003 / 20))
   # Beyond the data the curve is flat, so forward equals the zero rate
-  expect_equal(yc_forward(curve5, 40)$forward_rate, 0.043)
+  expect_warning(beyond <- yc_forward(curve5, 40), "longest maturity")
+  expect_equal(beyond$forward_rate, 0.043)
 })
 
 test_that("rate functions warn on a curve that is not zero rates", {
@@ -320,6 +321,6 @@ test_that("a single-point observed curve is flat", {
     expect_equal(yc_interpolate(c1, c(1, 10), meth)$rate, c(0.04, 0.04))
   }
   expect_equal(yc_forward(c1)$forward_rate, 0.04)
-  expect_equal(yc_forward(c1, horizon = 1)$forward_rate, 0.04)
+  expect_equal(suppressWarnings(yc_forward(c1, horizon = 1))$forward_rate, 0.04)
   expect_equal(yc_carry(c1, funding_rate = 0.04)$total, 0)
 })

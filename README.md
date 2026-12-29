@@ -50,6 +50,10 @@ On 18 December 2026, taking the point halfway between the 20-year and
 estimated from individual bonds, and it gives USD 250,863. The quick
 answer is out by more than 5 per cent.
 
+The match with the staff’s curve is closer than usual on that day. Over
+32 year ends since 1985 the typical gap is 1.3 per cent, against 5.0 for
+the quick answer.
+
 `yieldcurves` does the steps in between. The curve it fits also answers
 the other questions people ask of bond markets: what they expect rates
 to be, how much a bond would lose if rates rose, and what has been

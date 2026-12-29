@@ -38,7 +38,8 @@ cubic splines it is the spline's derivative. An observed curve is linear
 between maturities, so its instantaneous forward rate jumps at each
 observed maturity: there the slope of the segment to the right is used
 (the left segment at the longest maturity). Beyond the observed range
-the curve is flat, so the forward rate equals the zero rate.
+the curve is flat, so the forward rate equals the zero rate. The function
+warns when it reads a curve past its longest maturity.
 }
 \examples{
 maturities <- c(0.25, 0.5, 1, 2, 5, 10, 30)

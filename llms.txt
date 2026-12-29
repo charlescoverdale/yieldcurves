@@ -28,9 +28,6 @@ Version: 0.1.1.9000. License: MIT.
 - [`yc_zero_to_par()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_zero_to_par.html): Convert Zero Rates to Par Rates
 - [`yc_zspread()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_zspread.html): Z-Spread
 
-## Guides
-
-
 ## Documentation
 
 - [Full reference](https://charlescoverdale.github.io/yieldcurves/reference/)

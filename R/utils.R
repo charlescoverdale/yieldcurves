@@ -74,10 +74,13 @@ validate_rates <- function(r, n, arg = "rates") {
   invisible(r)
 }
 
-#' Warn when a rate of 100% or more suggests per cent typed for a decimal
+#' Warn when a rate of 30% or more suggests per cent typed for a decimal
+#'
+#' Rates below 1% were normal in 2009 to 2015 and in 2020 and 2021, so a limit
+#' of 100% would miss them: 0.52 for 0.52% is read as 52%.
 #' @noRd
 warn_if_percent <- function(r, arg) {
-  if (any(abs(r) >= 1)) {
+  if (any(abs(r) >= 0.3)) {
     top <- format(signif(max(abs(r)), 3))
     cli_warn(c(
       "{.arg {arg}} has values as large as {top}, which is read as {signif(100 * max(abs(r)), 3)}%.",
@@ -213,8 +216,8 @@ bond_cash_flows <- function(face, coupon_rate, maturity, frequency) {
 #' (on the positively weighted maturities) are rank-deficient or have a
 #' condition number above `max_cond`. Near-collinear loadings (Svensson with
 #' tau1 close to tau2, or a decay parameter far below the shortest maturity)
-#' let the betas explode in offsetting pairs for a negligible fall in the
-#' sum of squares, so those decay parameters are treated as inadmissible.
+#' let the betas explode in offsetting pairs, so those decay parameters are
+#' treated as inadmissible. That can cost a basis point or so of fit.
 #' @noRd
 wls_betas <- function(X, rates, w, max_cond = Inf) {
   if (is.finite(max_cond)) {
@@ -239,6 +242,28 @@ tau_bounds <- c(0.01, 30)
 #' Largest admissible condition number of the factor loadings
 #' @noRd
 max_loading_cond <- 1e3
+
+#' Did the search for the decay parameters stop at one of its limits?
+#' @noRd
+fit_limit <- function(curve) {
+  p <- curve$params
+  taus <- switch(curve$method, nelson_siegel = p$tau,
+                 svensson = c(p$tau1, p$tau2), NULL)
+  if (is.null(taus)) return(NULL)
+  if (any(taus > 0.999 * tau_bounds[2])) {
+    return(paste0("a decay parameter is at the ", tau_bounds[2], "-year limit of the search"))
+  }
+  X <- if (curve$method == "svensson") {
+    sv_loadings(curve$maturities, p$tau1, p$tau2, curve$type)
+  } else {
+    ns_loadings(curve$maturities, p$tau, curve$type)
+  }
+  d <- svd(X, nu = 0, nv = 0)$d
+  if (length(d) == ncol(X) && d[1] / d[ncol(X)] > 0.99 * max_loading_cond) {
+    return("the terms of the formula are as alike as the search allows")
+  }
+  NULL
+}
 
 #' Map an unconstrained value to a decay parameter inside `tau_bounds`
 #' (log-scale logistic), and back

@@ -21,6 +21,8 @@ fit <- yc_svensson(zeros$maturity, zeros$zero_rate, compounding = "semi_annual")
 right <- 1e6 * yc_discount(fit, 25)$discount_factor
 fed <- read.csv("tests/testthat/extracts/fed-2026-12-18.csv")
 fed_25 <- 1e6 * exp(-25 * fed$SVENY25 / 100)
+gaps <- readRDS("paper/rj_submit/numbers.rds")$gap25  # year ends since 1985
+stopifnot(gaps[["fit"]] > 1, gaps[["fit"]] < gaps[["quick"]] / 2)
 stopifnot(abs(right / fed_25 - 1) < 0.002, quick > right)
 ```
 
@@ -43,6 +45,8 @@ The difficulty is the rate. The US Treasury's yields come out every working day 
 - **Rates are quoted in different ways.** 5% compounded once a year is the same rate as 4.94% twice a year or 4.88% continuously. Central banks and markets do not all use the same one, and nothing warns you when you mix them
 
 On 18 December 2026, taking the point halfway between the 20-year and 30-year yields gives USD `r fmt(quick)`. Fitting the curve properly gives USD `r fmt(right)`. The Federal Reserve Board's staff publish a curve of their own, estimated from individual bonds, and it gives USD `r fmt(fed_25)`. The quick answer is out by more than `r floor(100 * (quick / right - 1))` per cent.
+
+The match with the staff's curve is closer than usual on that day. Over `r gaps[["n"]]` year ends since 1985 the typical gap is `r fmt(gaps[["fit"]], 1)` per cent, against `r fmt(gaps[["quick"]], 1)` for the quick answer.
 
 `yieldcurves` does the steps in between. The curve it fits also answers the other questions people ask of bond markets: what they expect rates to be, how much a bond would lose if rates rose, and what has been driving yields.
 

@@ -11,8 +11,10 @@
 \backcite {ho1992key}{{1}{2.2}{section.2.2}}
 \backcite {litterman1991common}{{1}{2.2}{section.2.2}}
 \backcite {piazzesi2010affine}{{1}{2.2}{section.2.2}}
+\backcite {treasury2025method}{{3}{2.4}{table.caption.3}}
 \backcite {gurkaynak2007us}{{3}{2.4}{table.caption.3}}
-\backcite {gurkaynak2007us}{{4}{2.4.1}{table.caption.4}}
+\backcite {gurkaynak2007us}{{3}{2.4.1}{table.caption.4}}
+\backcite {gurkaynak2007us}{{4}{2.5}{figure.caption.5}}
 \backcite {litterman1991common}{{5}{2.6}{section.2.6}}
 \backcite {ang2003no}{{8}{1}{Item.1}}
 \backcite {christensen2011affine}{{8}{1}{Item.1}}

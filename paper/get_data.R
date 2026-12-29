@@ -26,10 +26,13 @@ download.file(url, f, quiet = TRUE, mode = "wb")
 g <- read.csv(f, skip = 9, na.strings = c("NA", "", "-999.99"))
 g <- g[g$Date <= last & !is.na(g$TAU2) & !is.na(g$SVENY30), ]
 g <- g[order(g$Date), ]
+hard <- g[g$Date == "1991-12-03", ]  # a day on which the fit does worse
 g <- g[!duplicated(substr(g$Date, 1, 4), fromLast = TRUE), ]
 stopifnot(tail(g$Date, 1) == last)
 keep <- c("Date", "BETA0", "BETA1", "BETA2", "BETA3", "TAU1", "TAU2",
           sprintf("SVENY%02d", 1:30), sprintf("SVENF%02d", 1:30),
           sprintf("SVENPY%02d", 1:30))
 write.csv(g[keep], file.path(out, "fed_zero_curve.csv"), row.names = FALSE,
+          quote = FALSE)
+write.csv(hard[keep], file.path(out, "fed_1991-12-03.csv"), row.names = FALSE,
           quote = FALSE)

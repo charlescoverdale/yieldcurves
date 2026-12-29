@@ -161,8 +161,7 @@ save_fig("fig1_ns_svensson", p)
 # ---------------------------------------------------------------------------
 # Checks: the Federal Reserve Board's curves on the last day of each year
 # ---------------------------------------------------------------------------
-check <- t(sapply(seq_len(nrow(fed)), function(i) {
-  g <- fed[i, ]
+check_day <- function(g) {
   zero <- unlist(g[sprintf("SVENY%02d", 1:30)], use.names = FALSE) / 100
   fwd <- unlist(g[sprintf("SVENF%02d", 1:30)], use.names = FALSE) / 100
   par <- unlist(g[sprintf("SVENPY%02d", 1:30)], use.names = FALSE) / 100
@@ -181,10 +180,25 @@ check <- t(sapply(seq_len(nrow(fed)), function(i) {
           par = max(abs(par_own - par)),
           fit_zero = max(abs(fit$residuals)),
           fit_fwd = max(abs(yc_forward(fit)$forward_rate - fwd)))
-}))
+}
+check <- t(sapply(seq_len(nrow(fed)), function(i) check_day(fed[i, ])))
 out$fed_years <- nrow(fed)
 out$fed_first <- as.integer(substr(fed$Date[1], 1, 4))
 out$fed_check <- apply(check, 2, max)
+out$fed_hard <- check_day(read.csv("paper/data/fed_1991-12-03.csv"))
+
+# USD 1 in 25 years: the package, and a yield halfway between 20 and 30 years,
+# against the staff's curve. Typical (median) gap in per cent, for the README
+gap25 <- t(sapply(fed$Date, function(d) {
+  i <- match(d, as.character(dates))
+  if (is.na(i)) return(c(NA, NA))
+  staff <- exp(-25 * fed$SVENY25[fed$Date == d] / 100)
+  fit <- yc_svensson(mats, to_zero(par_rates[i, ]), compounding = "semi_annual")
+  100 * abs(c(yc_discount(fit, 25)$discount_factor,
+              (1 + mean(par_rates[i, 9:10]) / 2)^-50) / staff - 1)
+}))
+gap25 <- gap25[!is.na(gap25[, 1]), ]
+out$gap25 <- c(n = nrow(gap25), fit = median(gap25[, 1]), quick = median(gap25[, 2]))
 
 # ---------------------------------------------------------------------------
 # How well the data pin down the level: every month-end curve
@@ -358,6 +372,7 @@ stopifnot(
   max(out$fed_check[c("zero", "fwd", "par")]) < 0.006,
   out$fed_check["fit_zero"] < 0.01, out$fed_check["fit_fwd"] < 0.4,
   out$fed_years == 42, out$fed_first == 1985,
+  out$fed_hard["fit_zero"] < 1, out$fed_hard["fit_fwd"] > 10,
   # Forward rates
   out$coupon_share > 0.5, all(out$krd$key_rate_duration > -1e-9),
   diff(range(zero_now[4:6])) < 0.0002, zero_now[9] > zero_now[8],

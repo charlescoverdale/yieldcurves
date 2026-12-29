@@ -7,7 +7,7 @@
 \maketitle
 
 \abstract{%
-The yieldcurves package fits yield curves in R and derives from them the quantities used in fixed-income work. It fits the Nelson-Siegel (1987) and Svensson (1994) models and interpolates with cubic splines. From a curve it computes forward rates, discount factors, and par or zero rates; duration, convexity, Z-spreads, and key rate durations; and carry and roll-down. It also computes principal components of a series of curves and common slope measures. Each curve can state how its rates are compounded, and every function reads them that way. Given the zero rates published by the Federal Reserve Board, it reproduces the Board's curves. It depends on nothing beyond base R, cli, and rlang, and is available on CRAN with source on GitHub.
+The yieldcurves package fits yield curves in R and derives from them the quantities used in fixed-income work. It fits the Nelson-Siegel (1987) and Svensson (1994) models and interpolates with cubic splines. From a curve it computes forward rates, discount factors, and par or zero rates; duration, convexity, Z-spreads, and key rate durations; and carry and roll-down. It also computes principal components of a series of curves and common slope measures. Each curve can state how its rates are compounded, and every function reads them that way. Given the zero rates published by the staff of the Federal Reserve Board, it reproduces their curves on 42 dates since 1985. It depends on nothing beyond base R, cli, and rlang, and is available on CRAN with source on GitHub.
 }
 
 \section{Introduction}\label{introduction}
@@ -172,12 +172,13 @@ Maturity (years) & Nelson-Siegel & Svensson & Federal Reserve Board\\
 \end{table}
 
 Table \ref{tab:compare} compares the fits with the curve that the Federal
-Reserve Board publishes for the same day. The Svensson fit to ten published
+Reserve Board's staff publish for the same day, as a research product and not an
+official statistic. The Svensson fit to ten published
 yields is within 16
 basis points of it at every maturity shown; the largest gap is at thirty years.
-The two do not measure quite the same thing. The published yields are based on
-the most recently auctioned securities, and the Board's curve leaves those
-out \citep{gurkaynak2007us}.
+The two do not measure quite the same thing. Today the Treasury bases the
+published yields on the most recently auctioned securities \citep{treasury2025method}.
+The staff's curve leaves those out \citep{gurkaynak2007us}.
 
 \subsection{Reading the parameters}\label{reading-the-parameters}
 
@@ -225,7 +226,11 @@ every whole maturity from one to thirty years. With the published parameters,
 the package's zero, forward, and par rates agree with the published ones to the
 rounding of the file (0.01 basis points). Fitting the Svensson model from
 scratch to the published zero rates recovers them to within 0.01 basis points,
-and the forward rates, which are more sensitive, to within 0.4.
+and the forward rates, which are more sensitive, to within 0.4. On other days it
+can do worse, because the search leaves out decay parameters that make the terms of
+the formula nearly alike. On 3 December 1991, for instance, the zero rates are up to
+0.5 basis points out and the forward rates up to
+12.
 
 \section{Forward rates and risk measures}\label{forward-rates-and-risk-measures}
 
@@ -243,8 +248,10 @@ For continuously compounded rates, the instantaneous forward rate at maturity
 rises and below it where it falls (Figure \ref{fig:forward}). Because the
 slope is multiplied by the maturity, small differences in a fitted curve become
 large ones in the forward rate at the long end. The fall after fifteen years
-comes from a thirty-year yield below the twenty-year one, and it should not be
-taken literally: at thirty years the fit gives a forward rate of 4.2 per cent, and the Federal Reserve Board's curve 5.4. \code{yc\_forward()} also gives the rate over a period. The
+reflects a thirty-year yield below the twenty-year one. Forward rates that slope
+down at long maturities are common in the United States, and \citet{gurkaynak2007us} think
+that the convexity of long bonds is the most likely reason. How far they fall
+should not be taken literally: at thirty years the fit gives a forward rate of 4.2 per cent, and the staff's curve 5.4. \code{yc\_forward()} also gives the rate over a period. The
 five-year rate five years ahead is 5.3 per cent.
 
 \begin{figure}[H]
@@ -399,8 +406,9 @@ in 2023 and long rates higher, and the curve sloped up again.
 
 \CRANpkg{yieldcurves} takes published yields to zero rates, a fitted curve,
 forward rates, and the risk and return measures that depend on them, with the
-compounding of the rates recorded along the way. Given the Federal Reserve
-Board's published zero rates, it reproduces the Board's curves. Bug reports and contributions
+compounding of the rates recorded along the way. Given the zero rates published by
+the Federal Reserve Board's staff, it reproduces their curves on 42 dates since
+1985. Bug reports and contributions
 are welcome on GitHub.
 
 \section*{Acknowledgements}\label{acknowledgements}

@@ -1,8 +1,9 @@
 # yieldcurves (development version)
 
 These changes come from an audit of every function against independent
-calculations and against the curves published by the Federal Reserve Board
-and the ECB, which the package reproduces. Prices, durations and fits to
+calculations, against the zero, forward and par rates published by the staff of
+the Federal Reserve Board on 42 dates, and against the ECB's spot and forward
+rates. Prices, durations and fits to
 zero rates do not change. The changes marked in bold do change results.
 
 ## Compounding
@@ -26,6 +27,11 @@ zero rates do not change. The changes marked in bold do change results.
   models' formula for forward rates.** They fitted the formula for zero rates,
   so exact forward rates from a model with `tau = 2` gave `tau = 1.23`.
   `yc_forward()` now stops on a curve that already holds forward rates.
+
+* `print()` says when the search for a decay parameter stopped at a limit. The
+  help said that the limits do not affect the fitted curve. They can. On US Treasury
+  curves the cost is usually below one basis point of root mean squared error, and
+  3.4 in the worst month.
 
 ## Measures
 
@@ -56,8 +62,13 @@ zero rates do not change. The changes marked in bold do change results.
 * `rlang` is now installed with the package. On a computer without it, every
   error message was replaced by "there is no package called 'rlang'".
 
-* Rates of 100% or more give a warning, since they are usually per cent typed
-  for decimals.
+* Rates of 30% or more give a warning, since they are usually per cent typed
+  for decimals. When rates are below 1%, as in 2020, a mistake like that is easy
+  to miss: 0.52 for 0.52% is read as 52%.
+
+* `yc_forward()` warns when it goes past the longest maturity on the curve, and
+  `yc_par_to_zero()` when a zero rate comes out more than five percentage points
+  from the par rate.
 
 * `plot()` for curves and for principal components accepts `main`, `xlab`,
   `ylab`, `ylim`, `type` and `pch`, which stopped with an error. Two charts

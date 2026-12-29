@@ -1,4 +1,4 @@
-\begin{thebibliography}{17}
+\begin{thebibliography}{18}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
@@ -103,5 +103,11 @@ M.~Piazzesi.
 L.~E.~O. Svensson.
 \newblock Estimating and interpreting forward interest rates: {S}weden 1992-1994.
 \newblock NBER Working Paper 4871, National Bureau of Economic Research, 1994.
+
+\bibitem[{U.S. Department of the Treasury}(2025)]{treasury2025method}
+{U.S. Department of the Treasury}.
+\newblock Treasury yield curve methodology, 2025.
+\newblock URL \url{https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics/treasury-yield-curve-methodology}.
+\newblock Description of 18 February 2025, read on 29 December 2026.
 
 \end{thebibliography}

@@ -32,7 +32,12 @@ test_that("type = \"forward\" recovers the model behind forward rates", {
 test_that("rates typed in per cent give a warning", {
   expect_warning(yc_curve(c(1, 2, 5), c(4.5, 4.3, 4.2)), "450%")
   expect_warning(yc_curve(1, 1), "100%")
-  expect_no_warning(yc_curve(1:3, c(-0.01, 0.35, 0.99)))
+  expect_no_warning(yc_curve(1:3, c(-0.01, 0.15, 0.29)))
+  # Treasury yields of 4 August 2020, as the Treasury prints them
+  expect_warning(yc_nelson_siegel(c(0.25, 0.5, 1, 2, 3, 5, 7, 10),
+                                  c(0.09, 0.11, 0.14, 0.11, 0.10, 0.19, 0.36, 0.52)), "52%")
+  expect_warning(yc_bond_duration(coupon_rate = 0.005, maturity = 10, yield = 0.52),
+                 "yield")
   expect_warning(yc_bond_duration(coupon_rate = 5, maturity = 2, yield = 0.04),
                  "coupon_rate")
   expect_warning(yc_bond_duration(coupon_rate = 0.05, maturity = 2, yield = 4),
@@ -43,6 +48,33 @@ test_that("rates typed in per cent give a warning", {
   # Price for 100 nominal, face for 1000
   expect_warning(yc_zspread(100, 0.04, 5, curve, face = 1000),
                  "nominal amount")
+})
+
+test_that("yc_forward() says when it goes past the data", {
+  curve <- yc_curve(c(1, 5, 10, 30), c(0.04, 0.041, 0.042, 0.043))
+  expect_no_warning(yc_forward(curve))
+  expect_no_warning(yc_forward(curve, c(5, 20), horizon = 10))
+  expect_warning(yc_forward(curve, horizon = 10), "40Y.*30Y")
+  expect_warning(yc_forward(curve, 40), "longest maturity")
+})
+
+test_that("yc_par_to_zero() says when par yields imply an odd zero rate", {
+  expect_warning(yc_par_to_zero(c(1, 10, 30), c(0.01, 0.05, 0.12)), "30Y is 3")
+  # The highest US yields: 30 September 1981
+  expect_no_warning(yc_par_to_zero(c(1, 5, 10, 30), c(0.165, 0.160, 0.158, 0.152), 2))
+})
+
+test_that("print() says when the search stopped at a limit", {
+  # Zero rates of 18 December 2026: tau is at 30 years
+  par <- c(4.42, 4.61, 4.74, 4.81, 4.82, 4.82, 4.88, 4.98, 5.41, 5.37) / 100
+  zero <- yc_par_to_zero(x, par, 2)$zero_rate
+  expect_message(print(yc_nelson_siegel(x, zero)), "30-year limit")
+  # A curve that comes from the formula
+  true <- 0.05 - 0.02 * (1 - exp(-x / 2)) / (x / 2)
+  expect_no_match(paste(capture.output(print(yc_nelson_siegel(x, true)), type = "message"),
+                        collapse = " "), "Read the curve")
+  expect_no_match(paste(capture.output(print(yc_curve(x, true)), type = "message"),
+                        collapse = " "), "Read the curve")
 })
 
 test_that("yc_carry() says when the curve starts long after the horizon", {

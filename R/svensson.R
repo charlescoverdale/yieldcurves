@@ -5,16 +5,19 @@
 #' own decay parameter, providing greater flexibility for curves with two
 #' humps.
 #'
-#' Parameters minimise the (weighted) sum of squared rate errors. For given
+#' Parameters minimise the (weighted) sum of squared rate errors, within the
+#' limits below. For given
 #' decay parameters the betas are linear and solved exactly by weighted
 #' least squares; the decay parameters are found by a dense grid search
 #' over 0.01 to 30 years followed by Nelder-Mead refinement. Decay
 #' parameters at which the factor loadings are nearly collinear (condition
 #' number above 1,000: \eqn{\tau_1} close to \eqn{\tau_2}, or a decay
 #' parameter far below the shortest maturity) are excluded, since there the
-#' betas explode in offsetting pairs. Large offsetting betas can still occur
-#' below that limit. The fitted curve is not affected, but the parameters
-#' should not be read one by one: see [yc_level_slope_curvature()].
+#' betas explode in offsetting pairs. That limit often binds on US Treasury
+#' curves. On the days tested it cost up to 1.5 basis points of root mean
+#' squared error. `print()` says when it binds. Large offsetting betas can still occur below the
+#' limit, so the parameters should not be read one by one: see
+#' [yc_level_slope_curvature()].
 #'
 #' The fit does not require \eqn{\tau_1 < \tau_2}. The model is not symmetric
 #' in the two humps, because \eqn{\tau_1} also sets the decay of the slope term,

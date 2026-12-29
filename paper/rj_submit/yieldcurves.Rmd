@@ -9,8 +9,8 @@ abstract: >
   convexity, Z-spreads, and key rate durations; and carry and roll-down. It
   also computes principal components of a series of curves and common slope
   measures. Each curve can state how its rates are compounded, and every
-  function reads them that way. Given the zero rates published by the Federal
-  Reserve Board, it reproduces the Board's curves. It depends on nothing beyond base R,
+  function reads them that way. Given the zero rates published by the staff of
+  the Federal Reserve Board, it reproduces their curves on 42 dates since 1985. It depends on nothing beyond base R,
   cli, and rlang, and is available on CRAN with source on GitHub.
 draft: false
 author:
@@ -183,12 +183,13 @@ knitr::kable(tab, caption = paste0("Zero rates on ", day(o$now), ", per cent, co
 ```
 
 Table \@ref(tab:compare) compares the fits with the curve that the Federal
-Reserve Board publishes for the same day. The Svensson fit to ten published
+Reserve Board's staff publish for the same day, as a research product and not an
+official statistic. The Svensson fit to ten published
 yields is within `r f0(ceiling(100 * max(abs(o$compare$sv - o$compare$fed))))`
 basis points of it at every maturity shown; the largest gap is at thirty years.
-The two do not measure quite the same thing. The published yields are based on
-the most recently auctioned securities, and the Board's curve leaves those
-out [@gurkaynak2007us].
+The two do not measure quite the same thing. Today the Treasury bases the
+published yields on the most recently auctioned securities [@treasury2025method].
+The staff's curve leaves those out [@gurkaynak2007us].
 
 ## Reading the parameters
 
@@ -229,7 +230,11 @@ every whole maturity from one to thirty years. With the published parameters,
 the package's zero, forward, and par rates agree with the published ones to the
 rounding of the file (0.01 basis points). Fitting the Svensson model from
 scratch to the published zero rates recovers them to within 0.01 basis points,
-and the forward rates, which are more sensitive, to within 0.4.
+and the forward rates, which are more sensitive, to within 0.4. On other days it
+can do worse, because the search leaves out decay parameters that make the terms of
+the formula nearly alike. On 3 December 1991, for instance, the zero rates are up to
+`r f1(o$fed_hard["fit_zero"])` basis points out and the forward rates up to
+`r f0(o$fed_hard["fit_fwd"])`.
 
 # Forward rates and risk measures
 
@@ -242,8 +247,10 @@ $m$ is $f(m) = r(m) + m\,r'(m)$. It lies above the zero rate where that
 rises and below it where it falls (Figure \@ref(fig:forward)). Because the
 slope is multiplied by the maturity, small differences in a fitted curve become
 large ones in the forward rate at the long end. The fall after fifteen years
-comes from a thirty-year yield below the twenty-year one, and it should not be
-taken literally: at thirty years the fit gives a forward rate of `r f1(o$fwd30)` per cent, and the Federal Reserve Board's curve `r f1(o$fed_fwd30)`. \code{yc\_forward()} also gives the rate over a period. The
+reflects a thirty-year yield below the twenty-year one. Forward rates that slope
+down at long maturities are common in the United States, and @gurkaynak2007us think
+that the convexity of long bonds is the most likely reason. How far they fall
+should not be taken literally: at thirty years the fit gives a forward rate of `r f1(o$fwd30)` per cent, and the staff's curve `r f1(o$fed_fwd30)`. \code{yc\_forward()} also gives the rate over a period. The
 five-year rate five years ahead is `r f1(o$fwd5y5y)` per cent.
 
 ```{r duration, fig.cap = paste0("Modified duration of a zero-coupon bond and of a bond priced at par, by maturity, at the yields of ", day(o$now), "."), fig.alt = "A line chart of modified duration against maturity from one to thirty years. The line for a zero-coupon bond is almost straight and reaches 29 years at a maturity of thirty. The line for a par bond bends away below it and reaches about 15 years."}
@@ -363,8 +370,9 @@ knitr::include_graphics("figures/fig6_curves.pdf")
 
 \CRANpkg{yieldcurves} takes published yields to zero rates, a fitted curve,
 forward rates, and the risk and return measures that depend on them, with the
-compounding of the rates recorded along the way. Given the Federal Reserve
-Board's published zero rates, it reproduces the Board's curves. Bug reports and contributions
+compounding of the rates recorded along the way. Given the zero rates published by
+the Federal Reserve Board's staff, it reproduces their curves on 42 dates since
+1985. Bug reports and contributions
 are welcome on GitHub.
 
 # Acknowledgements {-}

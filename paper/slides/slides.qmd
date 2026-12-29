@@ -94,7 +94,7 @@ yields. 45 seconds.
 
 1. **Coverage**: 19 functions for fitting, conversion, risk measures, carry, and principal components
 2. **Compounding**: each curve can record how its rates are compounded, and every function then reads them that way
-3. **Checked results**: given the Federal Reserve Board's zero rates, it reproduces the Board's curves on `r o$fed_years` dates since `r o$fed_first`
+3. **Checked results**: given the zero rates of the Federal Reserve Board's staff, it reproduces their curves on `r o$fed_years` dates since `r o$fed_first`
 
 \vspace{0.5em}
 
@@ -117,7 +117,7 @@ prices are wrong with no error message. 60 seconds.
 \vspace{-0.4em}
 ```
 
-\footnotesize\itshape US Treasury zero rates, `r now`. Root mean squared error: Nelson-Siegel `r f1(o$ns_rmse)` basis points, Svensson `r f1(o$sv_rmse)`. The Svensson fit is within `r gap` basis points of the Fed's own curve.
+\footnotesize\itshape US Treasury zero rates, `r now`. Root mean squared error: Nelson-Siegel `r f1(o$ns_rmse)` basis points, Svensson `r f1(o$sv_rmse)`. The Svensson fit is within `r gap` basis points of the curve from the Federal Reserve Board's staff.
 
 ::: notes
 Points come from published par yields, converted to zero rates. One hump cannot
