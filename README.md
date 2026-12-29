@@ -18,46 +18,33 @@ stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](https://
 MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 <!-- badges: end -->
 
-Fit a yield curve to published interest rates, and read off what you
-need: discount factors, forward rates, bond risk, and what moves the
-curve.
+Fit a yield curve to published interest rates in R, and calculate
+discount factors, forward rates and bond risk from it.
 
-## What is a million dollars in 25 years worth today?
+## What is a yield curve?
 
-A pension fund has to pay out USD 1 million in 25 years. How much must
-it set aside now, if it invests in US government debt? It sounds like
-one line of arithmetic: look up the interest rate, and discount.
+A yield curve shows the interest rate on a government’s debt for each
+length of loan. Rates are published for a short list of maturities, such
+as 10, 20 and 30 years. To value a payment in 25 years, you need a curve
+that fills the gaps.
 
-The difficulty is the rate. The US Treasury’s yields come out every
-working day for a short list of maturities, and a **yield curve** is the
-line drawn through them. Between the list and the answer there are three
-traps:
+Two other details matter:
 
-- **The maturity you need is missing.** There is a rate for 20 years and
-  one for 30, and nothing for 25
-- **The rates are for a different kind of bond.** They are *par yields*,
-  for bonds that pay a coupon twice a year. A single payment in 25 years
-  needs a *zero rate*, for a bond that pays nothing until the end. That
-  has to be worked out from the whole curve
-- **Rates are quoted in different ways.** 5% compounded once a year is
-  the same rate as 4.94% twice a year or 4.88% continuously. Central
-  banks and markets do not all use the same one, and nothing warns you
-  when you mix them
+- Published rates are usually par yields, for bonds that pay a coupon
+  twice a year. To value a single payment you need zero rates, which
+  have to be worked out from the par yields
+- The same rate can be quoted in different ways. 5% compounded once a
+  year is 4.94% compounded twice a year, or 4.88% compounded
+  continuously
 
-On 18 December 2026, taking the point halfway between the 20-year and
-30-year yields gives USD 264,567. Fitting the curve properly gives USD
-250,746. The Federal Reserve Board’s staff publish a curve of their own,
-estimated from individual bonds, and it gives USD 250,863. The quick
-answer is out by more than 5 per cent.
+`yieldcurves` fits the curve with the Nelson-Siegel or Svensson formula,
+or with a cubic spline. It converts between the kinds of rate, and
+calculates forward rates, duration, and the main patterns in how a curve
+moves. You supply the rates.
 
-The match with the staff’s curve is closer than usual on that day. Over
-32 year ends since 1985 the typical gap is 1.3 per cent, against 5.0 for
-the quick answer.
-
-`yieldcurves` does the steps in between. The curve it fits also answers
-the other questions people ask of bond markets: what they expect rates
-to be, how much a bond would lose if rates rose, and what has been
-driving yields.
+It was checked against the curve published by the staff of the US
+Federal Reserve Board. For the value of a payment in 25 years, the
+typical difference over 32 year ends since 1985 is 1.3 per cent.
 
 ## How is this different from what already exists?
 
@@ -141,10 +128,13 @@ curve
 #> * Parameters: beta0=-0.02757, beta1=0.07107, beta2=0.06269, beta3=0.24582,
 #>   tau1=2.008, tau2=15.749
 
-plot(curve)
+# plot(curve) draws a quick version of this chart
 ```
 
 <img src="man/figures/README-first-1.png" alt="Zero rates from US Treasury yields on 18 December 2026, with the fitted Svensson curve. Rates rise from about 4.4 per cent at three months to 4.8 at two years, stay flat to seven, then rise to a peak of about 5.6 per cent between 20 and 25 years and fall slightly to 30."  />
+
+<sub>The code for the charts on this page is in
+[README.Rmd](https://github.com/charlescoverdale/yieldcurves/blob/main/README.Rmd).</sub>
 
 The Svensson formula draws the whole curve with six numbers. The line
 misses the ten points by a typical 2.4 basis points (hundredths of a
@@ -163,8 +153,7 @@ yc_discount(curve, maturities = c(1, 5, 10, 25))
 #> 4       25       0.2507455
 ```
 
-The last line is the answer to the question at the top: USD 1 paid in 25
-years is worth 25.1 cents today.
+USD 1 paid in 25 years is worth 25.1 cents today.
 
 ### 3. What does the market expect rates to be?
 
@@ -246,7 +235,7 @@ pca
 #> * PC3 (curvature): 0.8% of variance
 #> * Cumulative: 99.6%
 
-plot(pca, ylim = c(-0.8, 1))
+# plot(pca) draws a quick version of this chart
 ```
 
 <img src="man/figures/README-pca-1.png" alt="Loadings of the first three principal components of monthly changes in US Treasury yields since 1976, by maturity. The first is positive and fairly flat, the second rises from negative to positive with maturity, and the third is highest in the middle."  />

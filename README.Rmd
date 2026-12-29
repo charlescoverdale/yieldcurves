@@ -9,6 +9,9 @@ output:
 
 ```{r, include = FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.path = "man/figures/README-", dpi = 150, fig.width = 8, fig.height = 4.2)
+# The style of the charts. Their code is in the chunks with echo = FALSE
+source(".github/chart-style.R")
+knitr::opts_chunk$set(dev = "ragg_png", dpi = 200, fig.width = 8, fig.height = 4.6)
 options(cli.num_colors = 1L, cli.unicode = FALSE, width = 80)
 fmt <- function(x, d = 0) formatC(x, format = "f", digits = d, big.mark = ",")
 library(yieldcurves)
@@ -32,23 +35,20 @@ stopifnot(abs(right / fed_25 - 1) < 0.002, quick > right)
 [![R-CMD-check](https://github.com/charlescoverdale/yieldcurves/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/charlescoverdale/yieldcurves/actions/workflows/R-CMD-check.yaml) [![CRAN status](https://www.r-pkg.org/badges/version/yieldcurves)](https://CRAN.R-project.org/package=yieldcurves) [![CRAN downloads](https://cranlogs.r-pkg.org/badges/yieldcurves)](https://CRAN.R-project.org/package=yieldcurves) [![Total Downloads](https://cranlogs.r-pkg.org/badges/grand-total/yieldcurves)](https://CRAN.R-project.org/package=yieldcurves) [![Lifecycle: stable](https://img.shields.io/badge/lifecycle-stable-brightgreen.svg)](https://lifecycle.r-lib.org/articles/stages.html#stable) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 <!-- badges: end -->
 
-Fit a yield curve to published interest rates, and read off what you need: discount factors, forward rates, bond risk, and what moves the curve.
+Fit a yield curve to published interest rates in R, and calculate discount factors, forward rates and bond risk from it.
 
-## What is a million dollars in 25 years worth today?
+## What is a yield curve?
 
-A pension fund has to pay out USD 1 million in 25 years. How much must it set aside now, if it invests in US government debt? It sounds like one line of arithmetic: look up the interest rate, and discount.
+A yield curve shows the interest rate on a government's debt for each length of loan. Rates are published for a short list of maturities, such as 10, 20 and 30 years. To value a payment in 25 years, you need a curve that fills the gaps.
 
-The difficulty is the rate. The US Treasury's yields come out every working day for a short list of maturities, and a **yield curve** is the line drawn through them. Between the list and the answer there are three traps:
+Two other details matter:
 
-- **The maturity you need is missing.** There is a rate for 20 years and one for 30, and nothing for 25
-- **The rates are for a different kind of bond.** They are *par yields*, for bonds that pay a coupon twice a year. A single payment in 25 years needs a *zero rate*, for a bond that pays nothing until the end. That has to be worked out from the whole curve
-- **Rates are quoted in different ways.** 5% compounded once a year is the same rate as 4.94% twice a year or 4.88% continuously. Central banks and markets do not all use the same one, and nothing warns you when you mix them
+- Published rates are usually par yields, for bonds that pay a coupon twice a year. To value a single payment you need zero rates, which have to be worked out from the par yields
+- The same rate can be quoted in different ways. 5% compounded once a year is 4.94% compounded twice a year, or 4.88% compounded continuously
 
-On 18 December 2026, taking the point halfway between the 20-year and 30-year yields gives USD `r fmt(quick)`. Fitting the curve properly gives USD `r fmt(right)`. The Federal Reserve Board's staff publish a curve of their own, estimated from individual bonds, and it gives USD `r fmt(fed_25)`. The quick answer is out by more than `r floor(100 * (quick / right - 1))` per cent.
+`yieldcurves` fits the curve with the Nelson-Siegel or Svensson formula, or with a cubic spline. It converts between the kinds of rate, and calculates forward rates, duration, and the main patterns in how a curve moves. You supply the rates.
 
-The match with the staff's curve is closer than usual on that day. Over `r gaps[["n"]]` year ends since 1985 the typical gap is `r fmt(gaps[["fit"]], 1)` per cent, against `r fmt(gaps[["quick"]], 1)` for the quick answer.
-
-`yieldcurves` does the steps in between. The curve it fits also answers the other questions people ask of bond markets: what they expect rates to be, how much a bond would lose if rates rose, and what has been driving yields.
+It was checked against the curve published by the staff of the US Federal Reserve Board. For the value of a payment in 25 years, the typical difference over `r gaps[["n"]]` year ends since 1985 is `r fmt(gaps[["fit"]], 1)` per cent.
 
 ## How is this different from what already exists?
 
@@ -91,7 +91,7 @@ This page describes the development version. In the version on CRAN a curve cann
 
 US Treasury yields on 18 December 2026, from the Federal Reserve's [H.15 release](https://www.federalreserve.gov/releases/h15/):
 
-```{r first, fig.alt = "Zero rates from US Treasury yields on 18 December 2026, with the fitted Svensson curve. Rates rise from about 4.4 per cent at three months to 4.8 at two years, stay flat to seven, then rise to a peak of about 5.6 per cent between 20 and 25 years and fall slightly to 30."}
+```{r}
 library(yieldcurves)
 
 # Maturities in years, rates as decimals (4.42% = 0.0442)
@@ -105,8 +105,30 @@ curve <- yc_svensson(zeros$maturity, zeros$zero_rate,
                      date = as.Date("2026-12-18"), compounding = "semi_annual")
 curve
 
-plot(curve)
+# plot(curve) draws a quick version of this chart
 ```
+
+```{r first, echo = FALSE, fig.cap = "", fig.alt = "Zero rates from US Treasury yields on 18 December 2026, with the fitted Svensson curve. Rates rise from about 4.4 per cent at three months to 4.8 at two years, stay flat to seven, then rise to a peak of about 5.6 per cent between 20 and 25 years and fall slightly to 30."}
+local({
+  x <- seq(0.25, 30, 0.05)
+  line <- data.frame(x = x, y = 100 * yc_predict(curve, x)$rate)
+  dots <- data.frame(x = zeros$maturity, y = 100 * zeros$zero_rate)
+  ggplot(line, aes(x, y)) +
+    geom_line(colour = blue, linewidth = 1.2) +
+    geom_point(data = dots, colour = "white", size = 4.4) + geom_point(data = dots, colour = red, size = 3) +
+    tag(10.6, 4.95, "From Treasury yields", red) +
+    tag(21.5, 5.72, "Svensson curve", blue, hjust = 0.5) +
+    scale_y_continuous(breaks = seq(4.4, 5.8, 0.2), limits = c(4.3, 5.85), expand = c(0, 0), labels = function(x) sprintf("%.1f%%", x)) +
+    scale_x_continuous(breaks = c(1, 5, 10, 15, 20, 25, 30), expand = expansion(c(0.02, 0.02))) +
+    labs(x = "Years to maturity") +
+    words("US rates rise from 4.4% at three months to more than 5% at 20 years",
+          "Zero-coupon interest rates on US government debt, 18 December 2026",
+          "US Treasury, and calculations with yieldcurves") + labs(x = "Years to maturity") +
+    theme_readme(right = 24) + theme(axis.title.x = element_text(margin = margin(t = 6)))
+})
+```
+
+<sub>The code for the charts on this page is in [README.Rmd](https://github.com/charlescoverdale/yieldcurves/blob/main/README.Rmd).</sub>
 
 ```{r, include = FALSE}
 stopifnot(all.equal(yc_predict(curve, 25)$rate, yc_predict(fit, 25)$rate))
@@ -121,7 +143,7 @@ The Svensson formula draws the whole curve with six numbers. The line misses the
 yc_discount(curve, maturities = c(1, 5, 10, 25))
 ```
 
-The last line is the answer to the question at the top: USD 1 paid in 25 years is worth `r fmt(100 * right / 1e6, 1)` cents today.
+USD 1 paid in 25 years is worth `r fmt(100 * right / 1e6, 1)` cents today.
 
 ### 3. What does the market expect rates to be?
 
@@ -170,11 +192,33 @@ changes <- diff(as.matrix(yields[ids]))
 colnames(changes) <- c("1Y", "2Y", "3Y", "5Y", "7Y", "10Y")
 ```
 
-```{r pca, fig.alt = "Loadings of the first three principal components of monthly changes in US Treasury yields since 1976, by maturity. The first is positive and fairly flat, the second rises from negative to positive with maturity, and the third is highest in the middle."}
+```{r}
 pca <- yc_pca(changes)
 pca
 
-plot(pca, ylim = c(-0.8, 1))
+# plot(pca) draws a quick version of this chart
+```
+
+```{r pca, echo = FALSE, fig.cap = "", fig.alt = "Loadings of the first three principal components of monthly changes in US Treasury yields since 1976, by maturity. The first is positive and fairly flat, the second rises from negative to positive with maturity, and the third is highest in the middle."}
+local({
+  paint <- c(Level = blue, Slope = red, Curvature = gold)
+  stopifnot(pca$shape == tolower(names(paint)))
+  m <- as.numeric(sub("Y", "", pca$tenors))
+  long <- data.frame(m = rep(m, 3), what = rep(names(paint), each = length(m)), load = as.numeric(pca$loadings[, 1:3]))
+  end <- long[long$m == max(m), ]
+  ggplot(long, aes(m, load, colour = what)) +
+    geom_hline(yintercept = 0, colour = ink, linewidth = 0.4) +
+    geom_line(linewidth = 1.2) + geom_point(size = 2.6) +
+    tag(max(m) + 0.25, end$load, sprintf("%s: %s%%", end$what, ifelse(pca$variance_explained < 0.01, sprintf("%.1f", 100 * pca$variance_explained), sprintf("%.0f", 100 * pca$variance_explained))), paint) +
+    scale_colour_manual(values = paint) +
+    scale_y_continuous(breaks = seq(-0.5, 0.5, 0.5), limits = c(-0.8, 0.8), expand = c(0, 0), labels = minus) +
+    scale_x_continuous(breaks = m, expand = expansion(c(0.03, 0.01))) +
+    coord_cartesian(clip = "off") +
+    words(sprintf("%.0f%% of changes in US yields are the whole curve moving together", 100 * pca$variance_explained[1]),
+          "Weight of each maturity, in years, in the three main patterns, and the share of the variation each explains. Monthly changes since 1976",
+          "Federal Reserve, and calculations with yieldcurves") +
+    theme_readme(right = 118)
+})
 ```
 
 ```{r, include = FALSE}
