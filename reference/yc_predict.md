@@ -31,7 +31,8 @@ fitted formula. Beyond them the first two are held flat at the end rate.
 Nelson-Siegel and Svensson curves are extrapolated with the formula,
 which can move well away from the data within a few years, Svensson
 above all: do not rely on a fitted rate beyond the longest maturity used
-in the fit.
+in the fit. This function warns when it reads a curve past its longest
+maturity, and so do those that price or discount with it.
 
 ## Examples
 

@@ -58,6 +58,10 @@ maturities <- c(0.25, 1, 2, 5, 10, 30)
 rates <- c(0.050, 0.048, 0.045, 0.042, 0.040, 0.043)
 fit <- yc_nelson_siegel(maturities, rates)
 yc_carry(fit)
+#> ℹ The curve does not say how its rates are compounded. Reading them as
+#>   continuously compounded.
+#> ℹ Set `compounding` in `yc_curve()`: the functions have different defaults.
+#> This message is displayed once per session.
 #>   maturity         carry      rolldown         total
 #> 1     0.25 -4.576523e-05 -4.524957e-05 -0.0000910148
 #> 2     1.00 -2.277925e-04 -2.025891e-04 -0.0004303816

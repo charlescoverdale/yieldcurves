@@ -8,6 +8,25 @@ staff of the Federal Reserve Board on 42 dates, and against the ECB’s
 spot and forward rates. Prices, durations and fits to zero rates do not
 change. The changes marked in bold do change results.
 
+### Corrections from the last check
+
+- Every function that reads a curve past its longest maturity now warns.
+  Only
+  [`yc_forward()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_forward.md)
+  did. A Svensson curve fitted to US Treasury yields out to 30 years put
+  USD 1 in 100 years at more than USD 1 in 25 years, and
+  [`yc_discount()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_discount.md),
+  [`yc_zspread()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_zspread.md)
+  and the others used such figures without a word.
+
+- When a curve does not state its compounding, the function that has to
+  guess says which one it takes, once per session.
+  [`yc_discount()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_discount.md)
+  takes continuous and
+  [`yc_zspread()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_zspread.md)
+  annual, so a bond priced with the first had a spread of 8 basis points
+  in the second.
+
 ### Compounding
 
 - A curve can now say how its rates are compounded:

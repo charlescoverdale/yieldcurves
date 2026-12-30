@@ -110,8 +110,8 @@ returns rates compounded `frequency` times a year; the euro area curve
 of the ECB and the US zero-coupon curve of the Federal Reserve Board are
 continuously compounded.
 
-If `compounding` is not stated, each function uses its own default, and
-the defaults differ:
+If `compounding` is not stated, each function uses its own default and
+says so once per session. The defaults differ:
 
 - [`yc_discount()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_discount.md),
   [`yc_duration()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_duration.md),

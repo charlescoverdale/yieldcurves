@@ -26,7 +26,8 @@ moves. You supply the rates.
 
 It was checked against the curve published by the staff of the US
 Federal Reserve Board. For the value of a payment in 25 years, the
-typical difference over 32 year ends since 1985 is 1.3 per cent.
+typical difference over 32 year ends since 1985 is 1.3 per cent. The
+largest were 13 and 21 per cent, in 1985 and 1986.
 
 ## How is this different from what already exists?
 

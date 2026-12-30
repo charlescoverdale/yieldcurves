@@ -80,6 +80,10 @@ A data frame with columns `tenor` and `key_rate_duration`.
 curve <- yc_curve(c(1, 2, 5, 10, 30), c(0.03, 0.035, 0.04, 0.042, 0.045))
 yc_key_rate_duration(coupon_rate = 0.04, maturity = 10,
                      curve = curve, key_rates = c(1, 2, 5, 10, 30))
+#> ℹ The curve does not say how its rates are compounded. Reading them as
+#>   compounded once a year.
+#> ℹ Set `compounding` in `yc_curve()`: the functions have different defaults.
+#> This message is displayed once per session.
 #>   tenor key_rate_duration
 #> 1     1        0.04267416
 #> 2     2        0.18708059
