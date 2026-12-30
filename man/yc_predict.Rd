@@ -24,7 +24,9 @@ cubic spline is the spline, and a Nelson-Siegel or Svensson curve is the
 fitted formula. Beyond them the first two are held flat at the end rate.
 Nelson-Siegel and Svensson curves are extrapolated with the formula, which
 can move well away from the data within a few years, Svensson above all:
-do not rely on a fitted rate beyond the longest maturity used in the fit.
+do not rely on a fitted rate beyond the longest maturity used in the fit. This
+function warns when it reads a curve past its longest maturity, and so do those
+that price or discount with it.
 }
 \examples{
 maturities <- c(0.25, 0.5, 1, 2, 5, 10, 30)

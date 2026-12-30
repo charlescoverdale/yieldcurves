@@ -58,7 +58,7 @@ yc_carry <- function(curve, maturities = NULL, horizon = 1 / 12,
   basis <- curve_compounding(curve, "continuous", given = FALSE)
 
   if (is.null(funding_rate)) {
-    funding_rate <- yc_predict(curve, horizon)$rate
+    funding_rate <- rates_at(curve, horizon)
     shortest <- min(curve$maturities)
     if (shortest - horizon > 0.25) {
       how <- if (curve$method %in% c("nelson_siegel", "svensson")) {
@@ -80,8 +80,7 @@ yc_carry <- function(curve, maturities = NULL, horizon = 1 / 12,
   r_current <- to_continuous(yc_predict(curve, maturities)$rate, basis)
 
   # Yield at maturity - horizon (where the bond rolls to)
-  r_rolled <- to_continuous(yc_predict(curve, maturities - horizon)$rate,
-                            basis)
+  r_rolled <- to_continuous(rates_at(curve, maturities - horizon), basis)
 
   # Carry = (yield - funding rate) * horizon
   carry <- (r_current - funding_rate) * horizon

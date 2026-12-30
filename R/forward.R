@@ -61,22 +61,17 @@ yc_forward <- function(curve, maturities = NULL, horizon = NULL) {
   }
 
   reach <- max(maturities) + ahead
-  if (reach > longest * (1 + 1e-9)) {
-    cli_warn(c(
-      "Forward rates out to {signif(reach, 3)}Y go past the curve's longest maturity, {signif(longest, 3)}Y.",
-      "i" = "Beyond it there are no data behind them. Pass shorter {.arg maturities}."
-    ))
-  }
+  warn_past_end(curve, reach)
 
   if (!is.null(horizon)) {
     # Forward-forward rate: f(t, t+h) = [r(t+h)*(t+h) - r(t)*t] / h
-    r_t <- to_continuous(yc_predict(curve, maturities)$rate, basis)
-    r_th <- to_continuous(yc_predict(curve, maturities + horizon)$rate, basis)
+    r_t <- to_continuous(rates_at(curve, maturities), basis)
+    r_th <- to_continuous(rates_at(curve, maturities + horizon), basis)
     fwd <- (r_th * (maturities + horizon) - r_t * maturities) / horizon
   } else {
     # Instantaneous forward: f(t) = r(t) + t * r'(t), with r continuously
     # compounded. `t_slope` is t * r'(t) in the curve's own compounding.
-    r <- yc_predict(curve, maturities)$rate
+    r <- rates_at(curve, maturities)
     t_slope <- switch(curve$method,
       nelson_siegel = ns_instantaneous_forward(maturities, curve$params) - r,
       svensson = sv_instantaneous_forward(maturities, curve$params) - r,

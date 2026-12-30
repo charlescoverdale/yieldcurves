@@ -333,12 +333,15 @@ curve_zero_rates <- function(curve, times, fn) {
   validate_maturities(curve$maturities, "curve$maturities")
   validate_unique_maturities(curve$maturities, "curve$maturities")
   validate_rates(curve$rates, length(curve$maturities), "curve$rates")
+  warn_past_end(curve, times)
   interp_flat(curve$maturities, curve$rates, times)
 }
 
 #' Names of the compounding conventions
 #' @noRd
 compounding_names <- c("continuous", "annual", "semi_annual")
+compounding_words <- c(continuous = "continuously compounded", annual = "compounded once a year",
+                       semi_annual = "compounded twice a year")
 
 #' Validate the compounding a user states for a curve
 #' @noRd
@@ -362,7 +365,16 @@ validate_compounding <- function(compounding) {
 #' @noRd
 curve_compounding <- function(curve, compounding, given) {
   stated <- if (inherits(curve, "yc_curve")) curve$compounding else NULL
-  if (is.null(stated)) return(compounding)
+  if (is.null(stated)) {
+    if (!given) {
+      cli_inform(
+        c("i" = "The curve does not say how its rates are compounded. Reading them as {compounding_words[[compounding]]}.",
+          "i" = "Set {.arg compounding} in {.fn yc_curve}: the functions have different defaults."),
+        .frequency = "once", .frequency_id = paste0("yieldcurves_", compounding)
+      )
+    }
+    return(compounding)
+  }
   if (given && !identical(stated, compounding)) {
     cli_abort(c(
       "{.arg compounding} is {.val {compounding}}, but the curve says its rates are {.val {stated}}.",

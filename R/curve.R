@@ -18,8 +18,8 @@
 #' the US zero-coupon curve of the Federal Reserve Board are continuously
 #' compounded.
 #'
-#' If `compounding` is not stated, each function uses its own default, and
-#' the defaults differ:
+#' If `compounding` is not stated, each function uses its own default and says
+#' so once per session. The defaults differ:
 #' * `yc_discount()`, `yc_duration()`, `yc_forward()`, `yc_carry()` and
 #'   `yc_interpolate(method = "log_linear")`: continuous.
 #' * `yc_zspread()` and `yc_key_rate_duration()`: annual.

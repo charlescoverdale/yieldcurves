@@ -65,8 +65,8 @@ compounded \code{frequency} times a year; the euro area curve of the ECB and
 the US zero-coupon curve of the Federal Reserve Board are continuously
 compounded.
 
-If \code{compounding} is not stated, each function uses its own default, and
-the defaults differ:
+If \code{compounding} is not stated, each function uses its own default and says
+so once per session. The defaults differ:
 \itemize{
 \item \code{yc_discount()}, \code{yc_duration()}, \code{yc_forward()}, \code{yc_carry()} and
 \code{yc_interpolate(method = "log_linear")}: continuous.

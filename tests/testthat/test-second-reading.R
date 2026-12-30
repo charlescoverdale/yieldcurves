@@ -230,3 +230,35 @@ test_that("an exact fit prints no error", {
   expect_message(print(yc_curve(1, 0.04)), "not stated")
   expect_message(print(yc_curve(1, 0.04, compounding = "annual")), "annual")
 })
+
+test_that("every function that prices with a curve warns past its longest maturity", {
+  m <- c(0.25, 0.5, 1, 2, 3, 5, 7, 10, 20, 30)
+  r <- c(0.036, 0.036, 0.035, 0.035, 0.036, 0.037, 0.039, 0.042, 0.048, 0.049)
+  curves <- list(
+    yc_svensson(m, r, compounding = "continuous"),
+    yc_curve(m, r, compounding = "continuous")
+  )
+  for (curve in curves) {
+    expect_warning(yc_predict(curve, 50), "longest maturity")
+    expect_warning(yc_discount(curve, 50), "longest maturity")
+    expect_warning(yc_duration(curve, 50), "longest maturity")
+    expect_warning(yc_zspread(90, 0.05, 50, curve), "longest maturity")
+    expect_warning(yc_key_rate_duration(0.05, 50, curve), "longest maturity")
+    expect_warning(yc_carry(curve, horizon = 1, maturities = 50), "longest maturity")
+    expect_no_warning(yc_zspread(90, 0.05, 30, curve))
+    expect_no_warning(yc_discount(curve, c(0.1, 30)))
+  }
+  expect_warning(yc_zspread(90, 0.05, 50, list(maturities = m, rates = r)), "longest maturity")
+})
+
+test_that("a guess at the compounding is said, and only when there is one", {
+  for (id in c("continuous", "annual")) rlang::reset_message_verbosity(paste0("yieldcurves_", id))
+  curve <- yc_curve(c(1, 5, 10), c(0.04, 0.04, 0.04))
+  expect_message(p <- sum(4 * yc_discount(curve, 1:10)$discount_factor) + 100 * yc_discount(curve, 10)$discount_factor,
+                 "continuously")
+  expect_message(yc_zspread(p, 0.04, 10, curve, frequency = 1), "once a year")
+  expect_no_message(yc_discount(curve, compounding = "annual"))
+  stated <- yc_curve(c(1, 5, 10), c(0.04, 0.04, 0.04), compounding = "continuous")
+  expect_no_message(z <- yc_zspread(p, 0.04, 10, stated, frequency = 1))
+  expect_equal(z$zspread, 0, tolerance = 1e-8)
+})

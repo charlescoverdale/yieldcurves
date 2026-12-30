@@ -214,8 +214,8 @@ test_that("yc_key_rate_duration: KRDs sum to parallel-shift duration", {
     p1 <- sum(s$cf * (1.04 + shift)^(-s$times))
     parallel <- -(p1 - p0) / (shift * p0)
 
-    krd <- yc_key_rate_duration(coupon_rate = 0.06, maturity = t,
-                                curve = curve, shift = shift)
+    krd <- suppressWarnings(yc_key_rate_duration(coupon_rate = 0.06, maturity = t,
+                                                 curve = curve, shift = shift))
     expect_equal(sum(krd$key_rate_duration), parallel, tolerance = 1e-5,
                  info = paste("maturity", t))
   }

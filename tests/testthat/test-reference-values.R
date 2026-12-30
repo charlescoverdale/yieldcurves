@@ -161,7 +161,8 @@ test_that("cubic splines are held flat beyond the data", {
     sp <- yc_cubic_spline(c(1, 2, 5, 10, 30),
                           c(0.045, 0.043, 0.042, 0.040, 0.043),
                           method = meth)
-    expect_equal(yc_predict(sp, c(40, 60))$rate, c(0.043, 0.043))
+    expect_warning(late <- yc_predict(sp, c(40, 60)), "longest maturity")
+    expect_equal(late$rate, c(0.043, 0.043))
     expect_equal(yc_predict(sp, 0.1)$rate, 0.045)
   }
   expect_equal(yc_interpolate(curve5, 60, method = "cubic")$rate, 0.043)
@@ -316,7 +317,7 @@ test_that("yc_pca validates its inputs", {
 
 test_that("a single-point observed curve is flat", {
   c1 <- yc_curve(5, 0.04)
-  expect_equal(yc_predict(c1, c(1, 5, 10))$rate, rep(0.04, 3))
+  expect_equal(suppressWarnings(yc_predict(c1, c(1, 5, 10)))$rate, rep(0.04, 3))
   for (meth in c("linear", "log_linear", "cubic")) {
     expect_equal(yc_interpolate(c1, c(1, 10), meth)$rate, c(0.04, 0.04))
   }
