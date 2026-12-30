@@ -57,7 +57,7 @@ rates_at <- function(curve, maturities) {
 #'
 #' @param curve A `yc_curve`, or a plain list of maturities and rates.
 #' @noRd
-warn_past_end <- function(curve, maturities) {
+warn_past_end <- function(curve, maturities, held = "rate") {
   longest <- max(curve$maturities)
   reach <- max(maturities)
   if (reach <= longest * (1 + 1e-9)) return(invisible())
@@ -67,7 +67,7 @@ warn_past_end <- function(curve, maturities) {
     "i" = if (fitted) {
       "No data hold the fitted formula in place there, and it can go far off."
     } else {
-      "The last rate is used for all of them."
+      "The last {held} is used for all of them."
     }
   ))
 }

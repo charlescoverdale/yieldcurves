@@ -45,6 +45,7 @@ yc_interpolate <- function(curve, maturities,
     return(yc_predict(curve, maturities))
   }
 
+  warn_past_end(curve, maturities, if (method == "log_linear") "forward rate" else "rate")
   # Log discount factors only mean something for zero rates
   if (method == "log_linear") warn_if_not_zero(curve, "yc_interpolate")
 

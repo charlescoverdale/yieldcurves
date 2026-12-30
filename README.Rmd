@@ -48,7 +48,7 @@ Two other details matter:
 
 `yieldcurves` fits the curve with the Nelson-Siegel or Svensson formula, or with a cubic spline. It converts between the kinds of rate, and calculates forward rates, duration, and the main patterns in how a curve moves. You supply the rates.
 
-It was checked against the curve published by the staff of the US Federal Reserve Board. For the value of a payment in 25 years, the typical difference over `r gaps[["n"]]` year ends since 1985 is `r fmt(gaps[["fit"]], 1)` per cent. The largest were 14 and 21 per cent, in 1985 and 1986.
+It was checked against the curve published by the staff of the US Federal Reserve Board. For the value of a payment in 25 years, the typical difference over `r gaps[["n"]]` year ends since 1985 is `r fmt(gaps[["fit"]], 1)` per cent. The largest were 13 and 21 per cent, in 1985 and 1986.
 
 ## How is this different from what already exists?
 

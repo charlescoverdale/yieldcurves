@@ -46,7 +46,7 @@ test_that("a flat curve has forward rates equal to its zero rate", {
     expect_equal(yc_forward(flat)$forward_rate, rep(0.05, 6))
     expect_equal(yc_forward(flat, c(1, 5), horizon = 2)$forward_rate,
                  rep(0.05, 2))
-    expect_equal(yc_interpolate(flat, c(0.1, 3, 40), "log_linear")$rate,
+    expect_equal(suppressWarnings(yc_interpolate(flat, c(0.1, 3, 40), "log_linear"))$rate,
                  rep(0.05, 3))
   }
 })

@@ -42,3 +42,15 @@ test_that("log-linear interpolation warns on par and forward curves", {
   zero <- yc_curve(c(1, 5, 10), c(0.03, 0.04, 0.045))
   expect_no_warning(yc_interpolate(zero, 3, method = "log_linear"))
 })
+
+test_that("yc_interpolate warns past the longest maturity", {
+  curve <- yc_curve(c(1, 5, 10), c(0.04, 0.045, 0.05), compounding = "continuous")
+  for (method in c("linear", "cubic")) {
+    expect_warning(x <- yc_interpolate(curve, c(5, 60), method), "The last rate is used")
+    expect_equal(x$rate[2], 0.05)
+  }
+  expect_warning(x <- yc_interpolate(curve, 60, "log_linear"), "The last forward rate is used")
+  # 5% to year 10 and then (0.05 * 10 - 0.045 * 5) / 5 = 5.5%
+  expect_equal(x$rate, (0.05 * 10 + 0.055 * 50) / 60)
+  expect_no_warning(yc_interpolate(curve, c(0.5, 10), "log_linear"))
+})
