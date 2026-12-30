@@ -87,16 +87,16 @@ beyond `cli` and `rlang`. Checked in December 2026.
 ## Installation
 
 ``` r
-install.packages("yieldcurves")
-
-# Or install the development version from GitHub
+# The version this page describes
 # install.packages("devtools")
 devtools::install_github("charlescoverdale/yieldcurves")
+
+# The version on CRAN
+install.packages("yieldcurves")
 ```
 
-This page describes the development version. In the version on CRAN a
-curve cannot say how its rates are compounded, so the examples below
-need the development version: see the [change
+The examples on this page need the version on GitHub. In the one on CRAN
+a curve cannot say how its rates are compounded: see the [change
 log](https://charlescoverdale.github.io/yieldcurves/news/).
 
 ## Examples
