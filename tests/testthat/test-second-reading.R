@@ -100,25 +100,6 @@ test_that("yc_slope() returns the spreads its names say", {
                     butterfly_2s5s10s = 0.003))
 })
 
-test_that("level, slope and curvature of an observed curve", {
-  curve <- yc_curve(c(1, 2, 5, 10), c(0.03, 0.035, 0.041, 0.042))
-  expect_equal(yc_level_slope_curvature(curve),
-               list(level = 0.037, slope = -0.012, curvature = -0.002))
-  two <- yc_level_slope_curvature(yc_curve(c(2, 10), c(0.03, 0.04)))
-  expect_equal(two$slope, -0.01)
-  expect_identical(two$curvature, NA_real_)
-})
-
-test_that("a level the data do not pin down gives a warning", {
-  # The Fed's zero rates of 18 December 2026: the published beta0 is 0.003%
-  fed <- read.csv(test_path("extracts", "fed-2026-12-18.csv"))
-  zero <- unlist(fed[sprintf("SVENY%02d", 1:30)], use.names = FALSE) / 100
-  expect_warning(yc_level_slope_curvature(yc_svensson(1:30, zero)),
-                 "infinite maturity")
-  fit <- yc_nelson_siegel(x, 0.04 - 0.01 * (1 - exp(-x / 2)) / (x / 2))
-  expect_no_warning(yc_level_slope_curvature(fit))
-})
-
 # Random walks with chosen loadings, columns in order of maturity
 walk <- function(shapes, sd, n = 400, noise = 0) {
   set.seed(1)
@@ -241,7 +222,6 @@ test_that("every function that prices with a curve warns past its longest maturi
   for (curve in curves) {
     expect_warning(yc_predict(curve, 50), "longest maturity")
     expect_warning(yc_discount(curve, 50), "longest maturity")
-    expect_warning(yc_duration(curve, 50), "longest maturity")
     expect_warning(yc_zspread(90, 0.05, 50, curve), "longest maturity")
     expect_warning(yc_key_rate_duration(0.05, 50, curve), "longest maturity")
     expect_warning(yc_carry(curve, horizon = 1, maturities = 50), "longest maturity")

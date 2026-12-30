@@ -16,7 +16,7 @@ Governments publish yields at a handful of maturities. Most uses of them need
 something else: a rate at a maturity in between, a forward rate, a discount
 factor, or the sensitivity of a bond's price to a change in the curve. The
 \CRANpkg{yieldcurves} package fits a curve to the published yields and
-computes these quantities from it. Its nineteen exported functions share the
+computes these quantities from it. Its sixteen exported functions share the
 prefix \code{yc\_}.
 
 Several R packages cover part of this ground. \CRANpkg{YieldCurve}
@@ -79,8 +79,7 @@ such factors to bond prices without leaving arbitrage opportunities.
 
 \code{yc\_curve()} makes a curve from maturities in years and rates as
 decimals. \code{yc\_nelson\_siegel()}, \code{yc\_svensson()}, and
-\code{yc\_cubic\_spline()} fit one to the same inputs, and \code{yc\_fit()}
-is a single entry point to all three. Each returns an object of class
+\code{yc\_cubic\_spline()} fit one to the same inputs. Each returns an object of class
 \code{yc\_curve} with the inputs, the fitted rates and residuals, the
 parameters, the type of rate (zero, par, or forward), an optional date, and the
 compounding of the rates.
@@ -106,16 +105,12 @@ compounding is read with each function's default, and printing it says so.
   \code{yc\_forward()}, \code{yc\_discount()}: forward rates and discount
   factors.
 \item
-  \code{yc\_duration()}: duration and convexity of a zero-coupon bond at each
-  maturity.
-\item
   \code{yc\_zspread()}, \code{yc\_key\_rate\_duration()}: the spread of a
   coupon bond over the curve, and its exposure to different parts of it.
 \item
   \code{yc\_carry()}: carry and roll-down.
 \item
-  \code{yc\_slope()}, \code{yc\_level\_slope\_curvature()}: spreads between
-  maturities, and the Nelson-Siegel parameters with these names.
+  \code{yc\_slope()}: spreads between maturities.
 \end{itemize}
 
 Four functions take numbers and not a curve: \code{yc\_par\_to\_zero()} and
@@ -213,9 +208,7 @@ and the Nelson-Siegel one in 13 per cent.
 Yields out to thirty years say little about the rate at infinity, and other
 parameters offset it within the range of the data. \citet{gurkaynak2007us} make the
 same point about their own estimates: it does not affect the fit at the
-maturities observed. \code{yc\_level\_slope\_curvature()} warns when the level
-is more than one percentage point outside the observed rates.
-\code{yc\_slope()} is safer for following a curve over time.
+maturities observed. \code{yc\_slope()} is safer for following a curve over time.
 
 \subsection{Checks against published curves}\label{checks-against-published-curves}
 

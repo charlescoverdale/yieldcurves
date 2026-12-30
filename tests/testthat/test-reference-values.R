@@ -196,7 +196,6 @@ test_that("rate functions warn on a curve that is not zero rates", {
   par_curve <- yc_curve(c(1, 2, 5), c(0.04, 0.041, 0.042), type = "par")
   expect_warning(yc_forward(par_curve), "zero rates")
   expect_warning(yc_discount(par_curve), "zero rates")
-  expect_warning(yc_duration(par_curve), "zero rates")
   expect_warning(yc_carry(par_curve, horizon = 1), "zero rates")
   expect_warning(
     yc_zspread(price = 100, coupon_rate = 0.04, maturity = 2,
@@ -279,11 +278,11 @@ test_that("yc_zspread honours the compounding convention", {
   expect_equal(res$zspread, 0.002, tolerance = 1e-9)
 })
 
-# ---- yc_fit and PCA ------------------------------------------------------------
+# ---- Spline type and PCA --------------------------------------------------------
 
-test_that("yc_fit passes the spline type through", {
-  fit <- yc_fit(c(1, 2, 5, 10, 30), c(0.045, 0.043, 0.042, 0.040, 0.043),
-                method = "cubic_spline", spline_method = "fmm")
+test_that("yc_cubic_spline uses the spline type asked for", {
+  fit <- yc_cubic_spline(c(1, 2, 5, 10, 30), c(0.045, 0.043, 0.042, 0.040, 0.043),
+                         method = "fmm")
   expect_equal(fit$params$spline_method, "fmm")
 })
 

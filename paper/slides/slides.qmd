@@ -92,7 +92,7 @@ yields. 45 seconds.
 
 ## What yieldcurves offers
 
-1. **Coverage**: 19 functions for fitting, conversion, risk measures, carry, and principal components
+1. **Coverage**: 16 functions for fitting, conversion, risk measures, carry, and principal components
 2. **Compounding**: each curve can record how its rates are compounded, and every function then reads them that way
 3. **Checked results**: given the zero rates of the Federal Reserve Board's staff, it reproduces their curves on `r o$fed_years` dates since `r o$fed_first`
 
@@ -215,10 +215,10 @@ searches only over the decay and solves for the others exactly. 60 seconds.
 ::: columns
 ::: {.column width="58%"}
 
-- **Curves**: `yc_curve`, `yc_nelson_siegel`, `yc_svensson`, `yc_cubic_spline`, `yc_fit`
+- **Curves**: `yc_curve`, `yc_nelson_siegel`, `yc_svensson`, `yc_cubic_spline`
 - **Rates**: `yc_predict`, `yc_interpolate`, `yc_forward`, `yc_discount`, `yc_par_to_zero`, `yc_zero_to_par`
-- **Risk**: `yc_duration`, `yc_bond_duration`, `yc_zspread`, `yc_key_rate_duration`
-- **Shape and return**: `yc_slope`, `yc_level_slope_curvature`, `yc_pca`, `yc_carry`
+- **Risk**: `yc_bond_duration`, `yc_zspread`, `yc_key_rate_duration`
+- **Shape and return**: `yc_slope`, `yc_pca`, `yc_carry`
 
 :::
 ::: {.column width="40%"}

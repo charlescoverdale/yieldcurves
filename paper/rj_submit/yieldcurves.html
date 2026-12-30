@@ -2610,7 +2610,7 @@ font-size: 20px;
 something else: a rate at a maturity in between, a forward rate, a discount
 factor, or the sensitivity of a bond’s price to a change in the curve. The
 <a href="https://cran.r-project.org/package=yieldcurves">yieldcurves</a> package fits a curve to the published yields and
-computes these quantities from it. Its nineteen exported functions share the
+computes these quantities from it. Its sixteen exported functions share the
 prefix .</p>
 <p>Several R packages cover part of this ground. <a href="https://cran.r-project.org/package=YieldCurve">YieldCurve</a>
 <span class="citation" data-cites="guirreri2022yieldcurve">(<a href="#ref-guirreri2022yieldcurve" role="doc-biblioref">Guirreri 2022</a>)</span> and <a href="https://cran.r-project.org/package=fBonds">fBonds</a> fit the Nelson-Siegel and
@@ -2663,8 +2663,7 @@ such factors to bond prices without leaving arbitrage opportunities.</p>
 <h3 data-number="3.1" id="curves"><span class="header-section-number">3.1</span> Curves</h3>
 <p> makes a curve from maturities in years and rates as
 decimals. , , and
-fit one to the same inputs, and
-is a single entry point to all three. Each returns an object of class
+fit one to the same inputs. Each returns an object of class
 with the inputs, the fitted rates and residuals, the
 parameters, the type of rate (zero, par, or forward), an optional date, and the
 compounding of the rates.</p>
@@ -2682,13 +2681,10 @@ compounding is read with each function’s default, and printing it says so.</p>
 <li>, : the rate at any maturity.</li>
 <li>, : forward rates and discount
 factors.</li>
-<li>: duration and convexity of a zero-coupon bond at each
-maturity.</li>
 <li>, : the spread of a
 coupon bond over the curve, and its exposure to different parts of it.</li>
 <li>: carry and roll-down.</li>
-<li>, : spreads between
-maturities, and the Nelson-Siegel parameters with these names.</li>
+<li>: spreads between maturities.</li>
 </ul>
 <p>Four functions take numbers and not a curve: and
 convert between par and zero rates,
@@ -2848,9 +2844,7 @@ and the Nelson-Siegel one in 13 per cent.
 Yields out to thirty years say little about the rate at infinity, and other
 parameters offset it within the range of the data. <span class="citation" data-cites="gurkaynak2007us">Gürkaynak et al. (<a href="#ref-gurkaynak2007us" role="doc-biblioref">2007</a>)</span> make the
 same point about their own estimates: it does not affect the fit at the
-maturities observed. warns when the level
-is more than one percentage point outside the observed rates.
-is safer for following a curve over time.</p>
+maturities observed. is safer for following a curve over time.</p>
 <h3 data-number="4.2" id="checks-against-published-curves"><span class="header-section-number">4.2</span> Checks against published curves</h3>
 <p>The Federal Reserve Board’s file gives both the Svensson parameters and the
 rates they imply, which allows two checks. I used the last day of each year from

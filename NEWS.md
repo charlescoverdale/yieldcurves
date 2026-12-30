@@ -6,6 +6,19 @@ the Federal Reserve Board on 42 dates, and against the ECB's spot and forward
 rates. Prices, durations and fits to
 zero rates do not change. The changes marked in bold do change results.
 
+## Three functions removed
+
+They repeated others.
+
+| Removed | Use instead |
+|---|---|
+| `yc_duration()` | `yc_bond_duration(coupon_rate = 0)`, with the zero rate as `yield` and the curve's `compounding`. If that is continuous, the duration is the maturity |
+| `yc_fit()` | `yc_nelson_siegel()`, `yc_svensson()` or `yc_cubic_spline()` |
+| `yc_level_slope_curvature()` | `yc_slope()`, and a long rate from `yc_predict()` |
+
+If you used `yc_level_slope_curvature()` on a Svensson curve, its `level` was usually not
+a level: fitted to 415 month-end US Treasury curves, it was negative in 52% of them.
+
 ## Corrections from the last check
 
 * Every function that reads a curve past its longest maturity now warns. Only
@@ -20,9 +33,8 @@ zero rates do not change. The changes marked in bold do change results.
 ## Compounding
 
 * A curve can now say how its rates are compounded: `yc_curve()`,
-  `yc_nelson_siegel()`, `yc_svensson()`, `yc_cubic_spline()` and `yc_fit()`
-  have a `compounding` argument. `yc_discount()`, `yc_duration()`,
-  `yc_forward()`, `yc_carry()`, `yc_interpolate()`, `yc_zspread()` and
+  `yc_nelson_siegel()`, `yc_svensson()` and `yc_cubic_spline()` have a
+  `compounding` argument. `yc_discount()`, `yc_forward()`, `yc_carry()`, `yc_interpolate()`, `yc_zspread()` and
   `yc_key_rate_duration()` then all read the curve that way.
 
   Before, `yc_par_to_zero()` returned rates compounded once or twice a year,
@@ -49,12 +61,6 @@ zero rates do not change. The changes marked in bold do change results.
 * **`yc_key_rate_duration()` bumps the curve both ways**, which removes the
   effect of convexity. At the default bump of one basis point the results move
   in the third decimal place.
-
-* `yc_level_slope_curvature()` warns when `level` is more than one percentage
-  point outside the range of the rates. For Svensson curves that is the usual
-  case: fitted to 415 month-end US Treasury curves, `level` is negative in 52%
-  of them. The help says what these parameters can and cannot be used for. For
-  an observed curve with two maturities `curvature` is now `NA`.
 
 * `yc_pca()` calls a component level, slope or curvature only if its loadings
   have that shape. It named the first three by position, so in a sample where

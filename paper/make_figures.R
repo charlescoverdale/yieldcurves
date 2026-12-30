@@ -282,7 +282,11 @@ save_fig("fig3_pca", p)
 m4 <- 1:30
 half <- seq(0.5, 30, 0.5)
 par_curve <- yc_zero_to_par(half, yc_predict(sv, half)$rate, 2)$par_rate[2 * m4]
-zero_dur <- yc_duration(sv, m4)$modified_duration
+zero_yield <- yc_predict(sv, m4)$rate
+zero_dur <- vapply(m4, function(m) {
+  yc_bond_duration(coupon_rate = 0, maturity = m,
+                   yield = zero_yield[m])$modified_duration
+}, numeric(1))
 par_dur <- vapply(m4, function(m) {
   yc_bond_duration(coupon_rate = par_curve[m], maturity = m,
                    yield = par_curve[m])$modified_duration

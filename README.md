@@ -258,7 +258,6 @@ which goes from three months to thirty years.
 | `yc_nelson_siegel()` | Nelson-Siegel curve: four numbers, one hump        |
 | `yc_svensson()`      | Svensson curve: six numbers, two humps             |
 | `yc_cubic_spline()`  | A smooth line through every point, with no formula |
-| `yc_fit()`           | Any of the three, chosen by name                   |
 | `yc_curve()`         | The published rates as they are, without fitting   |
 
 ### Read rates from it
@@ -276,19 +275,17 @@ which goes from three months to thirty years.
 
 | Function | Description |
 |----|----|
-| `yc_bond_duration()` | Price, duration and convexity of a bond with coupons |
-| `yc_duration()` | Duration and convexity of a zero-coupon bond |
+| `yc_bond_duration()` | Price, duration and convexity of a bond, with coupons or without |
 | `yc_key_rate_duration()` | Which maturities the bond is exposed to |
 | `yc_zspread()` | The spread over the curve that explains a bond’s price |
 | `yc_carry()` | What a zero-coupon bond earns if the curve does not move |
 
 ### Describe how the curve moves
 
-| Function | Description |
-|----|----|
+| Function     | Description                                                 |
+|--------------|-------------------------------------------------------------|
 | `yc_slope()` | Differences between maturities, such as 10-year less 2-year |
-| `yc_level_slope_curvature()` | Level, slope and curvature of one curve |
-| `yc_pca()` | Principal components of a history of curves |
+| `yc_pca()`   | Principal components of a history of curves                 |
 
 Curves and principal components have `print()`, `summary()` and `plot()`
 methods.

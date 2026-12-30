@@ -20,37 +20,12 @@ test_that("yc_slope returns NA for out-of-range tenors", {
   expect_true(is.na(result$spread_2s30s))
 })
 
-test_that("yc_level_slope_curvature works for NS", {
-  d <- make_us_yields()
-  fit <- yc_nelson_siegel(d$maturities, d$rates)
-  result <- yc_level_slope_curvature(fit)
-  expect_equal(result$level, fit$params$beta0)
-  expect_equal(result$slope, fit$params$beta1)
-  expect_equal(result$curvature, fit$params$beta2)
-})
-
-test_that("yc_level_slope_curvature works for observed", {
-  curve <- yc_curve(c(1, 5, 10), c(0.05, 0.04, 0.03))
-  result <- yc_level_slope_curvature(curve)
-  expect_equal(result$level, mean(c(0.05, 0.04, 0.03)))
-  expect_equal(result$slope, 0.05 - 0.03)
-})
-
 test_that("yc_slope works with Svensson curve", {
   d <- make_us_yields()
   fit <- yc_svensson(d$maturities, d$rates)
   result <- yc_slope(fit)
   expect_true(is.list(result))
   expect_true(is.numeric(result$spread_2s10s))
-})
-
-test_that("yc_level_slope_curvature works for Svensson", {
-  d <- make_us_yields()
-  fit <- yc_svensson(d$maturities, d$rates)
-  result <- yc_level_slope_curvature(fit)
-  expect_equal(result$level, fit$params$beta0)
-  expect_equal(result$slope, fit$params$beta1)
-  expect_equal(result$curvature, fit$params$beta2)
 })
 
 test_that("yc_slope rejects non-curve", {

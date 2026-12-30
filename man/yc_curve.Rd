@@ -68,7 +68,7 @@ compounded.
 If \code{compounding} is not stated, each function uses its own default and says
 so once per session. The defaults differ:
 \itemize{
-\item \code{yc_discount()}, \code{yc_duration()}, \code{yc_forward()}, \code{yc_carry()} and
+\item \code{yc_discount()}, \code{yc_forward()}, \code{yc_carry()} and
 \code{yc_interpolate(method = "log_linear")}: continuous.
 \item \code{yc_zspread()} and \code{yc_key_rate_duration()}: annual.
 }

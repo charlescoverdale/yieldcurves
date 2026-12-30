@@ -61,8 +61,8 @@ test_that("instantaneous forward rates match the slope of the log price", {
     if (b == "continuous") -z * t else -k[[b]] * t * log(1 + z / k[[b]])
   }
   for (b in names(k)) {
-    for (method in c("nelson_siegel", "svensson", "cubic_spline")) {
-      fit <- yc_fit(x, r, method = method, compounding = b)
+    for (fit_curve in list(yc_nelson_siegel, yc_svensson, yc_cubic_spline)) {
+      fit <- fit_curve(x, r, compounding = b)
       expect_identical(fit$compounding, b)
       h <- 1e-4
       slope <- -(log_price(fit, at + h, b) - log_price(fit, at - h, b)) /
@@ -101,8 +101,6 @@ test_that("a bond priced off a curve has no Z-spread on that curve", {
 
 test_that("durations follow the compounding the curve states", {
   r <- rates$semi_annual[5]
-  d <- yc_duration(curves$semi_annual, 10)
-  expect_equal(d$modified_duration, 10 / (1 + r / 2))
   krd <- yc_key_rate_duration(0, 10, curves$semi_annual)
   expect_equal(krd$key_rate_duration, c(0, 0, 0, 10 / (1 + r / 2), 0),
                tolerance = 1e-6)
@@ -111,7 +109,6 @@ test_that("durations follow the compounding the curve states", {
 test_that("asking for another compounding than the curve's is an error", {
   curve <- curves$semi_annual
   expect_error(yc_discount(curve, compounding = "annual"), "semi_annual")
-  expect_error(yc_duration(curve, compounding = "annual"), "semi_annual")
   expect_error(yc_zspread(95, 0.04, 5, curve, compounding = "annual"),
                "semi_annual")
   expect_error(yc_key_rate_duration(0.04, 5, curve, compounding = "annual"),
