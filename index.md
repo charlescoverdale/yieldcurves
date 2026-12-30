@@ -257,7 +257,6 @@ which goes from three months to thirty years.
 | [`yc_nelson_siegel()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_nelson_siegel.md) | Nelson-Siegel curve: four numbers, one hump |
 | [`yc_svensson()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_svensson.md) | Svensson curve: six numbers, two humps |
 | [`yc_cubic_spline()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_cubic_spline.md) | A smooth line through every point, with no formula |
-| [`yc_fit()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_fit.md) | Any of the three, chosen by name |
 | [`yc_curve()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_curve.md) | The published rates as they are, without fitting |
 
 ### Read rates from it
@@ -275,8 +274,7 @@ which goes from three months to thirty years.
 
 | Function | Description |
 |----|----|
-| [`yc_bond_duration()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_bond_duration.md) | Price, duration and convexity of a bond with coupons |
-| [`yc_duration()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_duration.md) | Duration and convexity of a zero-coupon bond |
+| [`yc_bond_duration()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_bond_duration.md) | Price, duration and convexity of a bond, with coupons or without |
 | [`yc_key_rate_duration()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_key_rate_duration.md) | Which maturities the bond is exposed to |
 | [`yc_zspread()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_zspread.md) | The spread over the curve that explains a bond’s price |
 | [`yc_carry()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_carry.md) | What a zero-coupon bond earns if the curve does not move |
@@ -286,7 +284,6 @@ which goes from three months to thirty years.
 | Function | Description |
 |----|----|
 | [`yc_slope()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_slope.md) | Differences between maturities, such as 10-year less 2-year |
-| [`yc_level_slope_curvature()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_level_slope_curvature.md) | Level, slope and curvature of one curve |
 | [`yc_pca()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_pca.md) | Principal components of a history of curves |
 
 Curves and principal components have

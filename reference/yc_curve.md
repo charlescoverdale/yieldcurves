@@ -114,7 +114,6 @@ If `compounding` is not stated, each function uses its own default and
 says so once per session. The defaults differ:
 
 - [`yc_discount()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_discount.md),
-  [`yc_duration()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_duration.md),
   [`yc_forward()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_forward.md),
   [`yc_carry()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_carry.md)
   and `yc_interpolate(method = "log_linear")`: continuous.

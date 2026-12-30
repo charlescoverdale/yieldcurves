@@ -85,10 +85,17 @@ or a decay parameter far below the shortest maturity) are excluded,
 since there the betas explode in offsetting pairs. That limit often
 binds on US Treasury curves. On the days tested it cost up to 1.5 basis
 points of root mean squared error.
-[`print()`](https://rdrr.io/r/base/print.html) says when it binds. Large
-offsetting betas can still occur below the limit, so the parameters
-should not be read one by one: see
-[`yc_level_slope_curvature()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_level_slope_curvature.md).
+[`print()`](https://rdrr.io/r/base/print.html) says when it binds.
+
+Large offsetting betas can still occur below the limit, so do not read
+them as the level, slope and curvature of the curve. Fitted to the 415
+month-end US Treasury curves from September 1981 to December 2026 for
+which all ten yields were published, \\\beta_0\\, the rate the formula
+tends to at infinite maturity, is negative in 52 percent of months. The
+fitted rates are not affected. To follow a curve over time use
+[`yc_slope()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_slope.md)
+and a long rate from
+[`yc_predict()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_predict.md).
 
 The fit does not require \\\tau_1 \< \tau_2\\. The model is not
 symmetric in the two humps, because \\\tau_1\\ also sets the decay of

@@ -10,14 +10,12 @@ Parametric and spline yield curve models
   : Fit Svensson Yield Curve
 - [`yc_cubic_spline()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_cubic_spline.md)
   : Fit Cubic Spline Yield Curve
-- [`yc_fit()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_fit.md)
-  : Fit a Yield Curve
 - [`yc_predict()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_predict.md)
   : Predict Rates from a Fitted Yield Curve
 
 ## Curve Metrics
 
-Level, slope, curvature, and forward rates
+Slope, interpolation and forward rates
 
 - [`yc_curve()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_curve.md)
   : Create a Yield Curve Object
@@ -25,8 +23,6 @@ Level, slope, curvature, and forward rates
   : Extract Forward Rates
 - [`yc_slope()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_slope.md)
   : Yield Curve Slope Measures
-- [`yc_level_slope_curvature()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_level_slope_curvature.md)
-  : Extract Level, Slope, and Curvature Factors
 - [`yc_interpolate()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_interpolate.md)
   : Interpolate Yield Curve
 
@@ -34,8 +30,6 @@ Level, slope, curvature, and forward rates
 
 Duration, carry, rolldown, and z-spread
 
-- [`yc_duration()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_duration.md)
-  : Duration and Convexity
 - [`yc_bond_duration()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_bond_duration.md)
   : Coupon Bond Duration and Convexity
 - [`yc_key_rate_duration()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_key_rate_duration.md)

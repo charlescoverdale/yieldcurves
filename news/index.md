@@ -8,6 +8,22 @@ staff of the Federal Reserve Board on 42 dates, and against the ECB’s
 spot and forward rates. Prices, durations and fits to zero rates do not
 change. The changes marked in bold do change results.
 
+### Three functions removed
+
+They repeated others, or only passed on numbers that the fit already
+gives.
+
+| Removed | Use instead |
+|----|----|
+| `yc_duration()` | `yc_bond_duration(coupon_rate = 0)` for one maturity at a time, with the zero rate as `yield`. State the curve’s `compounding`: `yc_duration()` took it as continuous unless told otherwise, for which the duration is the maturity, and [`yc_bond_duration()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_bond_duration.md) takes it as semi-annual |
+| `yc_fit()` | [`yc_nelson_siegel()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_nelson_siegel.md), [`yc_svensson()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_svensson.md) or [`yc_cubic_spline()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_cubic_spline.md), where `spline_method` is called `method` |
+| `yc_level_slope_curvature()` | For a fitted curve, `fit$params`: `beta0`, `beta1` and `beta2` are its level, slope and curvature. To follow a curve over time, [`yc_slope()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_slope.md), whose spreads are positive when the curve slopes up, where `beta1` is negative |
+
+If you used `yc_level_slope_curvature()` on a Svensson curve, its
+`level` was usually not a level: fitted to 415 month-end US Treasury
+curves, it was negative in 52% of them. On an observed curve with two
+maturities its `curvature` meant nothing.
+
 ### Corrections from the last check
 
 - Every function that reads a curve past its longest maturity now warns.
@@ -32,13 +48,11 @@ change. The changes marked in bold do change results.
 - A curve can now say how its rates are compounded:
   [`yc_curve()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_curve.md),
   [`yc_nelson_siegel()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_nelson_siegel.md),
-  [`yc_svensson()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_svensson.md),
-  [`yc_cubic_spline()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_cubic_spline.md)
+  [`yc_svensson()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_svensson.md)
   and
-  [`yc_fit()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_fit.md)
+  [`yc_cubic_spline()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_cubic_spline.md)
   have a `compounding` argument.
   [`yc_discount()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_discount.md),
-  [`yc_duration()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_duration.md),
   [`yc_forward()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_forward.md),
   [`yc_carry()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_carry.md),
   [`yc_interpolate()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_interpolate.md),
@@ -49,13 +63,13 @@ change. The changes marked in bold do change results.
 
   Before,
   [`yc_par_to_zero()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_par_to_zero.md)
-  returned rates compounded once or twice a year, the first five of
-  those functions read them as continuously compounded and the last two
-  as annual, and nothing said so. On US Treasury yields of 18 December
-  2026 the 30-year discount factor came out at 0.194 where the right one
-  is 0.199. A curve that does not state its compounding is read as
-  before, and [`print()`](https://rdrr.io/r/base/print.html) says that
-  it does not.
+  returned rates compounded once or twice a year, the first four of
+  those functions and `yc_duration()` read them as continuously
+  compounded and the last two as annual, and nothing said so. On US
+  Treasury yields of 18 December 2026 the 30-year discount factor came
+  out at 0.194 where the right one is 0.199. A curve that does not state
+  its compounding is read as before, and
+  [`print()`](https://rdrr.io/r/base/print.html) says that it does not.
 
 ### Fitting
 
@@ -80,13 +94,6 @@ change. The changes marked in bold do change results.
   bumps the curve both ways**, which removes the effect of convexity. At
   the default bump of one basis point the results move in the third
   decimal place.
-
-- [`yc_level_slope_curvature()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_level_slope_curvature.md)
-  warns when `level` is more than one percentage point outside the range
-  of the rates. For Svensson curves that is the usual case: fitted to
-  415 month-end US Treasury curves, `level` is negative in 52% of them.
-  The help says what these parameters can and cannot be used for. For an
-  observed curve with two maturities `curvature` is now `NA`.
 
 - [`yc_pca()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_pca.md)
   calls a component level, slope or curvature only if its loadings have
@@ -235,7 +242,7 @@ independent calculations (`tests/testthat/test-reference-values.R`).
 
 - [`yc_forward()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_forward.md),
   [`yc_discount()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_discount.md),
-  [`yc_duration()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_duration.md),
+  `yc_duration()`,
   [`yc_carry()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_carry.md),
   [`yc_zspread()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_zspread.md)
   and
@@ -373,8 +380,7 @@ CRAN release: 2026-03-26
   splines).
 - Discount factor computation with continuous, annual, and semi-annual
   compounding.
-- Duration and convexity for zero-coupon bonds via
-  [`yc_duration()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_duration.md).
+- Duration and convexity for zero-coupon bonds via `yc_duration()`.
 - Coupon bond duration, modified duration, and convexity via
   [`yc_bond_duration()`](https://charlescoverdale.github.io/yieldcurves/reference/yc_bond_duration.md)
   (annual, semi-annual, or continuous compounding).

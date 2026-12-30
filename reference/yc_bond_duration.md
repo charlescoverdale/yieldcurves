@@ -1,7 +1,7 @@
 # Coupon Bond Duration and Convexity
 
 Compute Macaulay duration, modified duration, and convexity for a
-coupon-bearing bond.
+coupon-bearing bond, or for a zero-coupon bond with `coupon_rate = 0`.
 
 ## Usage
 
