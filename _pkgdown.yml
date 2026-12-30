@@ -18,7 +18,7 @@ reference:
       - yc_predict
 
   - title: "Curve Metrics"
-    desc: "Level, slope, curvature, and forward rates"
+    desc: "Slope, interpolation and forward rates"
     contents:
       - yc_curve
       - yc_forward

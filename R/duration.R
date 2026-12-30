@@ -1,7 +1,7 @@
 #' Coupon Bond Duration and Convexity
 #'
 #' Compute Macaulay duration, modified duration, and convexity for a
-#' coupon-bearing bond.
+#' coupon-bearing bond, or for a zero-coupon bond with `coupon_rate = 0`.
 #'
 #' Coupons are paid every `1 / frequency` years, counting back from
 #' `maturity`. When `maturity` is not a whole number of coupon periods the

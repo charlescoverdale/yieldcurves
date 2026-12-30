@@ -8,16 +8,17 @@ zero rates do not change. The changes marked in bold do change results.
 
 ## Three functions removed
 
-They repeated others.
+They repeated others, or only passed on numbers that the fit already gives.
 
 | Removed | Use instead |
 |---|---|
-| `yc_duration()` | `yc_bond_duration(coupon_rate = 0)`, with the zero rate as `yield` and the curve's `compounding`. If that is continuous, the duration is the maturity |
-| `yc_fit()` | `yc_nelson_siegel()`, `yc_svensson()` or `yc_cubic_spline()` |
-| `yc_level_slope_curvature()` | `yc_slope()`, and a long rate from `yc_predict()` |
+| `yc_duration()` | `yc_bond_duration(coupon_rate = 0)` for one maturity at a time, with the zero rate as `yield`. State the curve's `compounding`: `yc_duration()` took it as continuous unless told otherwise, for which the duration is the maturity, and `yc_bond_duration()` takes it as semi-annual |
+| `yc_fit()` | `yc_nelson_siegel()`, `yc_svensson()` or `yc_cubic_spline()`, where `spline_method` is called `method` |
+| `yc_level_slope_curvature()` | For a fitted curve, `fit$params`: `beta0`, `beta1` and `beta2` are its level, slope and curvature. To follow a curve over time, `yc_slope()`, whose spreads are positive when the curve slopes up, where `beta1` is negative |
 
 If you used `yc_level_slope_curvature()` on a Svensson curve, its `level` was usually not
 a level: fitted to 415 month-end US Treasury curves, it was negative in 52% of them.
+On an observed curve with two maturities its `curvature` meant nothing.
 
 ## Corrections from the last check
 
@@ -38,8 +39,8 @@ a level: fitted to 415 month-end US Treasury curves, it was negative in 52% of t
   `yc_key_rate_duration()` then all read the curve that way.
 
   Before, `yc_par_to_zero()` returned rates compounded once or twice a year,
-  the first five of those functions read them as continuously compounded and
-  the last two as annual, and nothing said so. On US Treasury yields of 18
+  the first four of those functions and `yc_duration()` read them as continuously
+  compounded and the last two as annual, and nothing said so. On US Treasury yields of 18
   December 2026 the 30-year discount factor came out at 0.194 where the right
   one is 0.199. A curve that does not state its compounding is read as before,
   and `print()` says that it does not.

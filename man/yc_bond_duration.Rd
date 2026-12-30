@@ -38,7 +38,7 @@ A list with components \code{macaulay_duration}, \code{modified_duration},
 }
 \description{
 Compute Macaulay duration, modified duration, and convexity for a
-coupon-bearing bond.
+coupon-bearing bond, or for a zero-coupon bond with \code{coupon_rate = 0}.
 }
 \details{
 Coupons are paid every \code{1 / frequency} years, counting back from

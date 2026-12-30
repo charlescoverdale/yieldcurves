@@ -280,7 +280,7 @@ To follow a curve over time, use spreads such as ten-year minus two-year, not th
 
 ::: notes
 The names level, slope, and curvature invite a reading that the data do not
-support. The package warns when the level is far outside the observed rates.
+support.
 60 seconds.
 :::
 
