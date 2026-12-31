@@ -186,6 +186,10 @@ out$fed_years <- nrow(fed)
 out$fed_first <- as.integer(substr(fed$Date[1], 1, 4))
 out$fed_check <- apply(check, 2, max)
 out$fed_hard <- check_day(read.csv("paper/data/fed_1991-12-03.csv"))
+# Every tenth day, from paper/fed_check.R: how often a forward rate is out by more
+tenth <- read.csv("paper/data/fed_check.csv")
+out$fed_tenth <- c(days = nrow(tenth), over = 100 * mean(tenth$forward > 0.4),
+                   median = median(tenth$forward), worst = max(tenth$forward))
 
 # USD 1 in 25 years: the package, and a yield halfway between 20 and 30 years,
 # against the staff's curve. Typical (median) gap in per cent, for the README
@@ -377,6 +381,8 @@ stopifnot(
   out$fed_check["fit_zero"] < 0.01, out$fed_check["fit_fwd"] < 0.4,
   out$fed_years == 42, out$fed_first == 1985,
   out$fed_hard["fit_zero"] < 1, out$fed_hard["fit_fwd"] > 10,
+  substr(tenth$date[1], 1, 7) == "1985-11",
+  tenth$date[which.max(tenth$forward)] == "1994-12-13",
   # Forward rates
   out$coupon_share > 0.5, all(out$krd$key_rate_duration > -1e-9),
   diff(range(zero_now[4:6])) < 0.0002, zero_now[9] > zero_now[8],

@@ -1,6 +1,6 @@
 ---
 title: "yieldcurves: Yield Curve Fitting, Analysis, and Decomposition in R"
-date: "2026-12-27"
+date: "2026-12-31"
 abstract: >
   The yieldcurves package fits yield curves in R and derives from them the
   quantities used in fixed-income work. It fits the Nelson-Siegel (1987) and
@@ -226,7 +226,11 @@ rounding of the file (0.01 basis points). Fitting the Svensson model from
 scratch to the published zero rates recovers them to within 0.01 basis points,
 and the forward rates, which are more sensitive, to within 0.4. On other days it
 can do worse, because the search leaves out decay parameters that make the terms of
-the formula nearly alike. On 3 December 1991, for instance, the zero rates are up to
+the formula nearly alike. I fitted every tenth day since November 1985,
+`r format(o$fed_tenth[["days"]], big.mark = ",")` in all. On `r f0(o$fed_tenth[["over"]])` per cent of
+them the largest gap in the forward rates is more than 0.4 basis points. Its median is
+`r f2(o$fed_tenth[["median"]])`, and the worst is `r f0(o$fed_tenth[["worst"]])`, on 13 December
+1994. On 3 December 1991, for instance, the zero rates are up to
 `r f1(o$fed_hard["fit_zero"])` basis points out and the forward rates up to
 `r f0(o$fed_hard["fit_fwd"])`.
 
